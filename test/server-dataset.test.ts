@@ -8,8 +8,9 @@ import { Ora } from "ora";
 
 import { eseParser } from "../src/commands/converter/ese";
 import { atcData } from "../src/commands/converter/atc-data-parser";
-import { emitServerDataset } from "../src/helper/server-dataset";
+import { emitServerDataset, packagedAtcDataSha256, runServerDatasetStep, ServerDatasetNse } from "../src/helper/server-dataset";
 import versionInfo from "../src/version.json";
+import { ATCData } from "../src/definitions/package-atc-data";
 
 const NAVAID_TYPES = ["vor", "ndb", "fix", "airport"] as const;
 
@@ -50,6 +51,11 @@ function makePackageEnvironment(): string {
     "",
     "[SIDSSTARS]",
     "SID:EGLL:27R:BPK7F:BPK WOBUN",
+    "",
+    "[AIRSPACE]",
+    "COPX:EGLL:27R:BPK:*:*:LON:SCO:25000:*:BPK departures",
+    "FIR_COPX:*:*:WOBUN:EGSS:*:*:LON:*:6000:WOBUN arrivals",
+    "COPX:*:*:TEST:*:*:*:*:*:*:wildcards",
     "",
   ].join("\n");
   fs.writeFileSync(path.join(envDir, "test.ese"), eseContent);
@@ -133,15 +139,152 @@ test("sha256 fields verify against the embedded atcData and nse sections", async
   assert.equal(sha256Hex(JSON.stringify(artifact.nse)), artifact.nseSha256);
 });
 
-test("copx is embedded in the artifact but stripped from the packaged atc-data.json", async () => {
-  const { artifact, atcDataOnDisk } = await runPipelineOnce();
-  assert.ok(Array.isArray(artifact.atcData.copx), "copx section present in artifact");
-
+test("the packaged atc-data.json carries copx in file order, nulls as wildcards", async () => {
+  const { atcDataOnDisk } = await runPipelineOnce();
   const packagedAtcData = JSON.parse(atcDataOnDisk);
-  assert.ok(!("copx" in packagedAtcData), "copx must not ship in the package");
 
-  const { copx: _serverOnly, ...artifactWithoutCopx } = artifact.atcData;
-  assert.deepEqual(packagedAtcData, artifactWithoutCopx, "packaged atc-data must be the embedded object minus copx");
+  assert.deepEqual(packagedAtcData.copx, [
+    {
+      type: "copx",
+      fix: "BPK",
+      depBefore: "EGLL",
+      depRwy: "27R",
+      arrAfter: null,
+      arrRwy: null,
+      fromVolume: "LON",
+      toVolume: "SCO",
+      climbFt: 25000,
+      descendFt: null,
+      name: "BPK departures",
+    },
+    {
+      type: "firCopx",
+      fix: "WOBUN",
+      depBefore: null,
+      depRwy: null,
+      arrAfter: "EGSS",
+      arrRwy: null,
+      fromVolume: null,
+      toVolume: "LON",
+      climbFt: null,
+      descendFt: 6000,
+      name: "WOBUN arrivals",
+    },
+    {
+      type: "copx",
+      fix: "TEST",
+      depBefore: null,
+      depRwy: null,
+      arrAfter: null,
+      arrRwy: null,
+      fromVolume: null,
+      toVolume: null,
+      climbFt: null,
+      descendFt: null,
+      name: "wildcards",
+    },
+  ]);
+});
+
+test("the packaged atc-data.json is byte-identical to the embedded atcData section", async () => {
+  const { artifact, artifactRaw, atcDataOnDisk, envDir } = await runPipelineOnce();
+  assert.ok(artifactRaw.includes(`"atcData":${atcDataOnDisk},"nse":`), "the embedded section is the packaged file verbatim");
+  assert.deepEqual(JSON.parse(atcDataOnDisk), artifact.atcData);
+  assert.equal(packagedAtcDataSha256(envDir), artifact.atcDataSha256);
+});
+
+// Each failure test takes its own environment: the shared pipeline's files must stay untouched.
+async function parsedEnvironment(): Promise<{ envDir: string; atc: ATCData; nse: ServerDatasetNse }> {
+  const envDir = makePackageEnvironment();
+  const datasetsDir = path.join(envDir, "package", "datasets");
+  const eseResult = await eseParser.start(fakeSpinner, path.join(envDir, "test.ese"), datasetsDir, false);
+  assert.ok(eseResult, "ESE parse must succeed for the fixture");
+  const atc = await atcData.parseAtcdata(envDir, eseResult.parsedEse);
+  const nse: ServerDatasetNse = {
+    position: eseResult.parsedEse.position,
+    procedure: eseResult.parsedEse.procedure,
+    vor: eseResult.navaidsByType.vor,
+    ndb: eseResult.navaidsByType.ndb,
+    fix: eseResult.navaidsByType.fix,
+    airport: eseResult.navaidsByType.airport,
+  };
+  return { envDir, atc, nse };
+}
+
+function recordingSpinner(): { spinner: { succeed(text?: string): void; fail(text?: string): void }; failed: string[]; succeeded: string[] } {
+  const failed: string[] = [];
+  const succeeded: string[] = [];
+  return {
+    spinner: {
+      succeed: (text?: string) => void succeeded.push(text ?? ""),
+      fail: (text?: string) => void failed.push(text ?? ""),
+    },
+    failed,
+    succeeded,
+  };
+}
+
+test("a packaged atc-data.json that differs from the dataset section refuses the dataset", async () => {
+  const { envDir, atc, nse } = await parsedEnvironment();
+  try {
+    const packagedPath = path.join(envDir, "package", "datasets", "atc-data.json");
+    fs.appendFileSync(packagedPath, " ");
+
+    assert.throws(() => emitServerDataset(envDir, atc, nse), /does not match the packaged package\/datasets\/atc-data\.json/);
+    assert.ok(!fs.existsSync(path.join(envDir, "server-dataset.json")), "no dataset is written on a hash mismatch");
+  } finally {
+    fs.rmSync(envDir, { recursive: true, force: true });
+  }
+});
+
+test("a convert whose dataset hash does not match the packaged atc-data fails with exit code 1", async () => {
+  const { envDir, atc, nse } = await parsedEnvironment();
+  const previousExitCode = process.exitCode;
+  try {
+    fs.appendFileSync(path.join(envDir, "package", "datasets", "atc-data.json"), " ");
+    const recorder = recordingSpinner();
+
+    assert.equal(runServerDatasetStep(envDir, atc, nse, recorder.spinner), false);
+    assert.equal(process.exitCode, 1);
+    assert.equal(recorder.succeeded.length, 0);
+    assert.match(recorder.failed[0], /conversion failed: atcDataSha256 [0-9a-f]{64} does not match/);
+  } finally {
+    process.exitCode = previousExitCode;
+    fs.rmSync(envDir, { recursive: true, force: true });
+  }
+});
+
+test("a convert whose dataset write fails, fails with exit code 1", async () => {
+  const { envDir, atc, nse } = await parsedEnvironment();
+  const previousExitCode = process.exitCode;
+  try {
+    fs.mkdirSync(path.join(envDir, "server-dataset.json"));
+    const recorder = recordingSpinner();
+
+    assert.equal(runServerDatasetStep(envDir, atc, nse, recorder.spinner), false);
+    assert.equal(process.exitCode, 1);
+    assert.equal(recorder.succeeded.length, 0);
+    assert.match(recorder.failed[0], /conversion failed/);
+  } finally {
+    process.exitCode = previousExitCode;
+    fs.rmSync(envDir, { recursive: true, force: true });
+  }
+});
+
+test("a convert whose dataset write succeeds leaves the exit code alone", async () => {
+  const { envDir, atc, nse } = await parsedEnvironment();
+  const previousExitCode = process.exitCode;
+  try {
+    const recorder = recordingSpinner();
+
+    assert.equal(runServerDatasetStep(envDir, atc, nse, recorder.spinner), true);
+    assert.equal(process.exitCode, previousExitCode);
+    assert.equal(recorder.failed.length, 0);
+    assert.ok(fs.existsSync(path.join(envDir, "server-dataset.json")));
+  } finally {
+    process.exitCode = previousExitCode;
+    fs.rmSync(envDir, { recursive: true, force: true });
+  }
 });
 
 test("vor/ndb/fix/airport are artifact-alive but absent from the packaged nse.json", async () => {

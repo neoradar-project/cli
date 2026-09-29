@@ -5,7 +5,7 @@ import ora from "ora";
 import { cliParseSCTESE, cliParseSingleSCT } from "./converter/sct";
 import { indexer } from "./indexer";
 import { EseParseResult, eseParser } from "./converter/ese";
-import { emitServerDataset } from "../helper/server-dataset";
+import { runServerDatasetStep } from "../helper/server-dataset";
 import { parseConfig } from "../helper/config";
 import { eseParsingErrorCount, sctParsingErrorCount } from "../helper/logger";
 import { atcData } from "./converter/atc-data-parser";
@@ -273,19 +273,20 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
 
   if (eseResult) {
     const artifactSpinner = ora("Writing server dataset artifact...").start();
-    try {
-      const artifactPath = emitServerDataset(packagePath, parsedAtcData, {
+    const written = runServerDatasetStep(
+      packagePath,
+      parsedAtcData,
+      {
         position: eseResult.parsedEse.position,
         procedure: eseResult.parsedEse.procedure,
         vor: eseResult.navaidsByType.vor,
         ndb: eseResult.navaidsByType.ndb,
         fix: eseResult.navaidsByType.fix,
         airport: eseResult.navaidsByType.airport,
-      });
-      artifactSpinner.succeed(`Server dataset artifact written to ${artifactPath}`);
-    } catch (error) {
-      artifactSpinner.fail(`Failed to write server dataset artifact: ${error instanceof Error ? error.message : "Unknown error"}`);
-    }
+      },
+      artifactSpinner
+    );
+    if (!written) return;
   }
 
   console.log(`Conversion completed for package environment at path: ${packagePath}`);

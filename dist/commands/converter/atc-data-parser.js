@@ -3,11 +3,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.atcData = void 0;
+exports.atcData = exports.PACKAGED_ATC_DATA_PATH = void 0;
 const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const ora_1 = __importDefault(require("ora"));
 const logger_1 = require("../../helper/logger");
+// Relative to the package environment root.
+exports.PACKAGED_ATC_DATA_PATH = "package/datasets/atc-data.json";
 class AtcDataManager {
     nestedProfilesRef = {};
     positionsRef = {};
@@ -30,7 +32,7 @@ class AtcDataManager {
         icaoAircraft: "icao_data/ICAO_Aircraft.txt",
         icaoAirlines: "icao_data/ICAO_Airlines.txt",
         alias: "euroscope_data/Alias.txt",
-        output: "package/datasets/atc-data.json",
+        output: exports.PACKAGED_ATC_DATA_PATH,
     };
     async parseAtcdata(packageEnvironmentPath, eseProcessedData) {
         const spinner = (0, ora_1.default)("Parsing ATC data...").start();
@@ -172,13 +174,8 @@ class AtcDataManager {
     async writeAtcData(packageEnvironmentPath, atcData, spinner) {
         spinner.text = "Writing ATC data...";
         const outputFilePath = path_1.default.resolve(packageEnvironmentPath, this.PATHS.output);
-        // copx is server-only: the client's coordination computation moved server-side (spec D5),
-        // and nothing in the client reads AtcData.Copx any more. It is ~26% of atc-data, so it is
-        // dropped from the PACKAGED copy only - emitServerDataset still receives the full object,
-        // and the server resolves coordination from it.
-        const { copx: _serverOnlyCopx, ...packagedAtcData } = atcData;
         try {
-            await fs_1.default.promises.writeFile(outputFilePath, JSON.stringify(packagedAtcData), "utf-8");
+            await fs_1.default.promises.writeFile(outputFilePath, JSON.stringify(atcData), "utf-8");
         }
         catch (error) {
             (0, logger_1.logATCDataParsingError)(`Failed to write ATC data to ${outputFilePath}: ${error}`);

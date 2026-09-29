@@ -8,6 +8,9 @@ import ora, { Ora } from "ora";
 import { atcDataParsingErrorCount, logATCDataParsingError, logATCDataParsingWarning } from "../../helper/logger";
 import { log } from "console";
 
+// Relative to the package environment root.
+export const PACKAGED_ATC_DATA_PATH = "package/datasets/atc-data.json";
+
 export interface NestedLoginProfiles {
   [key: string]: LoginProfiles[];
 }
@@ -36,7 +39,7 @@ class AtcDataManager {
     icaoAircraft: "icao_data/ICAO_Aircraft.txt",
     icaoAirlines: "icao_data/ICAO_Airlines.txt",
     alias: "euroscope_data/Alias.txt",
-    output: "package/datasets/atc-data.json",
+    output: PACKAGED_ATC_DATA_PATH,
   } as const;
 
   public async parseAtcdata(packageEnvironmentPath: string, eseProcessedData?: ParsedEseContent | undefined): Promise<ATCData> {
@@ -194,14 +197,8 @@ class AtcDataManager {
     spinner.text = "Writing ATC data...";
     const outputFilePath = path.resolve(packageEnvironmentPath, this.PATHS.output);
 
-    // copx is server-only: the client's coordination computation moved server-side (spec D5),
-    // and nothing in the client reads AtcData.Copx any more. It is ~26% of atc-data, so it is
-    // dropped from the PACKAGED copy only - emitServerDataset still receives the full object,
-    // and the server resolves coordination from it.
-    const { copx: _serverOnlyCopx, ...packagedAtcData } = atcData;
-
     try {
-      await fs.promises.writeFile(outputFilePath, JSON.stringify(packagedAtcData), "utf-8");
+      await fs.promises.writeFile(outputFilePath, JSON.stringify(atcData), "utf-8");
     } catch (error) {
       logATCDataParsingError(`Failed to write ATC data to ${outputFilePath}: ${error}`);
       throw new Error(`Failed to write ATC data to ${outputFilePath}: ${error}`);

@@ -248,20 +248,16 @@ const convert = async (packagePath, skipProfiles, timezone) => {
     await (0, indexer_1.indexer)(packagePath, `${datasetsOutputPath}/nse.json`, true);
     if (eseResult) {
         const artifactSpinner = (0, ora_1.default)("Writing server dataset artifact...").start();
-        try {
-            const artifactPath = (0, server_dataset_1.emitServerDataset)(packagePath, parsedAtcData, {
-                position: eseResult.parsedEse.position,
-                procedure: eseResult.parsedEse.procedure,
-                vor: eseResult.navaidsByType.vor,
-                ndb: eseResult.navaidsByType.ndb,
-                fix: eseResult.navaidsByType.fix,
-                airport: eseResult.navaidsByType.airport,
-            });
-            artifactSpinner.succeed(`Server dataset artifact written to ${artifactPath}`);
-        }
-        catch (error) {
-            artifactSpinner.fail(`Failed to write server dataset artifact: ${error instanceof Error ? error.message : "Unknown error"}`);
-        }
+        const written = (0, server_dataset_1.runServerDatasetStep)(packagePath, parsedAtcData, {
+            position: eseResult.parsedEse.position,
+            procedure: eseResult.parsedEse.procedure,
+            vor: eseResult.navaidsByType.vor,
+            ndb: eseResult.navaidsByType.ndb,
+            fix: eseResult.navaidsByType.fix,
+            airport: eseResult.navaidsByType.airport,
+        }, artifactSpinner);
+        if (!written)
+            return;
     }
     console.log(`Conversion completed for package environment at path: ${packagePath}`);
 };

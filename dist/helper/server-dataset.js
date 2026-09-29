@@ -4,18 +4,31 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SERVER_DATASET_FILENAME = void 0;
+exports.packagedAtcDataSha256 = packagedAtcDataSha256;
 exports.emitServerDataset = emitServerDataset;
+exports.runServerDatasetStep = runServerDatasetStep;
 const crypto_1 = __importDefault(require("crypto"));
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const version_json_1 = __importDefault(require("../version.json"));
+const atc_data_parser_1 = require("../commands/converter/atc-data-parser");
 exports.SERVER_DATASET_FILENAME = "server-dataset.json";
-const sha256Hex = (value) => crypto_1.default.createHash("sha256").update(value, "utf-8").digest("hex");
+const sha256Hex = (value) => crypto_1.default.createHash("sha256").update(value).digest("hex");
+// SHA-256 of the packaged atc-data.json exactly as it sits on disk, the bytes a client loads.
+function packagedAtcDataSha256(packageEnvironmentPath) {
+    return sha256Hex(fs_1.default.readFileSync(path_1.default.join(packageEnvironmentPath, atc_data_parser_1.PACKAGED_ATC_DATA_PATH)));
+}
 function emitServerDataset(packageEnvironmentPath, atcData, nse) {
     const manifestPath = path_1.default.join(packageEnvironmentPath, "package", "manifest.json");
     const manifest = JSON.parse(fs_1.default.readFileSync(manifestPath, "utf-8"));
     const atcDataJson = JSON.stringify(atcData);
     const nseJson = JSON.stringify(nse);
+    const atcDataSha256 = sha256Hex(atcDataJson);
+    const packagedSha256 = packagedAtcDataSha256(packageEnvironmentPath);
+    if (packagedSha256 !== atcDataSha256) {
+        throw new Error(`atcDataSha256 ${atcDataSha256} does not match the packaged ${atc_data_parser_1.PACKAGED_ATC_DATA_PATH} (${packagedSha256}); ` +
+            `${exports.SERVER_DATASET_FILENAME} was not written`);
+    }
     const envelope = {
         format: "neoradar-server-dataset",
         formatVersion: 1,
@@ -23,7 +36,7 @@ function emitServerDataset(packageEnvironmentPath, atcData, nse) {
         packageVersion: manifest.version,
         generator: `neoradar-cli/${version_json_1.default.version}`,
         generatedAt: new Date().toISOString(),
-        atcDataSha256: sha256Hex(atcDataJson),
+        atcDataSha256,
         nseSha256: sha256Hex(nseJson),
     };
     // Splice the pre-stringified sections in verbatim so the embedded bytes are exactly
@@ -34,5 +47,18 @@ function emitServerDataset(packageEnvironmentPath, atcData, nse) {
     const outputPath = path_1.default.join(packageEnvironmentPath, exports.SERVER_DATASET_FILENAME);
     fs_1.default.writeFileSync(outputPath, artifact, "utf-8");
     return outputPath;
+}
+// The convert's dataset step: a failed write fails the run (exit code 1) and returns false.
+function runServerDatasetStep(packageEnvironmentPath, atcData, nse, spinner) {
+    try {
+        const artifactPath = emitServerDataset(packageEnvironmentPath, atcData, nse);
+        spinner.succeed(`Server dataset artifact written to ${artifactPath}`);
+        return true;
+    }
+    catch (error) {
+        spinner.fail(`Failed to write server dataset artifact, conversion failed: ${error instanceof Error ? error.message : String(error)}`);
+        process.exitCode = 1;
+        return false;
+    }
 }
 //# sourceMappingURL=server-dataset.js.map

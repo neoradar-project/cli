@@ -4,6 +4,7 @@ import path from "path";
 import versionInfo from "../version.json";
 import { ATCData } from "../definitions/package-atc-data";
 import { NseNavaid, PackageAtcPosition, PackageManifest, PackageProcedure } from "../definitions/package-defs";
+import { PACKAGED_ATC_DATA_PATH } from "../commands/converter/atc-data-parser";
 
 // Spec ruling P6 (2026-08-22 admin panel design): the artifact carries RAW importer
 // inputs; the Go server does all geometry resolution. No runway section, no mapItemsIndex.
@@ -18,7 +19,17 @@ export interface ServerDatasetNse {
 
 export const SERVER_DATASET_FILENAME = "server-dataset.json";
 
-const sha256Hex = (value: string): string => crypto.createHash("sha256").update(value, "utf-8").digest("hex");
+export interface ServerDatasetSpinner {
+  succeed(text?: string): unknown;
+  fail(text?: string): unknown;
+}
+
+const sha256Hex = (value: string | Buffer): string => crypto.createHash("sha256").update(value).digest("hex");
+
+// SHA-256 of the packaged atc-data.json exactly as it sits on disk, the bytes a client loads.
+export function packagedAtcDataSha256(packageEnvironmentPath: string): string {
+  return sha256Hex(fs.readFileSync(path.join(packageEnvironmentPath, PACKAGED_ATC_DATA_PATH)));
+}
 
 export function emitServerDataset(packageEnvironmentPath: string, atcData: ATCData, nse: ServerDatasetNse): string {
   const manifestPath = path.join(packageEnvironmentPath, "package", "manifest.json");
@@ -26,6 +37,15 @@ export function emitServerDataset(packageEnvironmentPath: string, atcData: ATCDa
 
   const atcDataJson = JSON.stringify(atcData);
   const nseJson = JSON.stringify(nse);
+  const atcDataSha256 = sha256Hex(atcDataJson);
+
+  const packagedSha256 = packagedAtcDataSha256(packageEnvironmentPath);
+  if (packagedSha256 !== atcDataSha256) {
+    throw new Error(
+      `atcDataSha256 ${atcDataSha256} does not match the packaged ${PACKAGED_ATC_DATA_PATH} (${packagedSha256}); ` +
+        `${SERVER_DATASET_FILENAME} was not written`
+    );
+  }
 
   const envelope = {
     format: "neoradar-server-dataset",
@@ -34,7 +54,7 @@ export function emitServerDataset(packageEnvironmentPath: string, atcData: ATCDa
     packageVersion: manifest.version,
     generator: `neoradar-cli/${versionInfo.version}`,
     generatedAt: new Date().toISOString(),
-    atcDataSha256: sha256Hex(atcDataJson),
+    atcDataSha256,
     nseSha256: sha256Hex(nseJson),
   };
 
@@ -47,4 +67,22 @@ export function emitServerDataset(packageEnvironmentPath: string, atcData: ATCDa
   const outputPath = path.join(packageEnvironmentPath, SERVER_DATASET_FILENAME);
   fs.writeFileSync(outputPath, artifact, "utf-8");
   return outputPath;
+}
+
+// The convert's dataset step: a failed write fails the run (exit code 1) and returns false.
+export function runServerDatasetStep(
+  packageEnvironmentPath: string,
+  atcData: ATCData,
+  nse: ServerDatasetNse,
+  spinner: ServerDatasetSpinner
+): boolean {
+  try {
+    const artifactPath = emitServerDataset(packageEnvironmentPath, atcData, nse);
+    spinner.succeed(`Server dataset artifact written to ${artifactPath}`);
+    return true;
+  } catch (error) {
+    spinner.fail(`Failed to write server dataset artifact, conversion failed: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+    return false;
+  }
 }
