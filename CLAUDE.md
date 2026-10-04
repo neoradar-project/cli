@@ -201,9 +201,10 @@ deliberately skips it so the client receives procedures over the config channel 
 AIRAC turnover does not need a package release. `eseProcessedData.procedure` still feeds
 `emitServerDataset`.
 
-Same split on the ATC data: `writeAtcData` strips `copx` from the packaged
-`datasets/atc-data.json` (coordination is computed server-side and nothing in the client
-reads it), while `emitServerDataset` receives the full object including `copx`.
+The ATC data has no such split: `writeAtcData` keeps `copx` in the packaged
+`datasets/atc-data.json` (the client works out sector crossings itself and reads the COPX
+rules), and `emitServerDataset` asserts the server dataset's `atcDataSha256` equals the hash of
+that written file.
 
 ## Licensed databases are never packaged
 
@@ -238,7 +239,7 @@ sector_files/*.sct2 + *.ese      ASRs/*.asr      symbols/*.png      atc-data sou
         +------------ package/datasets/*.geojson -------+                  |
         |            package/datasets/nse.json                             |
         |              (position + mapItemsIndex only)                     |
-        |            package/datasets/atc-data.json  <---- minus copx -----+
+        |            package/datasets/atc-data.json  <---- with copx ------+
         |            package/profiles/*.stp, package/images/atlas          |
         |            package/manifest.json (layers + mapItemsIndex)        |
         |                                                                  |
