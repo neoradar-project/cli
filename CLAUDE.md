@@ -140,12 +140,13 @@ insensitive (`KNOWN_FILES` in `index.ts`):
 
 | File | Module | Writes |
 |---|---|---|
-| `TopSkyMaps.txt`, `TopSkyMapsLocal.txt` | `topsky-maps.ts` | `datasets/<folder>.geojson` per map `FOLDER`, a `/` in the name flattened to ` - ` |
+| `TopSkyMaps.txt`, `TopSkyMapsLocal.txt` | `topsky-maps.ts` | `datasets/<folder>.geojson` per map `FOLDER`, a `/` in the name flattened to ` - `; `AUTO.geojson` for the maps with an `ACTIVE` line and no `FOLDER` |
 | `TopSkyMSAW.txt` | `topsky-msaw.ts` | `datasets/msaw.geojson` |
 | `TopSkyAreas.txt` | `topsky-areas.ts` | `datasets/areas.geojson` |
 | `TopSkySTCA.txt` | `topsky-stca.ts` | `datasets/stca-runways.json`, only when the file exists |
 | `TopSkyRadars.txt` | `topsky-radars.ts` | a `rawVideo` block on the matching station of `datasets/radars.json` |
-| `TopSkyAirspace.txt`, `TopSkySettings.txt`, `TopSkySettingsLocal.txt` | none | nothing; recognised and skipped |
+| `TopSkySettings.txt`, `TopSkySettingsLocal.txt` | `topsky-settings.ts` | nothing of their own; the maps stage reads its colours from them |
+| `TopSkyAirspace.txt` | none | nothing; recognised and skipped |
 | `TopSkyAreasManualAct.txt` | none | REFUSES the stage and sets exit code 1 |
 | any other `.txt` | none | one warning naming it |
 
@@ -158,6 +159,32 @@ conditional map port when it comes. **The DST fold** turns a summer/winter pair 
 into one local-time rule in `--timezone` (default: this machine's zone, so build UK packages on a
 UK clock or pass `Europe/London`); it folds only a bucket of identical local times whose periods run
 contiguously 0101 to 1231, and leaves the rest as UTC.
+
+**The maps stage reads eight keywords** (`COLORDEF`, `MAP`, `FOLDER`, `COLOR`, `COORD`,
+`COORDLINE`, `COORDPOLY`, `LINE`) and notes whether a map has an `ACTIVE` line; the rest of the
+maps grammar is `@client` `docs/roadmap/map-items-plan.md`. Three rules it holds
+(`test/topsky-maps.test.ts`):
+
+- **A map with no `FOLDER`** goes to the folder `AUTO` when it has an `ACTIVE` line, as TopSky
+  files it; with neither it is refused with a warning naming it. Every `MAP` line starts from a
+  clean map, so a folder never carries over from the map before.
+- **A colour name resolves in three steps**: a `COLORDEF` in the maps file; a `Color_<Name>=r,g,b`
+  line in the GENERAL part of `TopSkySettings.txt`, then `TopSkySettingsLocal.txt` (a line under a
+  `[callsign]` or `{position}` section is warned about and not applied, because a build has no
+  login); the plugin's own default from `topsky-plugin-colours.ts`, the `Setup_COOPANS=0` or `=1`
+  column of `TopSky_Developer_Guide_Settings.xlsx` as the settings file says. Only the plugin
+  colours the guide lists for a `COLOR` line take the last two steps. A name none of them knows
+  writes NO `lineStyle` or `fillStyle` and warns; there is no white or black fallback. In
+  `COLOR:Line:Fill:FillBg` an empty name leaves that colour as it was, and a fill not given at all
+  is the line colour.
+- **A `LINE` with a trailing `:`** is read.
+
+`test/topsky-uk-maps-characterisation.test.ts` freezes one row per feature the UK file produces
+(`test/fixtures/topsky-uk-maps-characterisation.txt`, skipped without `@sectorsrc`). A change to
+the maps converter moves only the rows it means to; regenerate with
+`NEORADAR_UPDATE_TOPSKY_MAPS_GOLDEN=1` and list the moved rows in the commit. Rollout: a vAcc
+keeps `TopSkySettings.txt` in `topsky/` beside its maps file, since the colours now come from it,
+and re-runs `convert`.
 
 `topsky-radars.ts` MERGES rather than writes: a TopSky station matches a `radars.json` station by
 name, then by location within 500 m; an unmatched one is ADDED with no coverage sensors and a

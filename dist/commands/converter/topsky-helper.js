@@ -36,7 +36,9 @@ const getUUID = (map) => {
     return `${map.name}-${map.folder}`.replace(/\s+/g, "-").toLowerCase();
 };
 exports.getUUID = getUUID;
-const pushFeatureIfValid = (currentLineString, currentMultiLineString, color, map) => {
+const pushFeatureIfValid = (currentLineString, currentMultiLineString, 
+// null writes no lineStyle, so the layer's own style colours the feature.
+color, map) => {
     if (currentLineString && currentLineString.coordinates.length > 0) {
         const feature = {
             type: "Feature",
@@ -45,7 +47,7 @@ const pushFeatureIfValid = (currentLineString, currentMultiLineString, color, ma
                 name: map.name,
                 type: map.folder,
                 uuid: (0, exports.getUUID)(map),
-                lineStyle: { color: color },
+                ...(color ? { lineStyle: { color: color } } : {}),
             },
         };
         map.featureCollection.features.push(feature);
@@ -58,7 +60,7 @@ const pushFeatureIfValid = (currentLineString, currentMultiLineString, color, ma
                 name: map.name,
                 type: map.folder,
                 uuid: (0, exports.getUUID)(map),
-                lineStyle: { color: color },
+                ...(color ? { lineStyle: { color: color } } : {}),
             },
         };
         map.featureCollection.features.push(feature);

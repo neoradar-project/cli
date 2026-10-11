@@ -47,7 +47,8 @@ export const getUUID = (map: TopSkyMap): string => {
 export const pushFeatureIfValid = (
   currentLineString: GeoJSON.LineString | null,
   currentMultiLineString: GeoJSON.MultiLineString | null,
-  color: number[],
+  // null writes no lineStyle, so the layer's own style colours the feature.
+  color: number[] | null,
   map: TopSkyMap
 ): { lineString: null; multiLineString: null } => {
   if (currentLineString && currentLineString.coordinates.length > 0) {
@@ -58,7 +59,7 @@ export const pushFeatureIfValid = (
         name: map.name,
         type: map.folder,
         uuid: getUUID(map),
-        lineStyle: { color: color },
+        ...(color ? { lineStyle: { color: color } } : {}),
       },
     };
     map.featureCollection.features.push(feature);
@@ -72,7 +73,7 @@ export const pushFeatureIfValid = (
         name: map.name,
         type: map.folder,
         uuid: getUUID(map),
-        lineStyle: { color: color },
+        ...(color ? { lineStyle: { color: color } } : {}),
       },
     };
     map.featureCollection.features.push(feature);

@@ -15,6 +15,7 @@ const topsky_areas_1 = require("./topsky-areas");
 const topsky_msaw_1 = require("./topsky-msaw");
 const topsky_maps_1 = require("./topsky-maps");
 const topsky_radars_1 = require("./topsky-radars");
+const topsky_settings_1 = require("./topsky-settings");
 const topsky_stca_1 = require("./topsky-stca");
 exports.TOPSKY_FOLDER = "topsky";
 // The pipeline stages, which are also the values --only takes.
@@ -23,8 +24,11 @@ exports.TOPSKY_STAGES = ["maps", "msaw", "areas", "stca", "radars"];
 // package build that merged one silently would ship a picture no other controller sees. The same
 // refusal posture assertNoLicensedArtifacts takes.
 const REFUSED_FILE = "topskyareasmanualact.txt";
+// The settings files, in the order the plugin loads them. The maps stage reads its colours from
+// them; they are no stage of their own.
+const SETTINGS_FILES = ["topskysettings.txt", "topskysettingslocal.txt"];
 // Files the pipeline knows. Anything else in the folder is warned about once and left alone; the
-// ones mapped to null are read by TopSky and carry nothing a dataset wants yet.
+// ones mapped to null write no dataset of their own.
 const KNOWN_FILES = {
     "topskymaps.txt": "maps",
     "topskymapslocal.txt": "maps",
@@ -70,6 +74,16 @@ function readRadars(datasetsPath) {
         return null;
     }
 }
+// Both settings files when present, the local one last so it overrides.
+function readSettings(folder, entries) {
+    const settings = (0, topsky_settings_1.emptySettings)();
+    for (const name of SETTINGS_FILES) {
+        const entry = entries.find((candidate) => candidate.toLowerCase() === name);
+        if (entry)
+            (0, topsky_settings_1.parseSettings)(entry, fs_1.default.readFileSync(path_1.default.join(folder, entry), "utf8"), settings);
+    }
+    return settings;
+}
 /**
  * The one TopSky pipeline. `topsky-convert` runs it alone and `convert` runs it as part of the
  * normal package build, after the ESE step (which writes radars.json the raw video merges onto)
@@ -99,6 +113,13 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
     }
     result.ran = true;
     const maps = [];
+    const mapsSummary = {
+        parsed: 0,
+        folders: 0,
+        refused: 0,
+        colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
+    };
+    const settings = wants(options, "maps") ? readSettings(folder, entries) : (0, topsky_settings_1.emptySettings)();
     let radarSection = null;
     const radarsDataset = readRadars(datasetsPath);
     for (const entry of entries) {
@@ -112,8 +133,8 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         }
         const stage = KNOWN_FILES[lower];
         if (stage === null) {
-            // Read by TopSky, nothing here yet: TopSkyAirspace.txt's QNHTL and APPLINE and the
-            // settings files belong to other plans.
+            // No dataset of their own: TopSkyAirspace.txt's QNHTL and APPLINE belong to other plans,
+            // and the settings files are read by readSettings for the maps stage's colours.
             result.files.push({ file: entry, stage: "skipped", parsed: 0, written: 0 });
             continue;
         }
@@ -124,9 +145,15 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         const content = fs_1.default.readFileSync(path_1.default.join(folder, entry), "utf8");
         switch (stage) {
             case "maps": {
-                const parsed = (0, topsky_maps_1.parseMaps)(entry, content);
-                maps.push(...parsed);
-                result.files.push({ file: entry, stage, parsed: parsed.length, written: 0 });
+                const parsed = (0, topsky_maps_1.parseMaps)(entry, content, settings);
+                maps.push(...parsed.maps);
+                mapsSummary.parsed += parsed.maps.length;
+                mapsSummary.refused += parsed.refused;
+                for (const source of Object.keys(parsed.colours)) {
+                    mapsSummary.colours[source] += parsed.colours[source];
+                }
+                result.maps = mapsSummary;
+                result.files.push({ file: entry, stage, parsed: parsed.maps.length, written: 0 });
                 break;
             }
             case "msaw": {
@@ -189,7 +216,12 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
             fs_1.default.writeFileSync(filePath, JSON.stringify(collection), "utf8");
             result.written.push(filePath);
         }
-        spinner?.info(`Maps: ${maps.length} maps merged into ${Object.keys(merged).length} folders.`);
+        mapsSummary.folders = Object.keys(merged).length;
+        spinner?.info(`Maps: ${maps.length} maps merged into ${mapsSummary.folders} folders.`);
+    }
+    if (result.maps) {
+        const colours = mapsSummary.colours;
+        spinner?.info(`Map colours: ${colours.colordef} by COLORDEF, ${colours.settings} from the settings files, ${colours.pluginDefault} plugin defaults, ${colours.unknown} unknown. Maps refused for having no FOLDER and no ACTIVE line: ${mapsSummary.refused}.`);
     }
     result.warnings = logger_1.topSkyParsingErrorCount - before;
     return result;

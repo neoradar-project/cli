@@ -7,37 +7,149 @@ import {
   pushMapIfValid,
   TopSkyMap,
 } from "../topsky-helper";
-import { lex, warn } from "./topsky-lexer";
+import { lex, TopSkyLine, warn } from "./topsky-lexer";
+import { isPluginMapColour, pluginDefaultColour } from "./topsky-plugin-colours";
+import { emptySettings, TopSkySettings } from "./topsky-settings";
+
+// The folder TopSky itself gives an automatically activating map that names none.
+export const AUTO_FOLDER = "AUTO";
+
+// Where a colour name on a COLOR line was found, in the order the names are looked up.
+export type ColourSource = "colordef" | "settings" | "pluginDefault" | "unknown";
+
+export interface MapsParse {
+  maps: TopSkyMap[];
+  // Maps with neither a FOLDER nor an ACTIVE line, which are warned about and not written.
+  refused: number;
+  // Colour names on COLOR lines, counted by where each was found.
+  colours: Record<ColourSource, number>;
+}
 
 /**
- * The map conversion as it has always been, moved onto the shared lexer with its OUTPUT
- * UNCHANGED. The conditional map system (ACTIVE and AND_ACTIVE on a MAP block, ZOOM, LAYER,
- * STYLE, SYMBOL, TEXT, ASRDATA, SCTFILEDATA) is its own roadmap and still lands nowhere; this
- * file is where it will go.
+ * The map conversion: the eight keywords it has always read (COLORDEF, MAP, FOLDER, COLOR, COORD,
+ * COORDLINE, COORDPOLY, LINE), plus ACTIVE only as far as knowing that a map has one. The
+ * conditional map system (the ACTIVE rules themselves, ZOOM, LAYER, STYLE, SYMBOL, TEXT, ASRDATA,
+ * SCTFILEDATA) is its own roadmap and still lands nowhere; this file is where it will go.
  */
-export function parseMaps(file: string, content: string): TopSkyMap[] {
-  const maps: TopSkyMap[] = [];
+export function parseMaps(
+  file: string,
+  content: string,
+  settings: TopSkySettings = emptySettings()
+): MapsParse {
+  const result: MapsParse = {
+    maps: [],
+    refused: 0,
+    colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
+  };
 
-  let colourMap: Record<string, number[]> = {};
+  const colourDefs = new Map<string, number[]>();
+  const warnedUnreadable = new Set<string>();
   let currentMap: TopSkyMap = createEmptyMap();
-  let currentColor: string | null = null;
-  let currentFillColor: string | null = null;
+  let currentHeader: TopSkyLine | null = null;
+  let currentAutomatic = false;
+  // null draws with no colour of its own: none named yet in this map, or a name nothing defines.
+  let lineColour: number[] | null = null;
+  let fillColour: number[] | null = null;
+  let lineColourNamed = false;
+  let fillColourNamed = false;
+  let warnedNoColour = false;
   let currentLineString: GeoJSON.LineString | null = null;
+  // The COORD that opened the pending run, for a warning when the run ends without a COORDLINE.
+  let currentLineStringStart: TopSkyLine | null = null;
   let currentMultiLineString: GeoJSON.MultiLineString | null = null;
 
-  const colourOf = (name: string | null): number[] =>
-    colourMap[name || "unknown"] || [255, 255, 255];
+  // A COLORDEF, then the settings files, then the plugin's own default.
+  const resolveColour = (line: TopSkyLine, name: string): number[] | null => {
+    const defined = colourDefs.get(name);
+    if (defined) {
+      result.colours.colordef++;
+      return defined;
+    }
+    if (isPluginMapColour(name)) {
+      const unreadable = settings.unreadableColours[name];
+      if (unreadable && !warnedUnreadable.has(name)) {
+        warnedUnreadable.add(name);
+        warn(
+          line,
+          `colour "${name}" is set at ${unreadable.file}:${unreadable.lineNumber} but not as r,g,b, so that setting is not used`
+        );
+      }
+      if (settings.colours[name]) {
+        result.colours.settings++;
+        return settings.colours[name];
+      }
+      const pluginDefault = pluginDefaultColour(name, settings.coopans);
+      if (pluginDefault) {
+        result.colours.pluginDefault++;
+        return pluginDefault;
+      }
+    }
+    result.colours.unknown++;
+    warn(
+      line,
+      `colour "${name}" is defined by no COLORDEF, settings file or plugin default, so what it draws carries no colour`
+    );
+    return null;
+  };
+
+  const warnNoColourOnce = (line: TopSkyLine) => {
+    if (warnedNoColour) return;
+    warnedNoColour = true;
+    warn(line, "drawn with no colour, because no COLOR line before it in this map names one");
+  };
+
+  const flushLines = () => {
+    if (currentLineString && currentLineString.coordinates.length > 0 && !lineColourNamed) {
+      if (currentLineStringStart) warnNoColourOnce(currentLineStringStart);
+    }
+    const reset = pushFeatureIfValid(currentLineString, currentMultiLineString, lineColour, currentMap);
+    currentLineString = reset.lineString;
+    currentMultiLineString = reset.multiLineString;
+  };
+
+  const closeMap = () => {
+    flushLines();
+    if (!currentMap.folder) {
+      if (currentAutomatic) {
+        currentMap.folder = AUTO_FOLDER;
+        for (const feature of currentMap.featureCollection.features) {
+          feature.properties = {
+            ...feature.properties,
+            type: currentMap.folder,
+            uuid: getUUID(currentMap),
+          };
+        }
+      } else {
+        if (currentHeader) {
+          result.refused++;
+          warn(
+            currentHeader,
+            `map "${currentMap.name}" has no FOLDER and no ACTIVE line, which TopSky does not load, so it is not written`
+          );
+        }
+        currentMap = createEmptyMap();
+      }
+    }
+    // A map that drew nothing is not written; SYMBOL and TEXT are not read yet.
+    pushMapIfValid(currentMap, result.maps);
+
+    currentMap = createEmptyMap();
+    currentHeader = null;
+    currentAutomatic = false;
+    lineColour = null;
+    fillColour = null;
+    lineColourNamed = false;
+    fillColourNamed = false;
+    warnedNoColour = false;
+  };
 
   for (const line of lex(file, content)) {
     const raw = line.raw;
 
     if (line.keyword === "COLORDEF") {
-      if (pushMapIfValid(currentMap, maps)) {
-        currentMap = createEmptyMap();
-      }
       const colorDef = parseColorDef(raw);
       if (colorDef) {
-        colourMap[colorDef[0]] = colorDef[1];
+        colourDefs.set(colorDef[0], colorDef[1]);
       } else {
         warn(line, "COLORDEF needs a name and three components");
       }
@@ -45,20 +157,9 @@ export function parseMaps(file: string, content: string): TopSkyMap[] {
     }
 
     if (line.keyword === "MAP") {
-      const resetResult = pushFeatureIfValid(
-        currentLineString,
-        currentMultiLineString,
-        colourOf(currentColor),
-        currentMap
-      );
-      currentLineString = resetResult.lineString;
-      currentMultiLineString = resetResult.multiLineString;
-
-      if (pushMapIfValid(currentMap, maps)) {
-        currentMap = createEmptyMap();
-      }
+      closeMap();
       currentMap.name = line.fields.slice(1).join(":").trim();
-      currentColor = null;
+      currentHeader = line;
       continue;
     }
 
@@ -67,32 +168,38 @@ export function parseMaps(file: string, content: string): TopSkyMap[] {
       continue;
     }
 
-    if (line.keyword === "COLOR") {
-      const parts = line.fields.slice(1);
-      if (parts.length === 1) {
-        currentColor = parts[0];
-      } else if (parts.length >= 2) {
-        currentColor = parts[0];
-        currentFillColor = parts[1];
-      }
-      for (const name of [currentColor, currentFillColor]) {
-        if (name && !colourMap[name]) warn(line, `colour "${name}" is not defined by a COLORDEF`);
-      }
+    if (line.keyword === "ACTIVE") {
+      if (currentHeader) currentAutomatic = true;
+      continue;
+    }
 
-      const resetResult = pushFeatureIfValid(
-        currentLineString,
-        currentMultiLineString,
-        colourOf(currentColor),
-        currentMap
-      );
-      currentLineString = resetResult.lineString;
-      currentMultiLineString = resetResult.multiLineString;
+    if (line.keyword === "COLOR") {
+      // What is already drawn keeps the colour it was drawn in.
+      flushLines();
+
+      // COLOR:Line[:Fill[:FillBackground]]. An empty name leaves that colour as it was, and a
+      // fill that is not given at all is the line colour.
+      const [lineName, fillName, fillBackgroundName] = line.fields.slice(1);
+      if (lineName) {
+        lineColour = resolveColour(line, lineName);
+        lineColourNamed = true;
+      }
+      if (fillName) {
+        fillColour = resolveColour(line, fillName);
+        fillColourNamed = true;
+      } else if (fillName === undefined && lineName) {
+        fillColour = lineColour;
+        fillColourNamed = true;
+      }
+      // The hatch background is not written yet; the name is still checked.
+      if (fillBackgroundName) resolveColour(line, fillBackgroundName);
       continue;
     }
 
     if (line.keyword === "COORD") {
       if (!currentLineString) {
         currentLineString = { type: "LineString", coordinates: [] };
+        currentLineStringStart = line;
       }
       if (line.fields.length !== 3) {
         warn(line, "COORD needs a latitude and a longitude");
@@ -109,21 +216,16 @@ export function parseMaps(file: string, content: string): TopSkyMap[] {
 
     if (line.keyword === "COORDLINE") {
       if (currentLineString) {
-        const resetResult = pushFeatureIfValid(
-          currentLineString,
-          null,
-          colourMap[currentColor || "unknown"] || [0, 0, 0],
-          currentMap
-        );
-        currentLineString = resetResult.lineString;
+        if (!lineColourNamed && currentLineString.coordinates.length > 0) warnNoColourOnce(line);
+        const reset = pushFeatureIfValid(currentLineString, null, lineColour, currentMap);
+        currentLineString = reset.lineString;
       }
       continue;
     }
 
     if (line.keyword === "COORDPOLY") {
       if (currentLineString && currentLineString.coordinates.length > 0) {
-        const strokeColour = colourMap[currentColor || "unknown"] || [0, 0, 0];
-        const fillColour = colourMap[currentFillColor || "unknown"] || [255, 255, 255];
+        if (!lineColourNamed && !fillColourNamed) warnNoColourOnce(line);
         currentMap.featureCollection.features.push({
           type: "Feature",
           geometry: { type: "Polygon", coordinates: [currentLineString.coordinates] },
@@ -131,8 +233,8 @@ export function parseMaps(file: string, content: string): TopSkyMap[] {
             name: currentMap.name,
             type: currentMap.folder,
             uuid: getUUID(currentMap),
-            lineStyle: { color: strokeColour },
-            fillStyle: { color: fillColour },
+            ...(lineColour ? { lineStyle: { color: lineColour } } : {}),
+            ...(fillColour ? { fillStyle: { color: fillColour } } : {}),
           },
         });
         currentLineString = null;
@@ -145,13 +247,17 @@ export function parseMaps(file: string, content: string): TopSkyMap[] {
       if (!currentMultiLineString) {
         currentMultiLineString = { type: "MultiLineString", coordinates: [] };
       }
-      if (line.fields.length !== 5) {
+      // A trailing separator leaves one empty field behind the two pairs.
+      const fields =
+        line.fields.length === 6 && line.fields[5] === "" ? line.fields.slice(0, 5) : line.fields;
+      if (fields.length !== 5) {
         warn(line, "LINE needs two coordinate pairs");
         continue;
       }
-      const from = geoHelper.convertESEGeoCoordinatesToCartesian(line.fields[1], line.fields[2]);
-      const to = geoHelper.convertESEGeoCoordinatesToCartesian(line.fields[3], line.fields[4]);
+      const from = geoHelper.convertESEGeoCoordinatesToCartesian(fields[1], fields[2]);
+      const to = geoHelper.convertESEGeoCoordinatesToCartesian(fields[3], fields[4]);
       if (from && to) {
+        if (!lineColourNamed) warnNoColourOnce(line);
         currentMultiLineString.coordinates.push([from, to]);
       } else {
         warn(line, "LINE holds coordinates that cannot be read");
@@ -160,17 +266,15 @@ export function parseMaps(file: string, content: string): TopSkyMap[] {
     }
   }
 
-  pushFeatureIfValid(currentLineString, currentMultiLineString, colourOf(currentColor), currentMap);
-  pushMapIfValid(currentMap, maps);
-  return maps;
+  closeMap();
+  return result;
 }
 
-// Merges every converted map by its FOLDER, which is the one geojson file per folder the client
-// loads. Unchanged from the original conversion.
+// Merges every converted map by its folder, which is the one geojson file per folder the client
+// loads. parseMaps leaves no map without one.
 export function mergeMapsByFolder(maps: TopSkyMap[]): Record<string, GeoJSON.FeatureCollection> {
   const merged: Record<string, GeoJSON.FeatureCollection> = {};
   for (const map of maps) {
-    if (!map.folder) continue;
     const collection =
       merged[map.folder] ?? (merged[map.folder] = { type: "FeatureCollection", features: [] });
     collection.features.push(...map.featureCollection.features);
