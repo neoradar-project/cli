@@ -2,6 +2,7 @@ import fs from "fs";
 import { Position } from "sector-file-tools";
 import { Navaid, Segment } from "sector-file-tools/dist/src/sct";
 import readline from "readline";
+import { itemsFromFeatures, writeLayerFile } from "./helper/layer-file";
 
 export const getCurrentAiracCycle = () => {
   const today = new Date();
@@ -97,16 +98,27 @@ export function getFeatureName(feature: GeoJSON.Feature<any>): string | null {
   return null;
 }
 
-export async function generateGeoJsonFilesForType(path: string, fileOrTypeName: string, allFeatures: any[]) {
-  const features = allFeatures;
-  const geojson = {
-    type: "FeatureCollection",
-    features: features,
-  };
-  const data = JSON.stringify(geojson);
+// A sector-file layer: the item rows are named before a label's "value" moves to "text", so an item
+// keeps the name it had, quotes and all; the drawn text is the value without its enclosing quotes.
+export async function generateGeoJsonFilesForType(
+  path: string,
+  fileOrTypeName: string,
+  allFeatures: GeoJSON.Feature[],
+  sourceFile: string
+) {
   const formattedType = fileOrTypeName.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-  const filePath = `${path}/${formattedType}.geojson`;
-  fs.writeFileSync(filePath, data, "utf8");
+  const items = itemsFromFeatures(allFeatures, getFeatureName);
+  for (const feature of allFeatures) {
+    const properties = feature.properties;
+    if (!properties || typeof properties.value !== "string") continue;
+    properties.text = properties.value.replace(/^"+|"+$/g, "");
+    delete properties.value;
+  }
+  writeLayerFile(`${path}/${formattedType}.geojson`, {
+    name: formattedType,
+    origin: { kind: "sector-file", file: sourceFile },
+    items,
+  }, allFeatures);
 }
 
 export const convertColorFeaturePropertyToGeojsonProperties = (feature: GeoJSON.Feature, isPolygon: boolean = false): GeoJSON.Feature => {

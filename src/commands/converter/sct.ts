@@ -128,7 +128,8 @@ export const cliParseSCTESE = async (
       await generateGeoJsonFilesForType(
         outputPath,
         type,
-        features.filter((f) => f.properties?.type === type)
+        features.filter((f) => f.properties?.type === type),
+        path.basename(sctFilePath)
       );
     });
   } catch (error) {
@@ -281,7 +282,8 @@ export const cliParseSingleSCT = async (
   await generateGeoJsonFilesForType(
     sctDirectory || process.cwd(),
     layerName,
-    features
+    features,
+    path.basename(sctFilePath)
   );
 
   spinner.succeed("SCT file parsed successfully.");
