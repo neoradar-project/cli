@@ -61,6 +61,9 @@ export function parseMaps(
   // Set by a STYLE line; until one, a line is TopSky's solid 1-pixel default and writes neither.
   let lineWidth: number | null = null;
   let lineDash: LineStyle = SOLID;
+  // Set by ZOOM lines: what is drawn after one is not drawn below the first or above the second.
+  let minPixelsPerNm: number | null = null;
+  let maxPixelsPerNm: number | null = null;
   let fillColourNamed = false;
   let warnedNoColour = false;
   let currentLineString: GeoJSON.LineString | null = null;
@@ -133,6 +136,18 @@ export function parseMaps(
     return Object.keys(style).length > 0 ? style : null;
   };
 
+  // The zoom limits every drawing after a ZOOM line carries.
+  const zoomNow = (): Record<string, number> => ({
+    ...(minPixelsPerNm !== null ? { minPixelsPerNm } : {}),
+    ...(maxPixelsPerNm !== null ? { maxPixelsPerNm } : {}),
+  });
+
+  // A line drawn now: its lineStyle when there is one to write, and its zoom limits.
+  const lineDrawnNow = (): Record<string, unknown> => {
+    const lineStyle = lineStyleNow();
+    return { ...(lineStyle ? { lineStyle } : {}), ...zoomNow() };
+  };
+
   const warnNoColourOnce = (line: TopSkyLine) => {
     if (warnedNoColour) return;
     warnedNoColour = true;
@@ -143,7 +158,7 @@ export function parseMaps(
     if (currentLineString && currentLineString.coordinates.length > 0 && !lineColourNamed) {
       if (currentLineStringStart) warnNoColourOnce(currentLineStringStart);
     }
-    const reset = pushFeatureIfValid(currentLineString, currentMultiLineString, lineStyleNow(), currentMap);
+    const reset = pushFeatureIfValid(currentLineString, currentMultiLineString, lineDrawnNow(), currentMap);
     currentLineString = reset.lineString;
     currentMultiLineString = reset.multiLineString;
   };
@@ -182,6 +197,8 @@ export function parseMaps(
     lineColourNamed = false;
     lineWidth = null;
     lineDash = SOLID;
+    minPixelsPerNm = null;
+    maxPixelsPerNm = null;
     fillColourNamed = false;
     warnedNoColour = false;
   };
@@ -211,6 +228,20 @@ export function parseMaps(
       const { style, width } = parseStyle(line, lineStyleDefs);
       lineDash = style;
       lineWidth = width;
+      continue;
+    }
+
+    if (line.keyword === "ZOOM") {
+      // What is already drawn keeps the limits it was drawn under.
+      flushLines();
+      const zoom = Number(line.fields[1]);
+      if (!Number.isFinite(zoom) || zoom === 0) {
+        warn(line, "ZOOM needs a number of pixels per nautical mile, positive or negative");
+      } else if (zoom > 0) {
+        minPixelsPerNm = Math.max(minPixelsPerNm ?? 0, zoom);
+      } else {
+        maxPixelsPerNm = Math.min(maxPixelsPerNm ?? Infinity, -zoom);
+      }
       continue;
     }
 
@@ -277,7 +308,7 @@ export function parseMaps(
     if (line.keyword === "COORDLINE") {
       if (currentLineString) {
         if (!lineColourNamed && currentLineString.coordinates.length > 0) warnNoColourOnce(line);
-        const reset = pushFeatureIfValid(currentLineString, null, lineStyleNow(), currentMap);
+        const reset = pushFeatureIfValid(currentLineString, null, lineDrawnNow(), currentMap);
         currentLineString = reset.lineString;
       }
       continue;
@@ -294,6 +325,7 @@ export function parseMaps(
             type: currentMap.folder,
             uuid: getUUID(currentMap),
             ...(lineColour ? { lineStyle: lineStyleNow() } : {}),
+            ...zoomNow(),
             ...(fillColour ? { fillStyle: { color: fillColour } } : {}),
           },
         });

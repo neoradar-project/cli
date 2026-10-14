@@ -46,8 +46,8 @@ export const getUUID = (map: TopSkyMap): string => layerSlug(`${map.name}-${map.
 export const pushFeatureIfValid = (
   currentLineString: GeoJSON.LineString | null,
   currentMultiLineString: GeoJSON.MultiLineString | null,
-  // null writes no lineStyle, so the layer's own style draws the feature.
-  lineStyle: Record<string, unknown> | null,
+  // What the feature draws with: its lineStyle and zoom limits, empty for the layer's own style.
+  drawn: Record<string, unknown>,
   map: TopSkyMap
 ): { lineString: null; multiLineString: null } => {
   if (currentLineString && currentLineString.coordinates.length > 0) {
@@ -58,7 +58,7 @@ export const pushFeatureIfValid = (
         name: map.name,
         type: map.folder,
         uuid: getUUID(map),
-        ...(lineStyle ? { lineStyle } : {}),
+        ...drawn,
       },
     };
     map.featureCollection.features.push(feature);
@@ -72,7 +72,7 @@ export const pushFeatureIfValid = (
         name: map.name,
         type: map.folder,
         uuid: getUUID(map),
-        ...(lineStyle ? { lineStyle } : {}),
+        ...drawn,
       },
     };
     map.featureCollection.features.push(feature);

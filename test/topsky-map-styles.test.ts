@@ -79,3 +79,31 @@ test("a style set in one map is not carried into the next", async () => {
 
   assert.deepEqual(lineStyles(run, "maps/lines.geojson"), [{ color: [80, 80, 80], width: 2, dashArray: [3, 3] }, { color: [80, 80, 80] }]);
 });
+
+test("ZOOM writes a minimum pixels per nautical mile on every drawing after it, and a negative ZOOM a maximum", async () => {
+  // TopSkyMaps.txt carries ZOOM:5 on 188 maps; ZOOM:9 and ZOOM:-12 are the other spellings the guide allows.
+  const run = await runMaps([
+    ...COLOURS,
+    "MAP:Zoomed",
+    "FOLDER:Lines",
+    "COLOR:Grey",
+    `LINE:${A}:${B}`,
+    "ZOOM:5",
+    `LINE:${B}:${C}`,
+    "ZOOM:9",
+    "ZOOM:-12",
+    `LINE:${C}:${A}`,
+  ]);
+
+  const features = run.layers["maps/lines.geojson"].features;
+  assert.deepEqual(
+    features.map((feature) => [feature.properties?.minPixelsPerNm, feature.properties?.maxPixelsPerNm]),
+    [[undefined, undefined], [5, undefined], [9, 12]]
+  );
+});
+
+test("a later ZOOM below an earlier one changes nothing, as TopSky never reads past the first", async () => {
+  const run = await runMaps([...COLOURS, "MAP:Order", "FOLDER:Lines", "COLOR:Grey", "ZOOM:10", "ZOOM:5", `LINE:${A}:${B}`, "MAP:Next", "FOLDER:Lines", "COLOR:Grey", `LINE:${B}:${C}`]);
+
+  assert.deepEqual(run.layers["maps/lines.geojson"].features.map((feature) => feature.properties?.minPixelsPerNm), [10, undefined]);
+});
