@@ -12,6 +12,7 @@ import { logTopSkyParsingWarning, topSkyParsingErrorCount } from "../../../helpe
 import { AREAS_DATASET_FILE, buildAreasDataset, parseAreas } from "./topsky-areas";
 import { buildMsawDataset, MSAW_DATASET_FILE, parseMsaw } from "./topsky-msaw";
 import { buildMapLayers, MapsFile, MapsParse, parseMaps } from "./topsky-maps";
+import { positionNamesFrom } from "./topsky-names";
 import { MAPS_FOLDER, writeLayerFile } from "../../../helper/layer-file";
 import { mergeRawVideo, parseTopSkyRadars } from "./topsky-radars";
 import { emptySettings, parseSettings, TopSkySettings } from "./topsky-settings";
@@ -186,6 +187,8 @@ export async function runTopSkyPipeline(
   const settings = wants(options, "maps") ? readSettings(folder, entries) : emptySettings();
   let radarSection: RadarSection | null = null;
   const radarsDataset = readRadars(datasetsPath);
+  // A map position written as a name is looked up in the sector-file datasets already written.
+  const names = positionNamesFrom(datasetsPath);
 
   for (const entry of entries) {
     const lower = entry.toLowerCase();
@@ -212,7 +215,7 @@ export async function runTopSkyPipeline(
     const content = fs.readFileSync(path.join(folder, entry), "utf8");
     switch (stage) {
       case "maps": {
-        const parsed = parseMaps(entry, content, settings);
+        const parsed = parseMaps(entry, content, settings, names);
         mapsFiles.push({ file: entry, version: versionOf(content), maps: parsed.maps });
         mapsSummary.parsed += parsed.maps.length;
         mapsSummary.refused += parsed.refused;

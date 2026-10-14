@@ -1,4 +1,6 @@
-import { geoHelper } from "../../../helper/geo-helper";
+import { Mercator, toMercator } from "./topsky-coords";
+import { PositionNames } from "./topsky-names";
+import { readLatLon, readPositionToken } from "./topsky-position";
 import {
   createEmptyMap,
   getUUID,
@@ -36,7 +38,8 @@ export interface MapsParse {
 export function parseMaps(
   file: string,
   content: string,
-  settings: TopSkySettings = emptySettings()
+  settings: TopSkySettings = emptySettings(),
+  names: PositionNames = () => null
 ): MapsParse {
   const result: MapsParse = {
     maps: [],
@@ -92,6 +95,26 @@ export function parseMaps(
       `colour "${name}" is defined by no COLORDEF, settings file or plugin default, so what it draws carries no colour`
     );
     return null;
+  };
+
+  // The point a line names from field `index`: a latitude and a longitude field, else one
+  // <position> field holding coordinates or a name. Null when it is neither.
+  const pointAt = (line: TopSkyLine, index: number): { at: Mercator; fields: number } | null => {
+    const pair = readLatLon(line.fields[index], line.fields[index + 1]);
+    if (pair) {
+      const at = toMercator(pair);
+      return at ? { at, fields: 2 } : null;
+    }
+    const token = line.fields[index] ?? "";
+    const coordinates = readPositionToken(token);
+    if (coordinates) {
+      const at = toMercator(coordinates);
+      return at ? { at, fields: 1 } : null;
+    }
+    const named = names(token);
+    if (!named) return null;
+    if (named.places > 1) warn(line, `"${token}" is at ${named.places} places in the sector file; the first is used`);
+    return { at: named.at, fields: 1 };
   };
 
   const warnNoColourOnce = (line: TopSkyLine) => {
@@ -203,15 +226,17 @@ export function parseMaps(
         currentLineString = { type: "LineString", coordinates: [] };
         currentLineStringStart = line;
       }
-      if (line.fields.length !== 3) {
-        warn(line, "COORD needs a latitude and a longitude");
+      if (line.fields.length !== 3 && line.fields.length !== 2) {
+        warn(line, "COORD needs a latitude and a longitude, or one position");
         continue;
       }
-      const cartesian = geoHelper.convertESEGeoCoordinatesToCartesian(line.fields[1], line.fields[2]);
-      if (cartesian) {
-        currentLineString.coordinates.push(cartesian);
+      const at = pointAt(line, 1);
+      if (at && at.fields === line.fields.length - 1) {
+        currentLineString.coordinates.push(at.at);
+      } else if (!at) {
+        warn(line, "COORD holds neither coordinates nor a name the sector file holds");
       } else {
-        warn(line, "COORD holds coordinates that cannot be read");
+        warn(line, "COORD needs a latitude and a longitude, or one position");
       }
       continue;
     }
@@ -252,17 +277,17 @@ export function parseMaps(
       // A trailing separator leaves one empty field behind the two pairs.
       const fields =
         line.fields.length === 6 && line.fields[5] === "" ? line.fields.slice(0, 5) : line.fields;
-      if (fields.length !== 5) {
-        warn(line, "LINE needs two coordinate pairs");
+      if (fields.length !== 5 && fields.length !== 3) {
+        warn(line, "LINE needs two coordinate pairs or two positions");
         continue;
       }
-      const from = geoHelper.convertESEGeoCoordinatesToCartesian(fields[1], fields[2]);
-      const to = geoHelper.convertESEGeoCoordinatesToCartesian(fields[3], fields[4]);
-      if (from && to) {
+      const from = pointAt(line, 1);
+      const to = from ? pointAt(line, 1 + from.fields) : null;
+      if (from && to && 1 + from.fields + to.fields === fields.length) {
         if (!lineColourNamed) warnNoColourOnce(line);
-        currentMultiLineString.coordinates.push([from, to]);
+        currentMultiLineString.coordinates.push([from.at, to.at]);
       } else {
-        warn(line, "LINE holds coordinates that cannot be read");
+        warn(line, "LINE holds neither coordinates nor names the sector file holds");
       }
       continue;
     }
