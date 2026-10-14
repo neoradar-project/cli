@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MAPS_FOLDER = void 0;
+exports.tagsOfFeatures = tagsOfFeatures;
 exports.layerSlug = layerSlug;
 exports.itemsFromFeatures = itemsFromFeatures;
 exports.buildLayerFile = buildLayerFile;
@@ -19,6 +20,20 @@ const path_1 = __importDefault(require("path"));
  */
 // TopSky map layers are written under datasets/maps/; a manifest source keeps the folder.
 exports.MAPS_FOLDER = "maps";
+// Every tag the features carry, each once, in the order first met.
+function tagsOfFeatures(features) {
+    const tags = new Set();
+    for (const feature of features) {
+        const carried = feature.properties?.tags;
+        if (!Array.isArray(carried))
+            continue;
+        for (const tag of carried) {
+            if (typeof tag === "string")
+                tags.add(tag);
+        }
+    }
+    return [...tags];
+}
 // Lowercase, every run of anything but a letter or digit one "-", none at either end.
 function layerSlug(text) {
     return text
@@ -47,11 +62,13 @@ function itemsFromFeatures(features, nameOf) {
 }
 // Key order is the file order: the header members, then features.
 function buildLayerFile(header, features) {
+    const tags = tagsOfFeatures(features);
     return {
         type: "FeatureCollection",
         name: header.name,
         origin: header.origin,
         ...(header.symbols ? { symbols: header.symbols } : {}),
+        ...(tags.length > 0 ? { tags } : {}),
         items: header.items,
         features,
     };

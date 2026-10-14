@@ -37,6 +37,9 @@ const fs_1 = require("fs");
 const path_1 = require("path");
 const turf = __importStar(require("@turf/turf"));
 const projection_1 = require("@turf/projection");
+const layer_file_1 = require("../../helper/layer-file");
+// The four TopSky lines an ASR carries for the plugin's maps, PLUGIN:TopSky plugin:<setting>:<list>.
+const TOPSKY_PLUGIN = "TopSky plugin";
 class AsrFolderConverter {
     static layerTypeMapping = {
         "ARTCC high boundary": "artccHigh",
@@ -78,6 +81,8 @@ class AsrFolderConverter {
     }
     static parseAsrLines(lines) {
         let items = [];
+        const hideTags = new Set();
+        const showTags = new Set();
         let centerPoint = null;
         let windowArea = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
         for (const line of lines) {
@@ -85,6 +90,10 @@ class AsrFolderConverter {
             if (parts.length < 2)
                 continue;
             const type = parts[0].trim();
+            if (type === "PLUGIN" && parts[1]?.trim() === TOPSKY_PLUGIN) {
+                this.parseTopSkyLine(parts.slice(2).map((part) => part.trim()), items, hideTags, showTags);
+                continue;
+            }
             // If a layer line is found, parse it
             const mappedType = this.layerTypeMapping[type];
             if (mappedType) {
@@ -111,7 +120,35 @@ class AsrFolderConverter {
                 }
             }
         }
-        return { items, centerPoint, windowArea };
+        return { items, centerPoint, windowArea, hideTags: [...hideTags], showTags: [...showTags] };
+    }
+    /**
+     * HideMapData and ShowMapData are the tags a profile hides and shows, lowercased as the maps
+     * stage writes them; ShowMaps and HideMaps are "folder\map" lists, forcing each map on or off.
+     */
+    static parseTopSkyLine(fields, items, hideTags, showTags) {
+        const [setting, ...rest] = fields;
+        switch (setting) {
+            case "HideMapData":
+            case "ShowMapData":
+                for (const tag of rest.join(":").split(",")) {
+                    const name = tag.trim().toLowerCase();
+                    if (name)
+                        (setting === "HideMapData" ? hideTags : showTags).add(name);
+                }
+                break;
+            case "ShowMaps":
+            case "HideMaps":
+                for (const map of rest) {
+                    const slash = map.indexOf("\\");
+                    if (slash <= 0)
+                        continue;
+                    const uuid = (0, layer_file_1.layerSlug)(`${map.slice(slash + 1)}-${map.slice(0, slash)}`);
+                    items.splice(0, items.length, ...items.filter((item) => item.uuid !== uuid));
+                    items.push(setting === "ShowMaps" ? { showLabel: false, uuid } : { showLabel: false, uuid, show: "off" });
+                }
+                break;
+        }
     }
     static parseLayerLine(type, parts) {
         const name = parts[1].trim();
@@ -132,7 +169,7 @@ class AsrFolderConverter {
     }
     static convertContent(asrContent, filename) {
         const lines = asrContent.split("\n");
-        const { items, centerPoint, windowArea } = this.parseAsrLines(lines);
+        const { items, centerPoint, windowArea, hideTags, showTags } = this.parseAsrLines(lines);
         return {
             name: (0, path_1.parse)(filename).name,
             type: "profile",
@@ -143,6 +180,8 @@ class AsrFolderConverter {
                 zoom: 7,
                 orientation: 0,
                 items,
+                ...(hideTags.length > 0 ? { hideTags } : {}),
+                ...(showTags.length > 0 ? { showTags } : {}),
             },
         };
     }
