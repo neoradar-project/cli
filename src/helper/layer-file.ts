@@ -26,6 +26,8 @@ export interface LayerItem {
   order?: number;
   // The condition over the session that shows the item by itself; absent leaves it manual.
   showWhen?: unknown;
+  // Uuids of other items, in any layer, drawn whenever this one is.
+  includes?: string[];
 }
 
 export interface LayerHeader {

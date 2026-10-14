@@ -4,6 +4,7 @@ import { readLatLon, readPositionToken } from "./topsky-position";
 import { LineStyle, parseFillPattern, parseLineStyleDef, parseStyle, SOLID } from "./topsky-map-styles";
 import { FontSize, FontStyle, parseFontSize, parseFontStyle, parseOffset, parseTextAlign, TextAlign } from "./topsky-map-text";
 import { MapSymbol, SYMBOL_ELEMENT_KEYWORDS, SymbolBuilder } from "./topsky-symbols";
+import { SectorItems } from "./topsky-includes";
 import { parseMapActive, ShowWhenArm, ShowWhenContext, showWhenOf } from "./topsky-show-when";
 import {
   createEmptyMap,
@@ -42,15 +43,14 @@ export interface MapsParse {
  * The map conversion: every drawing a map makes (LINE, COORD, COORDLINE, COORDPOLY, TEXT, SYMBOL)
  * with the state it is drawn in (COLOR, STYLE, ZOOM, FONTSIZE, FONTSTYLE, TEXTALIGN), the
  * definitions it names (COLORDEF, LINESTYLEDEF, SYMBOLDEF) and each map's MAP, FOLDER and LAYER.
- * ACTIVE and AND_ACTIVE are the item's showWhen and FILTER_ASR (ASRDATA) the tags of what follows;
- * SCTFILEDATA and the other filters are later steps of the map items roadmap.
+ * ACTIVE and AND_ACTIVE are the item's showWhen, FILTER_ASR (ASRDATA) the tags of what follows and
+ * SCTFILEDATA the sector-file items it includes; the other filters are later steps of the roadmap.
  */
 // Keywords the guide defines that a later step of the map items roadmap converts: the ACTIVE
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-  "FILTER_ID", "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "SCTFILEDATA", "SCTFILEDATA/MONO",
-  "SCTDATA", "SCTFILEPATH", "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
+  "FILTER_ID", "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
   "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
   "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
   "COORD_HM", "COORD_LIST",
@@ -61,7 +61,8 @@ export function parseMaps(
   content: string,
   settings: TopSkySettings = emptySettings(),
   names: PositionNames = () => null,
-  activation: ShowWhenContext = { timezone: "UTC" }
+  activation: ShowWhenContext = { timezone: "UTC" },
+  sectorItems: SectorItems = () => null
 ): MapsParse {
   const result: MapsParse = {
     maps: [],
@@ -105,6 +106,8 @@ export function parseMaps(
   let maxPixelsPerNm: number | null = null;
   // Set by a FILTER_ASR line: the tags every drawing after it carries, until one clears them.
   let asrTags: string[] | null = null;
+  // The sector-file items SCTFILEDATA lines name, drawn whenever this map is.
+  let includes: string[] = [];
   let fillColourNamed = false;
   let warnedNoColour = false;
   let currentLineString: GeoJSON.LineString | null = null;
@@ -257,6 +260,7 @@ export function parseMaps(
       }
     }
     if (currentAutomatic) currentMap.showWhen = showWhenOf(arms, activation);
+    if (includes.length > 0) currentMap.includes = includes;
     // A map that drew nothing is not written; SYMBOL and TEXT are not read yet.
     pushMapIfValid(currentMap, result.maps);
 
@@ -276,6 +280,7 @@ export function parseMaps(
     minPixelsPerNm = null;
     maxPixelsPerNm = null;
     asrTags = null;
+    includes = [];
     fillColourNamed = false;
     warnedNoColour = false;
   };
@@ -572,6 +577,20 @@ export function parseMaps(
       continue;
     }
 
+    if (line.keyword === "SCTFILEDATA" || line.keyword === "SCTFILEDATA/MONO" || line.keyword === "SCTDATA") {
+      if (!currentHeader) continue;
+      if (line.keyword === "SCTFILEDATA/MONO") {
+        warn(line, "SCTFILEDATA/MONO is read as SCTFILEDATA: an included item draws in its own colours, not this map's");
+      }
+      for (const uuid of includedBy(line, sectorItems)) {
+        if (!includes.includes(uuid)) includes.push(uuid);
+      }
+      continue;
+    }
+
+    // The package's own sector file is the one SCTFILEDATA reads.
+    if (line.keyword === "SCTFILEPATH") continue;
+
     if (line.keyword === "FILTER_ASR_OFF" || line.keyword === "FILTERS_OFF") {
       flushLines();
       asrTags = null;
@@ -588,6 +607,23 @@ export function parseMaps(
   finishSymbol();
   closeMap();
   return result;
+}
+
+// One SCTFILEDATA line's items, "Type" for every item of that type; none, after a warning naming why.
+function includedBy(line: TopSkyLine, sectorItems: SectorItems): string[] {
+  const target = line.fields.slice(1).join(":").trim();
+  const split = target.indexOf("\\");
+  const type = split < 0 ? target : target.slice(0, split);
+  const name = split < 0 ? null : target.slice(split + 1);
+  const uuids = sectorItems(type, name);
+  if (uuids === null) {
+    warn(line, `${line.fields[0]} names "${type}", a type no sector-file dataset holds, so nothing is included`);
+    return [];
+  }
+  if (uuids.length === 0) {
+    warn(line, `${line.fields[0]} names "${target}", which the sector file does not hold, so nothing is included`);
+  }
+  return uuids;
 }
 
 /**
@@ -664,6 +700,7 @@ export function buildMapLayers(files: MapsFile[]): MapLayersResult {
           name: map.name,
           ...(map.order !== undefined ? { order: map.order } : {}),
           ...(map.showWhen !== undefined ? { showWhen: map.showWhen } : {}),
+          ...(map.includes ? { includes: map.includes } : {}),
         });
       }
       layer.features.push(...map.featureCollection.features);

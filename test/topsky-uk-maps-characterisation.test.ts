@@ -6,6 +6,8 @@ import os from "node:os";
 import path from "node:path";
 
 import { runTopSkyPipeline, TOPSKY_FOLDER } from "../src/commands/converter/topsky";
+import { itemsFromFeatures } from "../src/helper/layer-file";
+import { sectorItemName } from "../src/utils";
 
 // What the maps stage writes for the UK file, one row per feature, frozen. A change to the maps
 // converter moves only the rows it means to; set NEORADAR_UPDATE_TOPSKY_MAPS_GOLDEN=1 to rewrite
@@ -45,6 +47,8 @@ const FIXTURE = path.resolve(
 const SOURCES = ["TopSkyMaps.txt", "TopSkyMapsLocal.txt", "TopSkySettings.txt", "TopSkySettingsLocal.txt"];
 const UK_DATASETS = SECTOR_SOURCE ? path.join(SECTOR_SOURCE, "UK-Sector-File", "package", "datasets") : null;
 const POINT_DATASETS = ["fix", "vor", "ndb", "airport", "runway"];
+// The sector-file layers the UK's SCTFILEDATA lines name, given the item tables a full convert writes.
+const INCLUDED_DATASETS = ["label", "geo", "lowAirway"];
 
 // Every property but the three the row already names, keys sorted at every depth, so a change to
 // any drawing property moves its row.
@@ -103,6 +107,13 @@ async function produce(): Promise<string> {
     for (const layer of POINT_DATASETS) {
       const source = path.join(UK_DATASETS!, `${layer}.geojson`);
       if (fs.existsSync(source)) fs.copyFileSync(source, path.join(datasets, `${layer}.geojson`));
+    }
+    for (const layer of INCLUDED_DATASETS) {
+      const source = path.join(UK_DATASETS!, `${layer}.geojson`);
+      if (!fs.existsSync(source)) continue;
+      const features = (JSON.parse(fs.readFileSync(source, "utf8")) as GeoJSON.FeatureCollection).features;
+      const items = itemsFromFeatures(features, sectorItemName);
+      fs.writeFileSync(path.join(datasets, `${layer}.geojson`), JSON.stringify({ type: "FeatureCollection", items, features }));
     }
 
     const result = await runTopSkyPipeline(root, { timezone: "UTC", only: ["maps"] });

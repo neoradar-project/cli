@@ -13,6 +13,7 @@ export interface MapLayerFile {
   name?: string;
   origin?: { kind: string; file?: string; version?: string };
   symbols?: Record<string, { strokeWidth?: number; elements: Record<string, unknown>[] }>;
+  tags?: string[];
   items?: ({ uuid: string; name: string } & Record<string, unknown>)[];
   features: GeoJSON.Feature[];
 }
@@ -25,7 +26,8 @@ export interface MapRun {
 export async function runMaps(
   maps: string[],
   others: Record<string, string[]> = {},
-  datasets: Record<string, GeoJSON.Feature[]> = {},
+  // A sector-file layer as its features, or whole with its item table.
+  datasets: Record<string, GeoJSON.Feature[] | { items: { uuid: string; name: string }[]; features: GeoJSON.Feature[] }> = {},
   options: { timezone?: string; positions?: ReadonlySet<string> } = {}
 ): Promise<MapRun> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-map-run-"));
@@ -41,7 +43,8 @@ export async function runMaps(
     fs.mkdirSync(folder, { recursive: true });
     fs.mkdirSync(datasetsPath, { recursive: true });
     for (const [layer, features] of Object.entries(datasets)) {
-      fs.writeFileSync(path.join(datasetsPath, `${layer}.geojson`), JSON.stringify({ type: "FeatureCollection", features }));
+      const layerFile = Array.isArray(features) ? { type: "FeatureCollection", features } : { type: "FeatureCollection", ...features };
+      fs.writeFileSync(path.join(datasetsPath, `${layer}.geojson`), JSON.stringify(layerFile));
     }
     for (const [name, lines] of Object.entries({ "TopSkyMaps.txt": maps, ...others })) {
       fs.writeFileSync(path.join(folder, name), lines.join("\r\n") + "\r\n", "utf8");

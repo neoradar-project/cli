@@ -9,6 +9,8 @@ export interface TopSkyMap {
   order?: number;
   // Its ACTIVE lines as a condition; absent for a map with none, which a profile shows.
   showWhen?: unknown;
+  // The uuids of the sector-file items it draws whenever it is drawn: its SCTFILEDATA lines.
+  includes?: string[];
   featureCollection: GeoJSON.FeatureCollection;
 }
 
@@ -24,7 +26,7 @@ export const createEmptyMap = (): TopSkyMap => ({
 export const EMPTY_MAP: TopSkyMap = createEmptyMap();
 
 export const pushMapIfValid = (map: TopSkyMap, maps: TopSkyMap[]): boolean => {
-  if (map.featureCollection.features.length > 0) {
+  if (map.featureCollection.features.length > 0 || (map.includes?.length ?? 0) > 0) {
     maps.push(map);
     return true;
   }

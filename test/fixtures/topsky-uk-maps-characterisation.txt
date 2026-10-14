@@ -693,8 +693,10 @@ maps/scale-markers.geojson | worthing-scale-1-scale-markers | name=Worthing Scal
 maps/scale-markers.geojson | worthing-scale-2-scale-markers | name=Worthing Scale - 2 | type=Scale Markers | MultiLineString | vertices=8 | hash=e4110c627239 | drawn={"lineStyle":{"color":[120,120,120],"width":1}}
 maps/scale-markers.geojson | worthing-scale-3-scale-markers | name=Worthing Scale - 3 | type=Scale Markers | MultiLineString | vertices=8 | hash=953b37a4ec84 | drawn={"lineStyle":{"color":[120,120,120],"width":1}}
 maps/scale-markers.geojson | brecon-scale-1-scale-markers | name=Brecon Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=f7a9641ffe59 | drawn={"lineStyle":{"color":[120,120,120],"width":1}}
-maps/shortcuts.geojson | header | name=Shortcuts | origin=topsky-maps,TopSkyMaps.txt | items=2 | keys=type,name,origin,symbols,items,features
-maps/shortcuts.geojson | item | heli-points-shortcuts | name=Heli Points
+maps/shortcuts.geojson | header | name=Shortcuts | origin=topsky-maps,TopSkyMaps.txt | items=4 | keys=type,name,origin,symbols,items,features
+maps/shortcuts.geojson | item | airspace-bases-shortcuts | name=Airspace Bases | includes=["label-airspace-bases"]
+maps/shortcuts.geojson | item | all-centrelines-shortcuts | name=All Centrelines | includes=["geo-extended-centrelines"]
+maps/shortcuts.geojson | item | heli-points-shortcuts | name=Heli Points | includes=["label-egll-heli-route-labels","low-airway-h10","low-airway-h2","low-airway-h3","low-airway-h4","low-airway-h5","low-airway-h7","low-airway-h9"]
 maps/shortcuts.geojson | item | vrps-shortcuts | name=VRPs
 maps/shortcuts.geojson | heli-points-shortcuts | name=undefined | type=Shortcuts | Point | vertices=1 | hash=45759e8756c9 | drawn={"lineStyle":{"color":[140,140,140]},"symbol":"TRIVRP","text":"Caesars Camp","textStyle":{"color":[140,140,140],"offset":[0,-10]}}
 maps/shortcuts.geojson | heli-points-shortcuts | name=undefined | type=Shortcuts | Point | vertices=1 | hash=9625a2758623 | drawn={"lineStyle":{"color":[140,140,140]},"symbol":"TRIVRP","text":"Morden","textStyle":{"color":[140,140,140],"offset":[0,-10]}}

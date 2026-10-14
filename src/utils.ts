@@ -85,7 +85,7 @@ export function getFeatureName(feature: GeoJSON.Feature<any>): string | null {
 const labelText = (value: string): string => value.replace(/^"+|"+$/g, "");
 
 // An item row's name: a [LABELS] label, which has no section, is named by its text, trimmed.
-function itemNameOf(feature: GeoJSON.Feature): string | null {
+export function sectorItemName(feature: GeoJSON.Feature): string | null {
   const name = getFeatureName(feature);
   const properties = feature.properties;
   if (name === null || properties?.type !== "label" || properties.section) return name;
@@ -100,7 +100,7 @@ export async function generateGeoJsonFilesForType(
   sourceFile: string
 ) {
   const formattedType = fileOrTypeName.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-  const items = itemsFromFeatures(allFeatures, itemNameOf);
+  const items = itemsFromFeatures(allFeatures, sectorItemName);
   for (const feature of allFeatures) {
     const properties = feature.properties;
     if (!properties || typeof properties.value !== "string") continue;
