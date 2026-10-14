@@ -231,7 +231,7 @@ test("a colour name nothing defines writes no colour and warns rather than drawi
   const run = await convert({ "TopSkyMaps.txt": lines, "TopSkySettings.txt": SETTINGS });
 
   const [feature] = run.features["maps/scale-markers.geojson"];
-  assert.equal(feature.properties?.lineStyle, undefined);
+  assert.equal(feature.properties?.lineStyle?.color, undefined);
   assert.equal(run.warnings.length, 1);
   assert.match(run.warnings[0], /TopSkyMaps\.txt:3: /);
   assert.match(run.warnings[0], /NotAColour/);
@@ -261,7 +261,7 @@ test("a setting that is no map colour is not a colour a map can name", async () 
   const lines = DOVER_SCALE_2.map((line) => (line.startsWith("COLOR") ? "COLOR:Assumed" : line));
   const run = await convert({ "TopSkyMaps.txt": lines, "TopSkySettings.txt": ["Color_Assumed=108,245,167"] });
 
-  assert.equal(run.features["maps/scale-markers.geojson"][0].properties?.lineStyle, undefined);
+  assert.equal(run.features["maps/scale-markers.geojson"][0].properties?.lineStyle?.color, undefined);
   assert.equal(run.warnings.length, 1);
   assert.match(run.warnings[0], /Assumed/);
 });

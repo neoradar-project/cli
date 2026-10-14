@@ -1,6 +1,7 @@
 import { Mercator, toMercator } from "./topsky-coords";
 import { PositionNames } from "./topsky-names";
 import { readLatLon, readPositionToken } from "./topsky-position";
+import { LineStyle, parseLineStyleDef, parseStyle, SOLID } from "./topsky-map-styles";
 import {
   createEmptyMap,
   getUUID,
@@ -48,6 +49,7 @@ export function parseMaps(
   };
 
   const colourDefs = new Map<string, number[]>();
+  const lineStyleDefs = new Map<string, LineStyle>();
   const warnedUnreadable = new Set<string>();
   let currentMap: TopSkyMap = createEmptyMap();
   let currentHeader: TopSkyLine | null = null;
@@ -56,6 +58,9 @@ export function parseMaps(
   let lineColour: number[] | null = null;
   let fillColour: number[] | null = null;
   let lineColourNamed = false;
+  // Set by a STYLE line; until one, a line is TopSky's solid 1-pixel default and writes neither.
+  let lineWidth: number | null = null;
+  let lineDash: LineStyle = SOLID;
   let fillColourNamed = false;
   let warnedNoColour = false;
   let currentLineString: GeoJSON.LineString | null = null;
@@ -117,6 +122,17 @@ export function parseMaps(
     return { at: named.at, fields: 1 };
   };
 
+  // What a line drawn now carries: the colour once one is named, the width and dashes once a STYLE
+  // line set them. Null when there is nothing to write.
+  const lineStyleNow = (): Record<string, unknown> | null => {
+    const style: Record<string, unknown> = {};
+    if (lineColour) style.color = lineColour;
+    if (lineWidth !== null) style.width = lineWidth;
+    if (lineDash.dashArray) style.dashArray = lineDash.dashArray;
+    if (lineDash.hidden) style.opacity = 0;
+    return Object.keys(style).length > 0 ? style : null;
+  };
+
   const warnNoColourOnce = (line: TopSkyLine) => {
     if (warnedNoColour) return;
     warnedNoColour = true;
@@ -127,7 +143,7 @@ export function parseMaps(
     if (currentLineString && currentLineString.coordinates.length > 0 && !lineColourNamed) {
       if (currentLineStringStart) warnNoColourOnce(currentLineStringStart);
     }
-    const reset = pushFeatureIfValid(currentLineString, currentMultiLineString, lineColour, currentMap);
+    const reset = pushFeatureIfValid(currentLineString, currentMultiLineString, lineStyleNow(), currentMap);
     currentLineString = reset.lineString;
     currentMultiLineString = reset.multiLineString;
   };
@@ -164,6 +180,8 @@ export function parseMaps(
     lineColour = null;
     fillColour = null;
     lineColourNamed = false;
+    lineWidth = null;
+    lineDash = SOLID;
     fillColourNamed = false;
     warnedNoColour = false;
   };
@@ -178,6 +196,21 @@ export function parseMaps(
       } else {
         warn(line, "COLORDEF needs a name and three components");
       }
+      continue;
+    }
+
+    if (line.keyword === "LINESTYLEDEF") {
+      const defined = parseLineStyleDef(line);
+      if (defined) lineStyleDefs.set(defined[0], defined[1]);
+      continue;
+    }
+
+    if (line.keyword === "STYLE") {
+      // What is already drawn keeps the style it was drawn in.
+      flushLines();
+      const { style, width } = parseStyle(line, lineStyleDefs);
+      lineDash = style;
+      lineWidth = width;
       continue;
     }
 
@@ -244,7 +277,7 @@ export function parseMaps(
     if (line.keyword === "COORDLINE") {
       if (currentLineString) {
         if (!lineColourNamed && currentLineString.coordinates.length > 0) warnNoColourOnce(line);
-        const reset = pushFeatureIfValid(currentLineString, null, lineColour, currentMap);
+        const reset = pushFeatureIfValid(currentLineString, null, lineStyleNow(), currentMap);
         currentLineString = reset.lineString;
       }
       continue;
@@ -260,7 +293,7 @@ export function parseMaps(
             name: currentMap.name,
             type: currentMap.folder,
             uuid: getUUID(currentMap),
-            ...(lineColour ? { lineStyle: { color: lineColour } } : {}),
+            ...(lineColour ? { lineStyle: lineStyleNow() } : {}),
             ...(fillColour ? { fillStyle: { color: fillColour } } : {}),
           },
         });
