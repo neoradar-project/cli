@@ -2,6 +2,7 @@ import { Mercator, toMercator } from "./topsky-coords";
 import { PositionNames } from "./topsky-names";
 import { readLatLon, readPositionToken } from "./topsky-position";
 import { LineStyle, parseFillPattern, parseLineStyleDef, parseStyle, SOLID } from "./topsky-map-styles";
+import { FontSize, FontStyle, parseFontSize, parseFontStyle, parseOffset, parseTextAlign, TextAlign } from "./topsky-map-text";
 import {
   createEmptyMap,
   getUUID,
@@ -49,6 +50,13 @@ export function parseMaps(
   };
 
   const colourDefs = new Map<string, number[]>();
+  // TopSky's own version string, which a label's <VersionString> is replaced by.
+  const version = versionOf(content);
+  // A TEXTALIGN before the first map is the file's default; one inside a map lasts to its end.
+  let fileAlign: TextAlign = {};
+  let textAlign: TextAlign = {};
+  let fontSize: FontSize | null = null;
+  let fontStyle: FontStyle | null = null;
   const lineStyleDefs = new Map<string, LineStyle>();
   const warnedUnreadable = new Set<string>();
   let currentMap: TopSkyMap = createEmptyMap();
@@ -150,6 +158,34 @@ export function parseMaps(
     return { ...(lineStyle ? { lineStyle } : {}), ...zoomNow() };
   };
 
+  // What a label drawn now carries as its textStyle, omitted when it has nothing to say.
+  const textStyleNow = (align: TextAlign, offset: [number, number] | null): Record<string, unknown> => {
+    const style = {
+      ...(lineColour ? { color: lineColour } : {}),
+      ...(fontSize ?? {}),
+      ...(fontStyle ?? {}),
+      ...align,
+      ...(offset ? { offset } : {}),
+    };
+    return Object.keys(style).length > 0 ? { textStyle: style } : {};
+  };
+
+  // The alignment of one TEXT or SYMBOL line: its own flags after a slash, else the map's.
+  const alignOf = (line: TopSkyLine): TextAlign | undefined => {
+    const slash = line.fields[0].indexOf("/");
+    return slash < 0 ? textAlign : parseTextAlign(line, line.fields[0].slice(slash + 1));
+  };
+
+  const pushPoint = (at: Mercator, drawn: Record<string, unknown>) => {
+    currentMap.featureCollection.features.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: at },
+      properties: { type: currentMap.folder, uuid: getUUID(currentMap), ...drawn, ...zoomNow() },
+    });
+  };
+
+  const label = (text: string): string => (version ? text.split("<VersionString>").join(version) : text);
+
   const warnNoColourOnce = (line: TopSkyLine) => {
     if (warnedNoColour) return;
     warnedNoColour = true;
@@ -200,6 +236,9 @@ export function parseMaps(
     lineColourNamed = false;
     lineWidth = null;
     lineDash = SOLID;
+    textAlign = fileAlign;
+    fontSize = null;
+    fontStyle = null;
     minPixelsPerNm = null;
     maxPixelsPerNm = null;
     fillColourNamed = false;
@@ -245,6 +284,52 @@ export function parseMaps(
       } else {
         maxPixelsPerNm = Math.min(maxPixelsPerNm ?? Infinity, -zoom);
       }
+      continue;
+    }
+
+    if (line.keyword === "TEXTALIGN") {
+      const align = parseTextAlign(line, line.fields[1] ?? "");
+      if (align === undefined) continue;
+      if (currentHeader) textAlign = align;
+      else fileAlign = textAlign = align;
+      continue;
+    }
+
+    if (line.keyword === "FONTSIZE") {
+      const size = parseFontSize(line);
+      if (size !== undefined) fontSize = size;
+      continue;
+    }
+
+    if (line.keyword === "FONTSTYLE") {
+      const style = parseFontStyle(line);
+      if (style !== undefined) fontStyle = style;
+      continue;
+    }
+
+    if (line.keyword === "TEXT" || line.keyword.startsWith("TEXT/")) {
+      const align = alignOf(line);
+      if (align === undefined) continue;
+      const at = pointAt(line, 1);
+      if (!at) {
+        warn(line, "TEXT holds neither coordinates nor a name the sector file holds");
+        continue;
+      }
+      const labelIndex = 1 + at.fields;
+      const after = line.fields.length - labelIndex - 1;
+      if (after !== 0 && after !== 2) {
+        warn(line, "TEXT needs a label, then two offsets or none");
+        continue;
+      }
+      const offset = parseOffset(line, labelIndex + 1);
+      if (offset === undefined) continue;
+      const text = line.fields[labelIndex] ?? "";
+      if (!text) {
+        warn(line, "TEXT has no label, so it draws nothing");
+        continue;
+      }
+      if (!lineColourNamed) warnNoColourOnce(line);
+      pushPoint(at.at, { text: label(text), ...textStyleNow(align, offset) });
       continue;
     }
 
@@ -480,4 +565,10 @@ function refuseCollidingMaps(files: MapsFile[], result: MapLayersResult): Set<st
     logTopSkyParsingWarning(owner.file, 0, "", `maps ${names} would both be the item ${uuid}, so neither is written; rename one`);
   }
   return collided;
+}
+
+// TopSky's //VERSION: line, which a map's <VersionString> is replaced by.
+export function versionOf(content: string): string | null {
+  const match = /^\s*\/\/VERSION:(.*)$/m.exec(content);
+  return match ? match[1].trim() || null : null;
 }

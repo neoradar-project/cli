@@ -11,7 +11,7 @@ import {
 import { logTopSkyParsingWarning, topSkyParsingErrorCount } from "../../../helper/logger";
 import { AREAS_DATASET_FILE, buildAreasDataset, parseAreas } from "./topsky-areas";
 import { buildMsawDataset, MSAW_DATASET_FILE, parseMsaw } from "./topsky-msaw";
-import { buildMapLayers, MapsFile, MapsParse, parseMaps } from "./topsky-maps";
+import { buildMapLayers, MapsFile, MapsParse, parseMaps, versionOf } from "./topsky-maps";
 import { positionNamesFrom } from "./topsky-names";
 import { MAPS_FOLDER, writeLayerFile } from "../../../helper/layer-file";
 import { mergeRawVideo, parseTopSkyRadars } from "./topsky-radars";
@@ -98,12 +98,6 @@ export function defaultTimezone(): string {
 
 function wants(options: TopSkyPipelineOptions, stage: TopSkyStage): boolean {
   return !options.only || options.only.includes(stage);
-}
-
-// TopSky's own version string, which the guide puts on a //VERSION: line.
-function versionOf(content: string): string | null {
-  const match = /^\s*\/\/VERSION:(.*)$/m.exec(content);
-  return match ? match[1].trim() : null;
 }
 
 function write(filePath: string, body: unknown): string {

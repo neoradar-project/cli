@@ -1,4 +1,4 @@
-# files=13 | features=306 | warnings=14
+# files=13 | features=388 | warnings=14
 maps/asrs.geojson | header | name=ASRs | origin=topsky-maps,TopSkyMaps.txt | items=20 | keys=type,name,origin,items,features
 maps/asrs.geojson | item | barnsley-asrs | name=Barnsley
 maps/asrs.geojson | item | belfast-asrs | name=Belfast
@@ -40,13 +40,25 @@ maps/asrs.geojson | skua-asrs | name=Skua | type=ASRs | LineString | vertices=6 
 maps/asrs.geojson | tyne-asrs | name=Tyne | type=ASRs | LineString | vertices=17 | hash=fa68871ed084 | drawn={"lineStyle":{"color":[80,80,80],"dashArray":[3,3],"width":1}}
 maps/asrs.geojson | wessex-asrs | name=Wessex | type=ASRs | LineString | vertices=9 | hash=10dccc4452f9 | drawn={"lineStyle":{"color":[80,80,80],"dashArray":[3,3],"width":1}}
 maps/asrs.geojson | yarmouth-asrs | name=Yarmouth | type=ASRs | LineString | vertices=10 | hash=c4d83651076c | drawn={"lineStyle":{"color":[80,80,80],"dashArray":[3,3],"width":1}}
-maps/auto.geojson | header | name=AUTO | origin=topsky-maps,TopSkyMaps.txt | items=6 | keys=type,name,origin,items,features
+maps/auto.geojson | header | name=AUTO | origin=topsky-maps,TopSkyMaps.txt | items=10 | keys=type,name,origin,items,features
+maps/auto.geojson | item | yorkshire-cta-borders-cta-airspace-base-day-auto | name=Yorkshire CTA/Borders CTA Airspace Base Day
+maps/auto.geojson | item | yorkshire-cta-borders-cta-3-8-airspace-base-night-auto | name=Yorkshire CTA/Borders CTA 3/8 Airspace Base Night
+maps/auto.geojson | item | east-midlands-cta-14-airspace-base-night-auto | name=East Midlands CTA 14 Airspace Base Night
+maps/auto.geojson | item | east-midlands-cta-14-airspace-base-day-auto | name=East Midlands CTA 14 Airspace Base Day
 maps/auto.geojson | item | egd012-auto | name=EGD012
 maps/auto.geojson | item | egd013-auto | name=EGD013
 maps/auto.geojson | item | egd017-auto | name=EGD017
 maps/auto.geojson | item | egd510a-auto | name=EGD510A
 maps/auto.geojson | item | egd510b-auto | name=EGD510B
 maps/auto.geojson | item | egd510c-auto | name=EGD510C
+maps/auto.geojson | yorkshire-cta-borders-cta-airspace-base-day-auto | name=undefined | type=AUTO | Point | vertices=1 | hash=47f8df33f476 | drawn={"text":"FL125","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/auto.geojson | yorkshire-cta-borders-cta-airspace-base-day-auto | name=undefined | type=AUTO | Point | vertices=1 | hash=1902aa43972c | drawn={"text":"FL125","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/auto.geojson | yorkshire-cta-borders-cta-airspace-base-day-auto | name=undefined | type=AUTO | Point | vertices=1 | hash=bbef957a1c3e | drawn={"text":"FL125","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/auto.geojson | yorkshire-cta-borders-cta-3-8-airspace-base-night-auto | name=undefined | type=AUTO | Point | vertices=1 | hash=47f8df33f476 | drawn={"text":"FL95","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/auto.geojson | yorkshire-cta-borders-cta-3-8-airspace-base-night-auto | name=undefined | type=AUTO | Point | vertices=1 | hash=1902aa43972c | drawn={"text":"FL95","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/auto.geojson | yorkshire-cta-borders-cta-3-8-airspace-base-night-auto | name=undefined | type=AUTO | Point | vertices=1 | hash=bbef957a1c3e | drawn={"text":"FL75","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/auto.geojson | east-midlands-cta-14-airspace-base-night-auto | name=undefined | type=AUTO | Point | vertices=1 | hash=8fe4d8076019 | drawn={"text":"FL65","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/auto.geojson | east-midlands-cta-14-airspace-base-day-auto | name=undefined | type=AUTO | Point | vertices=1 | hash=8fe4d8076019 | drawn={"text":"FL105","textStyle":{"color":[65,65,65],"fontScale":0.75}}
 maps/auto.geojson | egd012-auto | name=EGD012 | type=AUTO | LineString | vertices=9 | hash=7f0d1e07ae58 | drawn={"lineStyle":{"color":[120,0,0],"width":1}}
 maps/auto.geojson | egd013-auto | name=EGD013 | type=AUTO | LineString | vertices=7 | hash=900a42fc3c69 | drawn={"lineStyle":{"color":[120,0,0],"width":1}}
 maps/auto.geojson | egd017-auto | name=EGD017 | type=AUTO | LineString | vertices=5 | hash=7f3bbe945011 | drawn={"lineStyle":{"color":[120,0,0],"width":1}}
@@ -80,10 +92,12 @@ maps/buffers.geojson | remsi-buffer-zone-buffers | name=REMSI Buffer Zone | type
 maps/buffers.geojson | solent-forest-gate-buffers | name=Solent Forest Gate | type=Buffers | MultiLineString | vertices=4 | hash=be3b1d7c4a07 | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1}}
 maps/buffers.geojson | talla-galloway-buffer-zone-buffers | name=Talla-Galloway Buffer Zone | type=Buffers | MultiLineString | vertices=12 | hash=b0375a595c43 | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1}}
 maps/buffers.geojson | thames-southend-buffer-buffers | name=Thames-Southend Buffer | type=Buffers | MultiLineString | vertices=6 | hash=d55cb2b96557 | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1}}
-maps/conditional-airspace.geojson | header | name=Conditional Airspace | origin=topsky-maps,TopSkyMaps.txt | items=15 | keys=type,name,origin,items,features
+maps/conditional-airspace.geojson | header | name=Conditional Airspace | origin=topsky-maps,TopSkyMaps.txt | items=17 | keys=type,name,origin,items,features
 maps/conditional-airspace.geojson | item | cotswold-cta-fua-outline-conditional-airspace | name=Cotswold CTA FUA Outline
 maps/conditional-airspace.geojson | item | cotswold-cta-17-ocas-conditional-airspace | name=Cotswold CTA 17 OCAS | order=-1
 maps/conditional-airspace.geojson | item | cotswold-cta-fua-conditional-airspace | name=Cotswold CTA FUA
+maps/conditional-airspace.geojson | item | birmingham-cta-10-fua-class-d-conditional-airspace | name=Birmingham CTA 10 FUA Class D
+maps/conditional-airspace.geojson | item | daventry-cta-23-fua-class-c-conditional-airspace | name=Daventry CTA 23 FUA Class C
 maps/conditional-airspace.geojson | item | borders-tay-cta-ocas-conditional-airspace | name=Borders/Tay CTA OCAS | order=-1
 maps/conditional-airspace.geojson | item | tay-borders-cta-conditional-airspace-conditional-airspace | name=Tay/Borders CTA Conditional Airspace
 maps/conditional-airspace.geojson | item | berry-head-cta-2-4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS | order=-10
@@ -99,23 +113,51 @@ maps/conditional-airspace.geojson | item | portsmouth-cta-11-13-15-inactive-cond
 maps/conditional-airspace.geojson | cotswold-cta-fua-outline-conditional-airspace | name=Cotswold CTA FUA Outline | type=Conditional Airspace | MultiLineString | vertices=28 | hash=691bf21b2f0f | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
 maps/conditional-airspace.geojson | cotswold-cta-17-ocas-conditional-airspace | name=Cotswold CTA 17 OCAS | type=Conditional Airspace | Polygon | vertices=17 | hash=ea63dbba1837 | drawn={"fillStyle":{"backgroundColor":[55,55,57]}}
 maps/conditional-airspace.geojson | cotswold-cta-fua-conditional-airspace | name=Cotswold CTA FUA | type=Conditional Airspace | MultiLineString | vertices=56 | hash=5a6499ddf9b0 | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
+maps/conditional-airspace.geojson | cotswold-cta-fua-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=e319e7331653 | drawn={"text":"FL125C","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | cotswold-cta-fua-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=da4f22ff7bf8 | drawn={"text":"FL125C","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | cotswold-cta-fua-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=81fc90929f84 | drawn={"text":"FL125C","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | cotswold-cta-fua-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=c28de1b9363e | drawn={"text":"FL175C","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | cotswold-cta-fua-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=a4f5c57b284f | drawn={"text":"FL75C","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | birmingham-cta-10-fua-class-d-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=f05930cd293c | drawn={"text":"FL65/D","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | daventry-cta-23-fua-class-c-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=f05930cd293c | drawn={"text":"FL105/C","textStyle":{"color":[65,65,65],"fontScale":0.75}}
 maps/conditional-airspace.geojson | borders-tay-cta-ocas-conditional-airspace | name=Borders/Tay CTA OCAS | type=Conditional Airspace | Polygon | vertices=33 | hash=954c39fb7987 | drawn={"fillStyle":{"backgroundColor":[55,55,57]}}
 maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=Tay/Borders CTA Conditional Airspace | type=Conditional Airspace | MultiLineString | vertices=100 | hash=8dfe56ba5788 | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=41d8b6ab3735 | drawn={"text":"4500","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=c7aee3dff3e6 | drawn={"text":"4500","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=fe40c4eef51c | drawn={"text":"4500","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=9ea15709201e | drawn={"text":"FL75","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=0fa12963c873 | drawn={"text":"FL75","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=6a2e65c0694f | drawn={"text":"FL75","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=154f1b3587f2 | drawn={"text":"FL115","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=2b9dcd24df98 | drawn={"text":"FL135","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=8be60dd7c760 | drawn={"text":"FL155","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=e2aed24dd572 | drawn={"text":"FL155","textStyle":{"color":[65,65,65],"fontScale":0.75}}
 maps/conditional-airspace.geojson | berry-head-cta-2-4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS | type=Conditional Airspace | Polygon | vertices=8 | hash=29d672310c72 | drawn={"fillStyle":{"backgroundColor":[55,55,57]}}
 maps/conditional-airspace.geojson | berry-head-cta-2-4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS | type=Conditional Airspace | MultiLineString | vertices=8 | hash=d9506661fcf9 | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
 maps/conditional-airspace.geojson | berry-head-cta-2-4-weekends-only-conditional-airspace | name=Berry Head CTA 2/4 (Weekends Only) | type=Conditional Airspace | MultiLineString | vertices=20 | hash=be5e6c3cd885 | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
+maps/conditional-airspace.geojson | berry-head-cta-2-4-weekends-only-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=cde8d9d935c5 | drawn={"text":"FL105","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | berry-head-cta-2-4-weekends-only-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=12a5d552668a | drawn={"text":"FL105","textStyle":{"color":[65,65,65],"fontScale":0.75}}
 maps/conditional-airspace.geojson | borders-cta-5-ocas-conditional-airspace | name=Borders CTA 5 OCAS | type=Conditional Airspace | Polygon | vertices=5 | hash=b10e1a5cbf9f | drawn={"fillStyle":{"backgroundColor":[55,55,57]}}
 maps/conditional-airspace.geojson | borders-cta-5-ocas-conditional-airspace | name=Borders CTA 5 OCAS | type=Conditional Airspace | MultiLineString | vertices=8 | hash=693ac3c75179 | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
 maps/conditional-airspace.geojson | borders-cta-5-evenings-weekends-only-conditional-airspace | name=Borders CTA 5 (Evenings/Weekends Only) | type=Conditional Airspace | LineString | vertices=6 | hash=1be7eb465b76 | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
+maps/conditional-airspace.geojson | borders-cta-5-evenings-weekends-only-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=b26c8a114fd0 | drawn={"text":"FL165","textStyle":{"color":[65,65,65],"fontScale":0.75}}
 maps/conditional-airspace.geojson | tay-cta-tla-asnud-ocas-conditional-airspace | name=Tay CTA (TLA - ASNUD) OCAS | type=Conditional Airspace | Polygon | vertices=9 | hash=59387693ca39 | drawn={"fillStyle":{"backgroundColor":[55,55,57]}}
 maps/conditional-airspace.geojson | tay-cta-tla-asnud-weekends-only-conditional-airspace | name=Tay CTA (TLA - ASNUD) (Weekends Only) | type=Conditional Airspace | MultiLineString | vertices=24 | hash=69ce7dcf088f | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
+maps/conditional-airspace.geojson | tay-cta-tla-asnud-weekends-only-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=189baab94abc | drawn={"text":"FL105","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-cta-tla-asnud-weekends-only-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=cbd04b759916 | drawn={"text":"FL85","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | tay-cta-tla-asnud-weekends-only-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=bcba375e66a0 | drawn={"text":"FL65","textStyle":{"color":[65,65,65],"fontScale":0.75}}
 maps/conditional-airspace.geojson | pepze-cta-2-ocas-conditional-airspace | name=PEPZE CTA 2 OCAS | type=Conditional Airspace | Polygon | vertices=4 | hash=ce82828b109a | drawn={"fillStyle":{"backgroundColor":[55,55,57]}}
 maps/conditional-airspace.geojson | pepze-cta-2-ocas-conditional-airspace | name=PEPZE CTA 2 OCAS | type=Conditional Airspace | MultiLineString | vertices=6 | hash=c9b17c10cf03 | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
 maps/conditional-airspace.geojson | pepze-cta-2-conditional-airspace | name=PEPZE CTA 2 | type=Conditional Airspace | MultiLineString | vertices=8 | hash=b7fa069667eb | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
+maps/conditional-airspace.geojson | pepze-cta-2-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=734f7864c0f6 | drawn={"text":"FL55","textStyle":{"color":[65,65,65],"fontScale":0.75}}
 maps/conditional-airspace.geojson | portsmouth-cta-11-13-15-active-conditional-airspace | name=Portsmouth CTA 11/13/15 Active | type=Conditional Airspace | MultiLineString | vertices=18 | hash=e2de5338cc5c | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
+maps/conditional-airspace.geojson | portsmouth-cta-11-13-15-active-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=acd4e2d7754d | drawn={"text":"FL65","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | portsmouth-cta-11-13-15-active-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=a436b17be4ca | drawn={"text":"FL65","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/conditional-airspace.geojson | portsmouth-cta-11-13-15-active-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=71511de2005c | drawn={"text":"FL65","textStyle":{"color":[65,65,65],"fontScale":0.75}}
 maps/conditional-airspace.geojson | portsmouth-cta-11-13-15-inactive-conditional-airspace | name=Portsmouth CTA 11/13/15 Inactive | type=Conditional Airspace | Polygon | vertices=6 | hash=21d3efc38364 | drawn={"fillStyle":{"backgroundColor":[55,55,57]}}
 maps/conditional-airspace.geojson | portsmouth-cta-11-13-15-inactive-conditional-airspace | name=Portsmouth CTA 11/13/15 Inactive | type=Conditional Airspace | LineString | vertices=5 | hash=0664034a3f21 | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
-maps/extended-centrelines.geojson | header | name=Extended Centrelines | origin=topsky-maps,TopSkyMaps.txt | items=174 | keys=type,name,origin,items,features
+maps/conditional-airspace.geojson | portsmouth-cta-11-13-15-inactive-conditional-airspace | name=undefined | type=Conditional Airspace | Point | vertices=1 | hash=71511de2005c | drawn={"text":"FL105","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/extended-centrelines.geojson | header | name=Extended Centrelines | origin=topsky-maps,TopSkyMaps.txt | items=177 | keys=type,name,origin,items,features
 maps/extended-centrelines.geojson | item | egaa-07-extended-centrelines | name=EGAA 07
 maps/extended-centrelines.geojson | item | egaa-07-ticks-extended-centrelines | name=EGAA 07 Ticks
 maps/extended-centrelines.geojson | item | egaa-25-extended-centrelines | name=EGAA 25
@@ -196,6 +238,7 @@ maps/extended-centrelines.geojson | item | eglf-24-extended-centrelines | name=E
 maps/extended-centrelines.geojson | item | eglf-24-ticks-extended-centrelines | name=EGLF 24 Ticks
 maps/extended-centrelines.geojson | item | eglf-06-extended-centrelines | name=EGLF 06
 maps/extended-centrelines.geojson | item | eglf-06-ticks-extended-centrelines | name=EGLF 06 Ticks
+maps/extended-centrelines.geojson | item | eglf-text-markers-extended-centrelines | name=EGLF Text Markers
 maps/extended-centrelines.geojson | item | egll-27l-extended-centrelines | name=EGLL 27L
 maps/extended-centrelines.geojson | item | egll-27l-ticks-extended-centrelines | name=EGLL 27L Ticks
 maps/extended-centrelines.geojson | item | egll-27r-extended-centrelines | name=EGLL 27R
@@ -205,8 +248,10 @@ maps/extended-centrelines.geojson | item | egll-09r-ticks-extended-centrelines |
 maps/extended-centrelines.geojson | item | egll-09l-extended-centrelines | name=EGLL 09L
 maps/extended-centrelines.geojson | item | egll-09l-ticks-extended-centrelines | name=EGLL 09L Ticks
 maps/extended-centrelines.geojson | item | egmc-05-extended-centrelines | name=EGMC 05
+maps/extended-centrelines.geojson | item | egmc-05-markers-extended-centrelines | name=EGMC 05 Markers
 maps/extended-centrelines.geojson | item | egmc-05-ticks-extended-centrelines | name=EGMC 05 Ticks
 maps/extended-centrelines.geojson | item | egmc-23-extended-centrelines | name=EGMC 23
+maps/extended-centrelines.geojson | item | egmc-23-markers-extended-centrelines | name=EGMC 23 Markers
 maps/extended-centrelines.geojson | item | egmc-23-ticks-extended-centrelines | name=EGMC 23 Ticks
 maps/extended-centrelines.geojson | item | egmd-21-extended-centrelines | name=EGMD 21
 maps/extended-centrelines.geojson | item | egmd-21-ticks-extended-centrelines | name=EGMD 21 Ticks
@@ -370,6 +415,26 @@ maps/extended-centrelines.geojson | eglf-24-extended-centrelines | name=EGLF 24 
 maps/extended-centrelines.geojson | eglf-24-ticks-extended-centrelines | name=EGLF 24 Ticks | type=Extended Centrelines | MultiLineString | vertices=24 | hash=09df50faeb73 | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
 maps/extended-centrelines.geojson | eglf-06-extended-centrelines | name=EGLF 06 | type=Extended Centrelines | MultiLineString | vertices=2 | hash=5b21cb6a474e | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
 maps/extended-centrelines.geojson | eglf-06-ticks-extended-centrelines | name=EGLF 06 Ticks | type=Extended Centrelines | MultiLineString | vertices=24 | hash=a499162dd108 | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=22c45d47325b | drawn={"minPixelsPerNm":5,"text":"1","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=dd25ee1fbe2a | drawn={"minPixelsPerNm":5,"text":"2","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=55aabe026231 | drawn={"minPixelsPerNm":5,"text":"3","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=3e49304b73b3 | drawn={"minPixelsPerNm":5,"text":"4","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=ab883aba19dc | drawn={"minPixelsPerNm":5,"text":"5","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=eacb6a5cba2d | drawn={"minPixelsPerNm":5,"text":"6","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=903ab76f8291 | drawn={"minPixelsPerNm":5,"text":"7","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=d61524efec80 | drawn={"minPixelsPerNm":5,"text":"8","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=cd252b189722 | drawn={"minPixelsPerNm":5,"text":"9","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=55e3450d39e3 | drawn={"minPixelsPerNm":5,"text":"10","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=8f8b49484a8f | drawn={"minPixelsPerNm":5,"text":"1","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=3b3589b2f588 | drawn={"minPixelsPerNm":5,"text":"2","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=fa26af9c5ba0 | drawn={"minPixelsPerNm":5,"text":"3","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=4045c16d06e9 | drawn={"minPixelsPerNm":5,"text":"4","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=038eda79f514 | drawn={"minPixelsPerNm":5,"text":"5","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=1ffc9ba025b6 | drawn={"minPixelsPerNm":5,"text":"6","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=f9f40a615fbb | drawn={"minPixelsPerNm":5,"text":"7","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=4f05a71bb2af | drawn={"minPixelsPerNm":5,"text":"8","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=e04a4a404be0 | drawn={"minPixelsPerNm":5,"text":"9","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | eglf-text-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=c36cd604ab43 | drawn={"minPixelsPerNm":5,"text":"10","textStyle":{"color":[75,75,75],"fontScale":0.75}}
 maps/extended-centrelines.geojson | egll-27l-extended-centrelines | name=EGLL 27L | type=Extended Centrelines | MultiLineString | vertices=2 | hash=33fed5b3fff8 | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
 maps/extended-centrelines.geojson | egll-27l-ticks-extended-centrelines | name=EGLL 27L Ticks | type=Extended Centrelines | MultiLineString | vertices=22 | hash=4135035c17b8 | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
 maps/extended-centrelines.geojson | egll-27r-extended-centrelines | name=EGLL 27R | type=Extended Centrelines | MultiLineString | vertices=2 | hash=d6bd1f07fc9b | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
@@ -379,8 +444,20 @@ maps/extended-centrelines.geojson | egll-09r-ticks-extended-centrelines | name=E
 maps/extended-centrelines.geojson | egll-09l-extended-centrelines | name=EGLL 09L | type=Extended Centrelines | MultiLineString | vertices=2 | hash=664ea874e273 | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
 maps/extended-centrelines.geojson | egll-09l-ticks-extended-centrelines | name=EGLL 09L Ticks | type=Extended Centrelines | MultiLineString | vertices=20 | hash=5067cc9b9891 | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
 maps/extended-centrelines.geojson | egmc-05-extended-centrelines | name=EGMC 05 | type=Extended Centrelines | MultiLineString | vertices=2 | hash=8a347db86997 | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
+maps/extended-centrelines.geojson | egmc-05-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=2cb935d13f1c | drawn={"minPixelsPerNm":5,"text":"2","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | egmc-05-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=f3bd72a079d7 | drawn={"minPixelsPerNm":5,"text":"4","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | egmc-05-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=f5cab0f17836 | drawn={"minPixelsPerNm":5,"text":"6","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | egmc-05-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=4509b0126b6b | drawn={"minPixelsPerNm":5,"text":"8","textStyle":{"color":[75,75,75],"fontScale":0.75}}
+maps/extended-centrelines.geojson | egmc-05-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=3f47de4abeb8 | drawn={"minPixelsPerNm":5,"text":"10","textStyle":{"color":[75,75,75],"fontScale":0.75}}
 maps/extended-centrelines.geojson | egmc-05-ticks-extended-centrelines | name=EGMC 05 Ticks | type=Extended Centrelines | MultiLineString | vertices=22 | hash=c22c3e2d562c | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
 maps/extended-centrelines.geojson | egmc-23-extended-centrelines | name=EGMC 23 | type=Extended Centrelines | MultiLineString | vertices=2 | hash=6d720424970b | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
+maps/extended-centrelines.geojson | egmc-23-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=ad5d0e18caae | drawn={"minPixelsPerNm":5,"text":"2","textStyle":{"color":[75,75,75],"fontScale":0.75,"offset":[0,5]}}
+maps/extended-centrelines.geojson | egmc-23-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=cb959ed23a15 | drawn={"minPixelsPerNm":5,"text":"4","textStyle":{"color":[75,75,75],"fontScale":0.75,"offset":[0,5]}}
+maps/extended-centrelines.geojson | egmc-23-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=5b6f85ebbdd6 | drawn={"minPixelsPerNm":5,"text":"6","textStyle":{"color":[75,75,75],"fontScale":0.75,"offset":[0,5]}}
+maps/extended-centrelines.geojson | egmc-23-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=eaf5347fa3e8 | drawn={"minPixelsPerNm":5,"text":"8","textStyle":{"color":[75,75,75],"fontScale":0.75,"offset":[0,5]}}
+maps/extended-centrelines.geojson | egmc-23-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=ac0ee3847c19 | drawn={"minPixelsPerNm":5,"text":"10","textStyle":{"color":[75,75,75],"fontScale":0.75,"offset":[0,5]}}
+maps/extended-centrelines.geojson | egmc-23-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=8c009ffdf7f1 | drawn={"minPixelsPerNm":5,"text":"12","textStyle":{"color":[75,75,75],"fontScale":0.75,"offset":[0,5]}}
+maps/extended-centrelines.geojson | egmc-23-markers-extended-centrelines | name=undefined | type=Extended Centrelines | Point | vertices=1 | hash=eca282ffc00b | drawn={"minPixelsPerNm":5,"text":"14","textStyle":{"color":[75,75,75],"fontScale":0.75,"offset":[0,5]}}
 maps/extended-centrelines.geojson | egmc-23-ticks-extended-centrelines | name=EGMC 23 Ticks | type=Extended Centrelines | MultiLineString | vertices=32 | hash=04b0c2ddb709 | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
 maps/extended-centrelines.geojson | egmd-21-extended-centrelines | name=EGMD 21 | type=Extended Centrelines | MultiLineString | vertices=2 | hash=6057151abf94 | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
 maps/extended-centrelines.geojson | egmd-21-ticks-extended-centrelines | name=EGMD 21 Ticks | type=Extended Centrelines | MultiLineString | vertices=12 | hash=b88fe79bfb03 | drawn={"lineStyle":{"color":[75,75,75],"width":1},"minPixelsPerNm":5}
@@ -522,7 +599,7 @@ maps/release-delegation-lines.geojson | paris-tma-vesan-release-line-release-del
 maps/release-delegation-lines.geojson | pol-lba-line-release-delegation-lines | name=POL-LBA Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=e2b02fcf851c | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1}}
 maps/release-delegation-lines.geojson | ravsa-inlim-line-release-delegation-lines | name=RAVSA-INLIM Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=35cf2b5424bc | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1}}
 maps/release-delegation-lines.geojson | reims-release-area-release-delegation-lines | name=Reims Release Area | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=111910b31fdf | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[18,6],"width":1}}
-maps/rmas.geojson | header | name=RMAs | origin=topsky-maps,TopSkyMaps.txt | items=22 | keys=type,name,origin,items,features
+maps/rmas.geojson | header | name=RMAs | origin=topsky-maps,TopSkyMaps.txt | items=24 | keys=type,name,origin,items,features
 maps/rmas.geojson | item | farnborough-airspace-rmas | name=Farnborough Airspace
 maps/rmas.geojson | item | birmingham-15-rmas | name=Birmingham 15
 maps/rmas.geojson | item | birmingham-33-rmas | name=Birmingham 33
@@ -541,7 +618,9 @@ maps/rmas.geojson | item | luton-rma-rmas | name=Luton RMA
 maps/rmas.geojson | item | manchester-westerlies-rmas | name=Manchester Westerlies
 maps/rmas.geojson | item | manchester-easterlies-rmas | name=Manchester Easterlies
 maps/rmas.geojson | item | prestwick-local-area-rmas | name=Prestwick Local Area
+maps/rmas.geojson | item | southend-cas-rmas | name=Southend CAS
 maps/rmas.geojson | item | southend-rma-rmas | name=Southend RMA
+maps/rmas.geojson | item | southend-thames-rma-reminder-rmas | name=Southend Thames RMA Reminder
 maps/rmas.geojson | item | stansted-rma-rmas | name=Stansted RMA
 maps/rmas.geojson | item | thames-rma-rmas | name=Thames RMA
 maps/rmas.geojson | item | thames-ravsa-rings-rmas | name=Thames RAVSA Rings
@@ -563,7 +642,21 @@ maps/rmas.geojson | luton-rma-rmas | name=Luton RMA | type=RMAs | MultiLineStrin
 maps/rmas.geojson | manchester-westerlies-rmas | name=Manchester Westerlies | type=RMAs | MultiLineString | vertices=348 | hash=2d4726bf14f2 | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1},"minPixelsPerNm":9}
 maps/rmas.geojson | manchester-easterlies-rmas | name=Manchester Easterlies | type=RMAs | MultiLineString | vertices=168 | hash=763ac996ce76 | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1},"minPixelsPerNm":9}
 maps/rmas.geojson | prestwick-local-area-rmas | name=Prestwick Local Area | type=RMAs | MultiLineString | vertices=12 | hash=e9bbd3ffbcf0 | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1},"minPixelsPerNm":8}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=f1da7fa52ec3 | drawn={"text":"-3.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=e99ad4ad39b0 | drawn={"text":"-4.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=ecfcb8e52449 | drawn={"text":"-5.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=e8def14b4f9e | drawn={"text":"1.5-3.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=c105b5cd5076 | drawn={"text":"1.5-4.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=83c6530d9531 | drawn={"text":"1.5-5.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=3eb90b317c08 | drawn={"text":"2.5-3.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=ea823a49193b | drawn={"text":"2.5-4.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=feb386d39533 | drawn={"text":"2.5-5.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=248b0edde437 | drawn={"text":"2.5-3.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=082f884e939c | drawn={"text":"3.5-5.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=16234794d666 | drawn={"text":"3.5-4.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
+maps/rmas.geojson | southend-cas-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=9b567af08f43 | drawn={"text":"3.5-5.5","textStyle":{"color":[65,65,65],"fontScale":0.75}}
 maps/rmas.geojson | southend-rma-rmas | name=Southend RMA | type=RMAs | MultiLineString | vertices=60 | hash=9ae72b659d75 | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1},"minPixelsPerNm":12}
+maps/rmas.geojson | southend-thames-rma-reminder-rmas | name=undefined | type=RMAs | Point | vertices=1 | hash=e6dd84b9cab0 | drawn={"text":"TR","textStyle":{"color":[255,255,128],"fontScale":1.5}}
 maps/rmas.geojson | stansted-rma-rmas | name=Stansted RMA | type=RMAs | MultiLineString | vertices=46 | hash=820b08f38d94 | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1},"minPixelsPerNm":9}
 maps/rmas.geojson | thames-rma-rmas | name=Thames RMA | type=RMAs | MultiLineString | vertices=104 | hash=2f9041ed1e97 | drawn={"lineStyle":{"color":[120,120,120],"width":1},"minPixelsPerNm":12}
 maps/rmas.geojson | thames-ravsa-rings-rmas | name=Thames RAVSA Rings | type=RMAs | MultiLineString | vertices=168 | hash=910bd95ae0c7 | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1},"minPixelsPerNm":12}
