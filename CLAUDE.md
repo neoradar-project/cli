@@ -173,10 +173,24 @@ NOT yet matched against a TopSky screenshot), `ZOOM` as `minPixelsPerNm` / `maxP
 (`topsky-map-text.ts`). A position is any form the guide's "Coordinate formats" lists
 (`topsky-position.ts`) or a name looked up in the sector-file datasets already written
 (`topsky-names.ts`: fix, VOR, NDB, airport, `Airport/runway`; a name at several places warns and
-takes the first). `ACTIVE` is read only as far as knowing that a map has one; it, `AND_ACTIVE`,
-`ASRDATA`, `SCTFILEDATA` and the rest of a later step's keywords are counted in the run summary,
-and a keyword the guide does not define is warned about. Tests: `test/topsky-map-*.test.ts`,
-`test/topsky-position.test.ts`. Three rules from before it (`test/topsky-maps.test.ts`):
+takes the first). `ASRDATA`, `SCTFILEDATA` and the rest of a later step's keywords are counted in
+the run summary, and a keyword the guide does not define is warned about. Tests:
+`test/topsky-map-*.test.ts`, `test/topsky-position.test.ts`. Three rules from before it
+(`test/topsky-maps.test.ts`):
+
+**A map's `ACTIVE` and `AND_ACTIVE` lines are its item row's `showWhen`** (M4,
+`topsky-show-when.ts`), a condition the client reads over the session row: each `ACTIVE` line is
+one arm of an OR and the `AND_ACTIVE` lines under it are ANDed to it; `ACTIVE:1` is `[]`, always;
+`ID` reads `myPosition` (one of mine, by `==` or `in`) and `onlinePositions` (every entry online
+by `has`, none of the not-online ones under a `NOT`), `RWY` `arrivalRunways` and
+`departureRunways`, a schedule is a `within` in UTC (a map whose every line is one schedule is
+folded into `--timezone` as the areas are), and `AUP`, `AREA`, `CALLSIGN` and `MAP` are written
+over `aupAreas`, `activeAreas`, `myCallsign` / `onlineCallsigns` and `shownItems`, which the
+client does not publish yet (M7, M8; its package check names them). A list entry that is a regular
+expression drops its line with a warning (names joined by `|` are alternatives and are read), an
+`ID` the sector file's `[POSITIONS]` does not define is warned of and written, and a map none of
+whose lines could be read is written `["unread", lines]`, which the client never shows and reports.
+A map with no `ACTIVE` line has no `showWhen` and stays manual (`test/topsky-map-show-when.test.ts`).
 
 - **A map with no `FOLDER`** goes to the folder `AUTO` when it has an `ACTIVE` line, as TopSky
   files it; with neither it is refused with a warning naming it. Every `MAP` line starts from a
