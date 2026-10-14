@@ -160,10 +160,23 @@ into one local-time rule in `--timezone` (default: this machine's zone, so build
 UK clock or pass `Europe/London`); it folds only a bucket of identical local times whose periods run
 contiguously 0101 to 1231, and leaves the rest as UTC.
 
-**The maps stage reads eight keywords** (`COLORDEF`, `MAP`, `FOLDER`, `COLOR`, `COORD`,
-`COORDLINE`, `COORDPOLY`, `LINE`) and notes whether a map has an `ACTIVE` line; the rest of the
-maps grammar is `@client` `docs/roadmap/map-items-plan.md`. Three rules it holds
-(`test/topsky-maps.test.ts`):
+**The maps stage writes every drawing** (M2 of `@client` `docs/roadmap/map-items-plan.md`):
+`LINE`, `COORD`, `COORDLINE` and `COORDPOLY` (its edge as its own `lineStyle`, its fill pattern as
+`fillStyle.opacity` or `.hatch`, `COLOR`'s third name as `fillStyle.backgroundColor`), `TEXT` and
+`SYMBOL` as Points (`text`, `textStyle`, `symbol`), `SYMBOLDEF` with its `MOVETO`, `LINETO`,
+`ARC`, `SETPIXEL`, `FILLARC` and `POLYGON` as a shape in the layer header's `symbols`
+(`topsky-symbols.ts`), and the state they are drawn in: `STYLE` and `LINESTYLEDEF` as
+`lineStyle.width` and `dashArray` (`topsky-map-styles.ts`; the built-in patterns are GDI's for a
+one-pixel pen, Dot 3,3, Dash 18,6, DashDot 9,6,3,6, DashDotDot 9,3,3,3,3,3, Alternate 1,1, and are
+NOT yet matched against a TopSky screenshot), `ZOOM` as `minPixelsPerNm` / `maxPixelsPerNm`,
+`LAYER` as the item's `order`, `FONTSIZE`, `FONTSTYLE` and `TEXTALIGN` on `textStyle`
+(`topsky-map-text.ts`). A position is any form the guide's "Coordinate formats" lists
+(`topsky-position.ts`) or a name looked up in the sector-file datasets already written
+(`topsky-names.ts`: fix, VOR, NDB, airport, `Airport/runway`; a name at several places warns and
+takes the first). `ACTIVE` is read only as far as knowing that a map has one; it, `AND_ACTIVE`,
+`ASRDATA`, `SCTFILEDATA` and the rest of a later step's keywords are counted in the run summary,
+and a keyword the guide does not define is warned about. Tests: `test/topsky-map-*.test.ts`,
+`test/topsky-position.test.ts`. Three rules from before it (`test/topsky-maps.test.ts`):
 
 - **A map with no `FOLDER`** goes to the folder `AUTO` when it has an `ACTIVE` line, as TopSky
   files it; with neither it is refused with a warning naming it. Every `MAP` line starts from a
@@ -220,6 +233,13 @@ output `datasets/<Folder>.geojson` (the UK's 13, `AUTO.geojson` included) and th
 rows, because the indexer keeps a row whose file has gone and the files are now under `maps/`.
 A mapstyle `layerStyles` key on an old TopSky folder name is re-keyed to `maps/<slug>`. Tests: `test/topsky-*.test.ts`, the whole-folder one
 (`topsky-uk-folder.test.ts`) skipped when the UK package is absent.
+
+**Rollout of the drawings (M2).** A re-convert writes them; nothing is deleted by hand. Maps that
+drew only text or symbols are now written, so new layer files appear (the UK's `maps/vrps` and
+`maps/shortcuts`) and the indexer adds their manifest rows. A position written as a name needs the
+sector-file datasets in `package/datasets/`, which `convert` writes first and `topsky-convert`
+reads as they are. The client draws text, symbols, dash patterns, zoom limits and order from its
+M2 build on; the layer schema is `@schemas/datasets/map-layer.schema.json`.
 
 **Rollout for another vAcc:** copy its TopSky data files into `topsky/` and run `convert`. A vAcc
 without TopSky gets none of these datasets, and the client's explainers say so (no MSAW, no APW).
