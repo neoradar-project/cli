@@ -14,7 +14,7 @@ const createEmptyMap = () => ({
 exports.createEmptyMap = createEmptyMap;
 exports.EMPTY_MAP = (0, exports.createEmptyMap)();
 const pushMapIfValid = (map, maps) => {
-    if (map.featureCollection.features.length > 0) {
+    if (map.featureCollection.features.length > 0 || (map.includes?.length ?? 0) > 0) {
         maps.push(map);
         return true;
     }

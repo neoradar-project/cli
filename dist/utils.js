@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.askForConfirmation = exports.cleanEndLines = exports.convertColorFeaturePropertyToGeojsonProperties = exports.fileFilesWithExtension = exports.getCurrentAiracCycle = void 0;
 exports.getFeatureName = getFeatureName;
+exports.sectorItemName = sectorItemName;
 exports.generateGeoJsonFilesForType = generateGeoJsonFilesForType;
 const fs_1 = __importDefault(require("fs"));
 const readline_1 = __importDefault(require("readline"));
@@ -83,7 +84,7 @@ function getFeatureName(feature) {
 // The drawn text of a sector-file label: its value without the [LABELS] line's enclosing quotes.
 const labelText = (value) => value.replace(/^"+|"+$/g, "");
 // An item row's name: a [LABELS] label, which has no section, is named by its text, trimmed.
-function itemNameOf(feature) {
+function sectorItemName(feature) {
     const name = getFeatureName(feature);
     const properties = feature.properties;
     if (name === null || properties?.type !== "label" || properties.section)
@@ -93,7 +94,7 @@ function itemNameOf(feature) {
 // A sector-file layer: one item row per uuid, then each label's "value" moves to "text".
 async function generateGeoJsonFilesForType(path, fileOrTypeName, allFeatures, sourceFile) {
     const formattedType = fileOrTypeName.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-    const items = (0, layer_file_1.itemsFromFeatures)(allFeatures, itemNameOf);
+    const items = (0, layer_file_1.itemsFromFeatures)(allFeatures, sectorItemName);
     for (const feature of allFeatures) {
         const properties = feature.properties;
         if (!properties || typeof properties.value !== "string")

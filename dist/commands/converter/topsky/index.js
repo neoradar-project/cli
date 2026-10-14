@@ -15,6 +15,7 @@ const topsky_areas_1 = require("./topsky-areas");
 const topsky_msaw_1 = require("./topsky-msaw");
 const topsky_maps_1 = require("./topsky-maps");
 const topsky_names_1 = require("./topsky-names");
+const topsky_includes_1 = require("./topsky-includes");
 const layer_file_1 = require("../../../helper/layer-file");
 const topsky_radars_1 = require("./topsky-radars");
 const topsky_settings_1 = require("./topsky-settings");
@@ -135,6 +136,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
     const radarsDataset = readRadars(datasetsPath);
     // A map position written as a name is looked up in the sector-file datasets already written.
     const names = (0, topsky_names_1.positionNamesFrom)(datasetsPath);
+    const sectorItems = (0, topsky_includes_1.sectorItemsFrom)(datasetsPath);
     for (const entry of entries) {
         const lower = entry.toLowerCase();
         if (!(lower in KNOWN_FILES)) {
@@ -158,7 +160,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         const content = fs_1.default.readFileSync(path_1.default.join(folder, entry), "utf8");
         switch (stage) {
             case "maps": {
-                const parsed = (0, topsky_maps_1.parseMaps)(entry, content, settings, names, { timezone: options.timezone, positions: options.positions });
+                const parsed = (0, topsky_maps_1.parseMaps)(entry, content, settings, names, { timezone: options.timezone, positions: options.positions }, sectorItems);
                 mapsFiles.push({ file: entry, version: (0, topsky_maps_1.versionOf)(content), maps: parsed.maps, symbols: parsed.symbols });
                 mapsSummary.parsed += parsed.maps.length;
                 mapsSummary.refused += parsed.refused;

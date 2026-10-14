@@ -23,20 +23,19 @@ exports.AUTO_FOLDER = "AUTO";
  * The map conversion: every drawing a map makes (LINE, COORD, COORDLINE, COORDPOLY, TEXT, SYMBOL)
  * with the state it is drawn in (COLOR, STYLE, ZOOM, FONTSIZE, FONTSTYLE, TEXTALIGN), the
  * definitions it names (COLORDEF, LINESTYLEDEF, SYMBOLDEF) and each map's MAP, FOLDER and LAYER.
- * ACTIVE and AND_ACTIVE are the item's showWhen and FILTER_ASR (ASRDATA) the tags of what follows;
- * SCTFILEDATA and the other filters are later steps of the map items roadmap.
+ * ACTIVE and AND_ACTIVE are the item's showWhen, FILTER_ASR (ASRDATA) the tags of what follows and
+ * SCTFILEDATA the sector-file items it includes; the other filters are later steps of the roadmap.
  */
 // Keywords the guide defines that a later step of the map items roadmap converts: the ACTIVE
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-    "FILTER_ID", "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "SCTFILEDATA", "SCTFILEDATA/MONO",
-    "SCTDATA", "SCTFILEPATH", "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
+    "FILTER_ID", "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
     "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
     "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
     "COORD_HM", "COORD_LIST",
 ]);
-function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings)(), names = () => null, activation = { timezone: "UTC" }) {
+function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings)(), names = () => null, activation = { timezone: "UTC" }, sectorItems = () => null) {
     const result = {
         maps: [],
         refused: 0,
@@ -78,6 +77,8 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
     let maxPixelsPerNm = null;
     // Set by a FILTER_ASR line: the tags every drawing after it carries, until one clears them.
     let asrTags = null;
+    // The sector-file items SCTFILEDATA lines name, drawn whenever this map is.
+    let includes = [];
     let fillColourNamed = false;
     let warnedNoColour = false;
     let currentLineString = null;
@@ -219,6 +220,8 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         }
         if (currentAutomatic)
             currentMap.showWhen = (0, topsky_show_when_1.showWhenOf)(arms, activation);
+        if (includes.length > 0)
+            currentMap.includes = includes;
         // A map that drew nothing is not written; SYMBOL and TEXT are not read yet.
         (0, topsky_helper_1.pushMapIfValid)(currentMap, result.maps);
         currentMap = (0, topsky_helper_1.createEmptyMap)();
@@ -237,6 +240,7 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         minPixelsPerNm = null;
         maxPixelsPerNm = null;
         asrTags = null;
+        includes = [];
         fillColourNamed = false;
         warnedNoColour = false;
     };
@@ -537,6 +541,21 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             asrTags = asrTagsOf(line);
             continue;
         }
+        if (line.keyword === "SCTFILEDATA" || line.keyword === "SCTFILEDATA/MONO" || line.keyword === "SCTDATA") {
+            if (!currentHeader)
+                continue;
+            if (line.keyword === "SCTFILEDATA/MONO") {
+                (0, topsky_lexer_1.warn)(line, "SCTFILEDATA/MONO is read as SCTFILEDATA: an included item draws in its own colours, not this map's");
+            }
+            for (const uuid of includedBy(line, sectorItems)) {
+                if (!includes.includes(uuid))
+                    includes.push(uuid);
+            }
+            continue;
+        }
+        // The package's own sector file is the one SCTFILEDATA reads.
+        if (line.keyword === "SCTFILEPATH")
+            continue;
         if (line.keyword === "FILTER_ASR_OFF" || line.keyword === "FILTERS_OFF") {
             flushLines();
             asrTags = null;
@@ -552,6 +571,22 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
     finishSymbol();
     closeMap();
     return result;
+}
+// One SCTFILEDATA line's items, "Type" for every item of that type; none, after a warning naming why.
+function includedBy(line, sectorItems) {
+    const target = line.fields.slice(1).join(":").trim();
+    const split = target.indexOf("\\");
+    const type = split < 0 ? target : target.slice(0, split);
+    const name = split < 0 ? null : target.slice(split + 1);
+    const uuids = sectorItems(type, name);
+    if (uuids === null) {
+        (0, topsky_lexer_1.warn)(line, `${line.fields[0]} names "${type}", a type no sector-file dataset holds, so nothing is included`);
+        return [];
+    }
+    if (uuids.length === 0) {
+        (0, topsky_lexer_1.warn)(line, `${line.fields[0]} names "${target}", which the sector file does not hold, so nothing is included`);
+    }
+    return uuids;
 }
 /**
  * A FILTER_ASR line's list as tags: lowercased, each once, in order. ASRDATA:* clears them, read
@@ -599,6 +634,7 @@ function buildMapLayers(files) {
                     name: map.name,
                     ...(map.order !== undefined ? { order: map.order } : {}),
                     ...(map.showWhen !== undefined ? { showWhen: map.showWhen } : {}),
+                    ...(map.includes ? { includes: map.includes } : {}),
                 });
             }
             layer.features.push(...map.featureCollection.features);
