@@ -45,7 +45,9 @@ server-only artifacts. Node/TypeScript (commonjs), commander-based; commands liv
 `convert <packagePath>` (in `src/commands/convert.ts`) works on a package environment
 directory: it finds SCT2 + ESE under `sector_files/`, parses them into GeoJSON datasets
 plus the NSE `position`/`procedure` sections under `package/datasets/`, converts `ASRs/`
-to STP profiles (unless `--skip-profiles`), generates the symbol texture atlas from
+to STP profiles (unless `--skip-profiles`; an ASR's `PLUGIN:TopSky plugin:HideMapData` and
+`ShowMapData` lines are the profile's `map.hideTags` and `map.showTags`, lowercased, and `ShowMaps` and
+`HideMaps` item rows, a hidden map's with `show: "off"`, `test/asr.test.ts`), generates the symbol texture atlas from
 `symbols/`, parses `atc-data`, runs the TopSky pipeline over `topsky/` when that folder exists,
 runs the indexer (which adds a manifest layer for every new layer file), and finally emits
 `server-dataset.json`. It is
@@ -173,8 +175,11 @@ NOT yet matched against a TopSky screenshot), `ZOOM` as `minPixelsPerNm` / `maxP
 (`topsky-map-text.ts`). A position is any form the guide's "Coordinate formats" lists
 (`topsky-position.ts`) or a name looked up in the sector-file datasets already written
 (`topsky-names.ts`: fix, VOR, NDB, airport, `Airport/runway`; a name at several places warns and
-takes the first). `ASRDATA`, `SCTFILEDATA` and the rest of a later step's keywords are counted in
-the run summary, and a keyword the guide does not define is warned about. Tests:
+takes the first). `FILTER_ASR` and its old spelling `ASRDATA` are the `tags` of every drawing after
+them in the map, lowercased, until `FILTER_ASR_OFF`, `FILTERS_OFF`, `ASRDATA:*` (read as clearing, from
+its one UK use; the guide does not define it) or the next `MAP`, and the layer header lists every
+tag its drawings carry (`buildLayerFile`, `test/topsky-map-tags.test.ts`). `SCTFILEDATA` and the rest
+of a later step's keywords are counted in the run summary, and a keyword the guide does not define is warned about. Tests:
 `test/topsky-map-*.test.ts`, `test/topsky-position.test.ts`. Three rules from before it
 (`test/topsky-maps.test.ts`):
 
