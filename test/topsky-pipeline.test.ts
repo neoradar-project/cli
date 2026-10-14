@@ -43,7 +43,11 @@ function environment(files: Record<string, string>): string {
 }
 
 function datasets(root: string): string[] {
-  return fs.readdirSync(path.join(root, "package", "datasets")).sort();
+  return fs
+    .readdirSync(path.join(root, "package", "datasets"), { recursive: true, encoding: "utf8" })
+    .map((file) => file.replace(/\\/g, "/"))
+    .filter((file) => file.endsWith(".geojson"))
+    .sort();
 }
 
 test("each known file name reaches its own writer", async () => {
@@ -57,7 +61,7 @@ test("each known file name reaches its own writer", async () => {
 
     assert.equal(result.ran, true);
     assert.equal(result.refused, false);
-    assert.deepEqual(datasets(root), ["TestFolder.geojson", "areas.geojson", "msaw.geojson"]);
+    assert.deepEqual(datasets(root), ["areas.geojson", "maps/testfolder.geojson", "msaw.geojson"]);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

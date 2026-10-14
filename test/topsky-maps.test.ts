@@ -35,7 +35,11 @@ async function convert(files: Record<string, string[]>): Promise<Run> {
 
     await runTopSkyPipeline(root, { timezone: "UTC", only: ["maps"] });
 
-    const written = fs.readdirSync(datasets).sort();
+    const written = fs
+      .readdirSync(datasets, { recursive: true, encoding: "utf8" })
+      .map((file) => file.replace(/\\/g, "/"))
+      .filter((file) => file.endsWith(".geojson"))
+      .sort();
     const features: Record<string, GeoJSON.Feature[]> = {};
     for (const file of written) {
       features[file] = (
@@ -146,10 +150,10 @@ function lineColour(feature: GeoJSON.Feature): unknown {
 test("a map with ACTIVE lines and no FOLDER is written to the AUTO folder rather than dropped", async () => {
   const run = await convert({ "TopSkyMaps.txt": EGD013, "TopSkySettings.txt": SETTINGS });
 
-  assert.deepEqual(run.files, ["AUTO.geojson"]);
-  const [feature] = run.features["AUTO.geojson"];
+  assert.deepEqual(run.files, ["maps/auto.geojson"]);
+  const [feature] = run.features["maps/auto.geojson"];
   assert.equal(feature.geometry.type, "LineString");
-  // What the indexer reads to list the item in Map Edit.
+  // The properties the item row is built from.
   assert.equal(feature.properties?.name, "EGD013");
   assert.equal(feature.properties?.type, "AUTO");
   assert.equal(feature.properties?.uuid, "egd013-auto");
@@ -159,8 +163,8 @@ test("a map with ACTIVE lines and no FOLDER is written to the AUTO folder rather
 test("a folderless map after a map that drew nothing does not take that map's folder", async () => {
   const run = await convert({ "TopSkyMaps.txt": EGVN_VRPS_THEN_EGD012, "TopSkySettings.txt": SETTINGS });
 
-  assert.deepEqual(run.files, ["AUTO.geojson"]);
-  assert.equal(run.features["AUTO.geojson"][0].properties?.uuid, "egd012-auto");
+  assert.deepEqual(run.files, ["maps/auto.geojson"]);
+  assert.equal(run.features["maps/auto.geojson"][0].properties?.uuid, "egd012-auto");
 });
 
 test("a map with neither a FOLDER nor an ACTIVE line is refused with a warning naming it", async () => {
@@ -177,14 +181,14 @@ test("a map with neither a FOLDER nor an ACTIVE line is refused with a warning n
 test("a plugin colour set in TopSkySettings.txt is written rather than white", async () => {
   const run = await convert({ "TopSkyMaps.txt": DOVER_SCALE_2, "TopSkySettings.txt": SETTINGS });
 
-  assert.deepEqual(lineColour(run.features["Scale Markers.geojson"][0]), [120, 120, 120]);
+  assert.deepEqual(lineColour(run.features["maps/scale-markers.geojson"][0]), [120, 120, 120]);
   assert.deepEqual(run.warnings, []);
 });
 
 test("a coordinate line's plugin colour is written rather than black", async () => {
   const run = await convert({ "TopSkyMaps.txt": EGD013, "TopSkySettings.txt": SETTINGS });
 
-  assert.deepEqual(lineColour(run.features["AUTO.geojson"][0]), [120, 0, 0]);
+  assert.deepEqual(lineColour(run.features["maps/auto.geojson"][0]), [120, 0, 0]);
 });
 
 test("TopSkySettingsLocal.txt overrides TopSkySettings.txt", async () => {
@@ -194,7 +198,7 @@ test("TopSkySettingsLocal.txt overrides TopSkySettings.txt", async () => {
     "TopSkySettingsLocal.txt": ["Color_Active_Map_Type_4=10,20,30"],
   });
 
-  assert.deepEqual(lineColour(run.features["Scale Markers.geojson"][0]), [10, 20, 30]);
+  assert.deepEqual(lineColour(run.features["maps/scale-markers.geojson"][0]), [10, 20, 30]);
 });
 
 test("a COLORDEF overrides the settings file's colour of the same name", async () => {
@@ -203,13 +207,13 @@ test("a COLORDEF overrides the settings file's colour of the same name", async (
     "TopSkySettings.txt": SETTINGS,
   });
 
-  assert.deepEqual(lineColour(run.features["Scale Markers.geojson"][0]), [1, 2, 3]);
+  assert.deepEqual(lineColour(run.features["maps/scale-markers.geojson"][0]), [1, 2, 3]);
 });
 
 test("a plugin colour the settings do not set takes the plugin's default", async () => {
   const run = await convert({ "TopSkyMaps.txt": DOVER_SCALE_2 });
 
-  assert.deepEqual(lineColour(run.features["Scale Markers.geojson"][0]), [121, 66, 133]);
+  assert.deepEqual(lineColour(run.features["maps/scale-markers.geojson"][0]), [121, 66, 133]);
   assert.deepEqual(run.warnings, []);
 });
 
@@ -219,14 +223,14 @@ test("the plugin default is the COOPANS one when the settings say Setup_COOPANS=
     "TopSkySettings.txt": ["Setup_COOPANS=1"],
   });
 
-  assert.deepEqual(lineColour(run.features["Scale Markers.geojson"][0]), [200, 53, 18]);
+  assert.deepEqual(lineColour(run.features["maps/scale-markers.geojson"][0]), [200, 53, 18]);
 });
 
 test("a colour name nothing defines writes no colour and warns rather than drawing white", async () => {
   const lines = DOVER_SCALE_2.map((line) => (line.startsWith("COLOR") ? "COLOR:NotAColour" : line));
   const run = await convert({ "TopSkyMaps.txt": lines, "TopSkySettings.txt": SETTINGS });
 
-  const [feature] = run.features["Scale Markers.geojson"];
+  const [feature] = run.features["maps/scale-markers.geojson"];
   assert.equal(feature.properties?.lineStyle, undefined);
   assert.equal(run.warnings.length, 1);
   assert.match(run.warnings[0], /TopSkyMaps\.txt:3: /);
@@ -239,7 +243,7 @@ test("a Color_ line inside a login callsign section is not applied and says so",
     "TopSkySettings.txt": ["[LON_]", "Color_Active_Map_Type_4=9,9,9"],
   });
 
-  assert.deepEqual(lineColour(run.features["Scale Markers.geojson"][0]), [121, 66, 133]);
+  assert.deepEqual(lineColour(run.features["maps/scale-markers.geojson"][0]), [121, 66, 133]);
   assert.equal(run.warnings.length, 1);
   assert.match(run.warnings[0], /TopSkySettings\.txt:2: /);
 });
@@ -248,7 +252,7 @@ test("a settings colour that is not r,g,b warns when a map names it and the defa
   const lines = DOVER_SCALE_2.map((line) => (line.startsWith("COLOR") ? "COLOR:Map_Info" : line));
   const run = await convert({ "TopSkyMaps.txt": lines, "TopSkySettings.txt": ["Color_Map_Info"] });
 
-  assert.deepEqual(lineColour(run.features["Scale Markers.geojson"][0]), [217, 217, 216]);
+  assert.deepEqual(lineColour(run.features["maps/scale-markers.geojson"][0]), [217, 217, 216]);
   assert.equal(run.warnings.length, 1);
   assert.match(run.warnings[0], /TopSkySettings\.txt:1 /);
 });
@@ -257,7 +261,7 @@ test("a setting that is no map colour is not a colour a map can name", async () 
   const lines = DOVER_SCALE_2.map((line) => (line.startsWith("COLOR") ? "COLOR:Assumed" : line));
   const run = await convert({ "TopSkyMaps.txt": lines, "TopSkySettings.txt": ["Color_Assumed=108,245,167"] });
 
-  assert.equal(run.features["Scale Markers.geojson"][0].properties?.lineStyle, undefined);
+  assert.equal(run.features["maps/scale-markers.geojson"][0].properties?.lineStyle, undefined);
   assert.equal(run.warnings.length, 1);
   assert.match(run.warnings[0], /Assumed/);
 });
@@ -265,7 +269,7 @@ test("a setting that is no map colour is not a colour a map can name", async () 
 test("COLOR:::Name sets neither the line nor the fill colour, so the polygon is not black on white", async () => {
   const run = await convert({ "TopSkyMaps.txt": COTSWOLD_OCAS, "TopSkySettings.txt": SETTINGS });
 
-  const [polygon, outline] = run.features["Conditional Airspace.geojson"];
+  const [polygon, outline] = run.features["maps/conditional-airspace.geojson"];
   assert.equal(polygon.geometry.type, "Polygon");
   assert.equal(polygon.properties?.lineStyle, undefined);
   assert.equal(polygon.properties?.fillStyle, undefined);
@@ -285,7 +289,7 @@ test("COLOR:::Name after a COLOR line leaves that line colour in force", async (
   ];
   const run = await convert({ "TopSkyMaps.txt": lines, "TopSkySettings.txt": SETTINGS });
 
-  assert.deepEqual(lineColour(run.features["Scale Markers.geojson"][0]), [120, 120, 120]);
+  assert.deepEqual(lineColour(run.features["maps/scale-markers.geojson"][0]), [120, 120, 120]);
   assert.deepEqual(run.warnings, []);
 });
 
@@ -300,7 +304,7 @@ test("lines drawn before a COLOR line keep the colour they were drawn in", async
   ];
   const run = await convert({ "TopSkyMaps.txt": lines, "TopSkySettings.txt": SETTINGS });
 
-  const colours = run.features["Scale Markers.geojson"].map(lineColour);
+  const colours = run.features["maps/scale-markers.geojson"].map(lineColour);
   assert.deepEqual(colours, [
     [120, 120, 120],
     [80, 80, 80],
@@ -323,7 +327,7 @@ test("a polygon under a COLOR line naming one colour is filled in that colour, n
   ];
   const run = await convert({ "TopSkyMaps.txt": lines });
 
-  const [polygon] = run.features["Buffers.geojson"];
+  const [polygon] = run.features["maps/buffers.geojson"];
   assert.deepEqual(lineColour(polygon), [60, 14, 40]);
   assert.deepEqual(polygon.properties?.fillStyle?.color, [60, 14, 40]);
 });
@@ -331,7 +335,7 @@ test("a polygon under a COLOR line naming one colour is filled in that colour, n
 test("a LINE with a trailing colon is read rather than dropped", async () => {
   const run = await convert({ "TopSkyMaps.txt": DOVER_SCALE_2, "TopSkySettings.txt": SETTINGS });
 
-  const [feature] = run.features["Scale Markers.geojson"];
+  const [feature] = run.features["maps/scale-markers.geojson"];
   assert.equal(feature.geometry.type, "MultiLineString");
   assert.equal((feature.geometry as GeoJSON.MultiLineString).coordinates.length, 4);
   assert.deepEqual(run.warnings, []);
@@ -349,8 +353,8 @@ test("a COLORDEF inside a map does not end the map", async () => {
   ];
   const run = await convert({ "TopSkyMaps.txt": lines });
 
-  assert.deepEqual(run.files, ["Buffers.geojson"]);
-  assert.equal(run.features["Buffers.geojson"][0].properties?.name, "Southend Buffer Region");
+  assert.deepEqual(run.files, ["maps/buffers.geojson"]);
+  assert.equal(run.features["maps/buffers.geojson"][0].properties?.name, "Southend Buffer Region");
   assert.deepEqual(run.warnings, []);
 });
 
@@ -358,7 +362,7 @@ test("an ACTIVE line before the first MAP makes no nameless AUTO map", async () 
   const lines = ["COORD:N051.20.48.632:E000.33.38.354", "COORD:N051.31.48.274:E000.24.03.403", "COORDLINE", "ACTIVE:1"];
   const run = await convert({ "TopSkyMaps.txt": [...lines, ...DOVER_SCALE_2], "TopSkySettings.txt": SETTINGS });
 
-  assert.deepEqual(run.files, ["Scale Markers.geojson"]);
+  assert.deepEqual(run.files, ["maps/scale-markers.geojson"]);
 });
 
 test("coordinates left without a COORDLINE and without a colour are written with a warning", async () => {
@@ -370,7 +374,7 @@ test("coordinates left without a COORDLINE and without a colour are written with
   ];
   const run = await convert({ "TopSkyMaps.txt": lines });
 
-  assert.equal(run.features["Conditional Airspace.geojson"][0].properties?.lineStyle, undefined);
+  assert.equal(run.features["maps/conditional-airspace.geojson"][0].properties?.lineStyle, undefined);
   assert.equal(run.warnings.length, 1);
   assert.match(run.warnings[0], /TopSkyMaps\.txt:3: /);
 });

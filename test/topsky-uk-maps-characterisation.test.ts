@@ -93,14 +93,23 @@ async function produce(): Promise<string> {
     const result = await runTopSkyPipeline(root, { timezone: "UTC", only: ["maps"] });
 
     const rows: string[] = [];
-    const files = fs.readdirSync(datasets).sort();
+    const files = fs
+      .readdirSync(datasets, { recursive: true, encoding: "utf8" })
+      .map((file) => file.replace(/\\/g, "/"))
+      .filter((file) => file.endsWith(".geojson"))
+      .sort();
     let features = 0;
     for (const file of files) {
-      const collection = JSON.parse(
-        fs.readFileSync(path.join(datasets, file), "utf8")
-      ) as GeoJSON.FeatureCollection;
-      features += collection.features.length;
-      for (const feature of collection.features) rows.push(row(file, feature));
+      const layer = JSON.parse(fs.readFileSync(path.join(datasets, file), "utf8")) as GeoJSON.FeatureCollection & {
+        name?: string;
+        origin?: { kind: string; file?: string; version?: string };
+        items?: { uuid: string; name: string }[];
+      };
+      const origin = layer.origin ? [layer.origin.kind, layer.origin.file, layer.origin.version].filter(Boolean).join(",") : "none";
+      rows.push([file, "header", `name=${layer.name}`, `origin=${origin}`, `items=${layer.items?.length ?? "none"}`, `keys=${Object.keys(layer).join(",")}`].join(" | "));
+      for (const item of layer.items ?? []) rows.push([file, "item", item.uuid, `name=${item.name}`].join(" | "));
+      features += layer.features.length;
+      for (const feature of layer.features) rows.push(row(file, feature));
     }
     const summary = `# files=${files.length} | features=${features} | warnings=${result.warnings}`;
     return [summary, ...rows].join("\n") + "\n";

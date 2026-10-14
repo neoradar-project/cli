@@ -11,7 +11,8 @@ import {
 import { logTopSkyParsingWarning, topSkyParsingErrorCount } from "../../../helper/logger";
 import { AREAS_DATASET_FILE, buildAreasDataset, parseAreas } from "./topsky-areas";
 import { buildMsawDataset, MSAW_DATASET_FILE, parseMsaw } from "./topsky-msaw";
-import { MapsParse, mergeMapsByFolder, parseMaps } from "./topsky-maps";
+import { buildMapLayers, MapsFile, MapsParse, parseMaps } from "./topsky-maps";
+import { MAPS_FOLDER, writeLayerFile } from "../../../helper/layer-file";
 import { mergeRawVideo, parseTopSkyRadars } from "./topsky-radars";
 import { emptySettings, parseSettings, TopSkySettings } from "./topsky-settings";
 import {
@@ -69,7 +70,10 @@ export interface TopSkyPipelineResult {
 export interface TopSkyMapsSummary {
   parsed: number;
   folders: number;
+  // Maps with neither a FOLDER nor an ACTIVE line.
   refused: number;
+  // Folders not written because another slugs to the same file name.
+  refusedFolders: number;
   colours: MapsParse["colours"];
 }
 
@@ -93,11 +97,10 @@ function wants(options: TopSkyPipelineOptions, stage: TopSkyStage): boolean {
   return !options.only || options.only.includes(stage);
 }
 
-// A FOLDER name becomes a file name and a manifest layer id, and the UK file has folders like
-// "Release/Delegation Lines". A separator in there would write outside datasets/, so it is
-// flattened and the run says which names were changed.
-function layerFileName(folder: string): string {
-  return folder.replace(/[\/:*?"<>|]+/g, " - ").replace(/\s+/g, " ").trim();
+// TopSky's own version string, which the guide puts on a //VERSION: line.
+function versionOf(content: string): string | null {
+  const match = /^\s*\/\/VERSION:(.*)$/m.exec(content);
+  return match ? match[1].trim() : null;
 }
 
 function write(filePath: string, body: unknown): string {
@@ -169,11 +172,12 @@ export async function runTopSkyPipeline(
   }
 
   result.ran = true;
-  const maps: MapsParse["maps"] = [];
+  const mapsFiles: MapsFile[] = [];
   const mapsSummary: TopSkyMapsSummary = {
     parsed: 0,
     folders: 0,
     refused: 0,
+    refusedFolders: 0,
     colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
   };
   const settings = wants(options, "maps") ? readSettings(folder, entries) : emptySettings();
@@ -206,7 +210,7 @@ export async function runTopSkyPipeline(
     switch (stage) {
       case "maps": {
         const parsed = parseMaps(entry, content, settings);
-        maps.push(...parsed.maps);
+        mapsFiles.push({ file: entry, version: versionOf(content), maps: parsed.maps });
         mapsSummary.parsed += parsed.maps.length;
         mapsSummary.refused += parsed.refused;
         for (const source of Object.keys(parsed.colours) as (keyof MapsParse["colours"])[]) {
@@ -278,24 +282,22 @@ export async function runTopSkyPipeline(
     result.written.push(filePath);
   }
 
-  if (maps.length > 0) {
-    const merged = mergeMapsByFolder(maps);
-    for (const [folderName, collection] of Object.entries(merged)) {
-      if (collection.features.length === 0) {
-        spinner?.warn(`No features found for map folder "${folderName}", skipping.`);
-        continue;
-      }
-      const layer = layerFileName(folderName);
-      if (layer !== folderName) {
-        spinner?.warn(`Map folder "${folderName}" holds a path separator; written as "${layer}.geojson".`);
-      }
-      const filePath = path.join(datasetsPath, `${layer}.geojson`);
-      fs.mkdirSync(datasetsPath, { recursive: true });
-      fs.writeFileSync(filePath, JSON.stringify(collection), "utf8");
+  if (mapsFiles.some((file) => file.maps.length > 0)) {
+    const built = buildMapLayers(mapsFiles);
+    for (const layer of built.layers) {
+      const filePath = path.join(datasetsPath, MAPS_FOLDER, `${layer.slug}.geojson`);
+      writeLayerFile(filePath, {
+        name: layer.name,
+        origin: { kind: "topsky-maps", file: layer.file, ...(layer.version ? { version: layer.version } : {}) },
+        items: layer.items,
+      }, layer.features);
       result.written.push(filePath);
     }
-    mapsSummary.folders = Object.keys(merged).length;
-    spinner?.info(`Maps: ${maps.length} maps merged into ${mapsSummary.folders} folders.`);
+    mapsSummary.folders = built.layers.length;
+    mapsSummary.refusedFolders = built.refusedFolders.length;
+    spinner?.info(
+      `Maps: ${mapsSummary.parsed} maps merged into ${mapsSummary.folders} layers under ${MAPS_FOLDER}/; ${mapsSummary.refusedFolders} folders refused for sharing a file name.`
+    );
   }
   if (result.maps) {
     const colours = mapsSummary.colours;
@@ -316,6 +318,6 @@ export function topSkyOutputNames(): string[] {
     `datasets/${AREAS_DATASET_FILE}`,
     `datasets/${STCA_RUNWAYS_DATASET_FILE}`,
     `the rawVideo blocks in datasets/${RADARS_DATASET_FILE}`,
-    "one datasets/<folder>.geojson per TopSky map folder",
+    `one datasets/${MAPS_FOLDER}/<folder>.geojson per TopSky map folder`,
   ];
 }

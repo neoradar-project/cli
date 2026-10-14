@@ -8,6 +8,8 @@ import {
   TopSkyMap,
 } from "../topsky-helper";
 import { lex, TopSkyLine, warn } from "./topsky-lexer";
+import { LayerItem, layerSlug, MAPS_FOLDER } from "../../../helper/layer-file";
+import { logTopSkyParsingWarning } from "../../../helper/logger";
 import { isPluginMapColour, pluginDefaultColour } from "./topsky-plugin-colours";
 import { emptySettings, TopSkySettings } from "./topsky-settings";
 
@@ -270,14 +272,71 @@ export function parseMaps(
   return result;
 }
 
-// Merges every converted map by its folder, which is the one geojson file per folder the client
-// loads. parseMaps leaves no map without one.
-export function mergeMapsByFolder(maps: TopSkyMap[]): Record<string, GeoJSON.FeatureCollection> {
-  const merged: Record<string, GeoJSON.FeatureCollection> = {};
-  for (const map of maps) {
-    const collection =
-      merged[map.folder] ?? (merged[map.folder] = { type: "FeatureCollection", features: [] });
-    collection.features.push(...map.featureCollection.features);
+// TopSkyMapsLocal.txt is TopSky's LMAPS folder, whatever FOLDER its maps name.
+export const LOCAL_MAPS_FILE = "topskymapslocal.txt";
+export const LOCAL_LAYER_NAME = "LMAPS";
+export const LOCAL_LAYER_SLUG = "local";
+
+export interface MapsFile {
+  file: string;
+  version: string | null;
+  maps: TopSkyMap[];
+}
+
+// One layer file: datasets/maps/<slug>.geojson, named as the vAcc wrote the folder.
+export interface MapLayer {
+  slug: string;
+  name: string;
+  file: string;
+  version: string | null;
+  items: LayerItem[];
+  features: GeoJSON.Feature[];
+}
+
+export interface MapLayersResult {
+  layers: MapLayer[];
+  // Folders not written because another folder slugs to the same file name.
+  refusedFolders: string[];
+}
+
+/**
+ * Merges every converted map into the layer its folder names, one item row per map. Two folders
+ * whose slugs are the same would write one file, so neither is written and both are named.
+ */
+export function buildMapLayers(files: MapsFile[]): MapLayersResult {
+  const byName = new Map<string, MapLayer>();
+  for (const { file, version, maps } of files) {
+    const local = file.toLowerCase() === LOCAL_MAPS_FILE;
+    for (const map of maps) {
+      const name = local ? LOCAL_LAYER_NAME : map.folder;
+      let layer = byName.get(name);
+      if (!layer) {
+        layer = { slug: local ? LOCAL_LAYER_SLUG : layerSlug(name), name, file, version, items: [], features: [] };
+        byName.set(name, layer);
+      }
+      const uuid = getUUID(map);
+      if (!layer.items.some((item) => item.uuid === uuid)) layer.items.push({ uuid, name: map.name });
+      layer.features.push(...map.featureCollection.features);
+    }
   }
-  return merged;
+
+  const bySlug = new Map<string, MapLayer[]>();
+  for (const layer of byName.values()) bySlug.set(layer.slug, [...(bySlug.get(layer.slug) ?? []), layer]);
+
+  const result: MapLayersResult = { layers: [], refusedFolders: [] };
+  for (const [slug, layers] of bySlug) {
+    if (layers.length === 1) {
+      result.layers.push(layers[0]);
+      continue;
+    }
+    const names = layers.map((layer) => `"${layer.name}"`).join(" and ");
+    logTopSkyParsingWarning(
+      layers[0].file,
+      0,
+      "",
+      `folders ${names} would both be written as ${MAPS_FOLDER}/${slug}.geojson, so neither is written; rename one`
+    );
+    result.refusedFolders.push(...layers.map((layer) => layer.name));
+  }
+  return result;
 }
