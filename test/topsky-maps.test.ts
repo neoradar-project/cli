@@ -272,7 +272,7 @@ test("COLOR:::Name sets neither the line nor the fill colour, so the polygon is 
   const [polygon, outline] = run.features["maps/conditional-airspace.geojson"];
   assert.equal(polygon.geometry.type, "Polygon");
   assert.equal(polygon.properties?.lineStyle, undefined);
-  assert.equal(polygon.properties?.fillStyle, undefined);
+  assert.deepEqual(polygon.properties?.fillStyle, { backgroundColor: [55, 55, 57] });
   assert.equal(polygon.properties?.uuid, "cotswold-cta-17-ocas-conditional-airspace");
   assert.deepEqual(lineColour(outline), [80, 80, 80]);
   assert.equal(run.warnings.length, 1);

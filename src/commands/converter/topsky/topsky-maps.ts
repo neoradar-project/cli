@@ -1,7 +1,7 @@
 import { Mercator, toMercator } from "./topsky-coords";
 import { PositionNames } from "./topsky-names";
 import { readLatLon, readPositionToken } from "./topsky-position";
-import { LineStyle, parseLineStyleDef, parseStyle, SOLID } from "./topsky-map-styles";
+import { LineStyle, parseFillPattern, parseLineStyleDef, parseStyle, SOLID } from "./topsky-map-styles";
 import {
   createEmptyMap,
   getUUID,
@@ -57,6 +57,8 @@ export function parseMaps(
   // null draws with no colour of its own: none named yet in this map, or a name nothing defines.
   let lineColour: number[] | null = null;
   let fillColour: number[] | null = null;
+  // COLOR's third name: the background of a hatched COORDPOLY fill.
+  let fillBackground: number[] | null = null;
   let lineColourNamed = false;
   // Set by a STYLE line; until one, a line is TopSky's solid 1-pixel default and writes neither.
   let lineWidth: number | null = null;
@@ -194,6 +196,7 @@ export function parseMaps(
     currentAutomatic = false;
     lineColour = null;
     fillColour = null;
+    fillBackground = null;
     lineColourNamed = false;
     lineWidth = null;
     lineDash = SOLID;
@@ -290,8 +293,7 @@ export function parseMaps(
         fillColour = lineColour;
         fillColourNamed = true;
       }
-      // The hatch background is not written yet; the name is still checked.
-      if (fillBackgroundName) resolveColour(line, fillBackgroundName);
+      if (fillBackgroundName) fillBackground = resolveColour(line, fillBackgroundName);
       continue;
     }
 
@@ -327,6 +329,13 @@ export function parseMaps(
     if (line.keyword === "COORDPOLY") {
       if (currentLineString && currentLineString.coordinates.length > 0) {
         if (!lineColourNamed && !fillColourNamed) warnNoColourOnce(line);
+        // LINEs drawn before the polygon are written before it, not lost with its vertices.
+        pushFeatureIfValid(null, currentMultiLineString, lineDrawnNow(), currentMap);
+        // The edge is the polygon's own lineStyle, so it is drawn only in a colour this map named.
+        const pattern = parseFillPattern(line);
+        const fillStyle = pattern
+          ? { ...(fillColour ? { color: fillColour } : {}), ...pattern, ...(fillBackground ? { backgroundColor: fillBackground } : {}) }
+          : null;
         currentMap.featureCollection.features.push({
           type: "Feature",
           geometry: { type: "Polygon", coordinates: [currentLineString.coordinates] },
@@ -336,7 +345,7 @@ export function parseMaps(
             uuid: getUUID(currentMap),
             ...(lineColour ? { lineStyle: lineStyleNow() } : {}),
             ...zoomNow(),
-            ...(fillColour ? { fillStyle: { color: fillColour } } : {}),
+            ...(fillStyle && Object.keys(fillStyle).length > 0 ? { fillStyle } : {}),
           },
         });
         currentLineString = null;

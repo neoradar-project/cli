@@ -124,3 +124,31 @@ test("a LAYER outside the guide's range is warned about and the map stays in lay
   assert.deepEqual(run.layers["maps/lines.geojson"].items, [{ uuid: "odd-lines", name: "Odd" }]);
   assert.ok(run.warnings.some((warning) => /LAYER needs a whole number/.test(warning)), run.warnings.join("\n"));
 });
+
+test("a COORDPOLY carries its edge as its own lineStyle and its fill pattern on its fillStyle", async () => {
+  const lines = (pattern: string) => [...COLOURS, "COLORDEF:Blue:0:0:200", "MAP:Poly", "FOLDER:Polys", "COLOR:Grey:Blue", "STYLE:dot:2", `COORD:${A}`, `COORD:${B}`, `COORD:${C}`, `COORDPOLY:${pattern}`];
+  const fill = async (pattern: string) => (await runMaps(lines(pattern))).layers["maps/polys.geojson"].features[0].properties;
+
+  assert.deepEqual(await fill("100"), {
+    name: "Poly",
+    type: "Polys",
+    uuid: "poly-polys",
+    lineStyle: { color: [80, 80, 80], width: 2, dashArray: [3, 3] },
+    fillStyle: { color: [0, 0, 200] },
+  });
+  assert.deepEqual((await fill("25"))?.fillStyle, { color: [0, 0, 200], opacity: 0.25 });
+  assert.equal((await fill("0"))?.fillStyle, undefined, "pattern 0 is an outline with no fill");
+  assert.deepEqual((await fill("E6"))?.fillStyle, { color: [0, 0, 200], hatch: 6 });
+});
+
+test("COLOR's third name is the fill's background colour", async () => {
+  const run = await runMaps([...COLOURS, "COLORDEF:Blue:0:0:200", "MAP:Poly", "FOLDER:Polys", "COLOR:Grey:Grey:Blue", `COORD:${A}`, `COORD:${B}`, `COORD:${C}`, "COORDPOLY:E3"]);
+
+  assert.deepEqual(run.layers["maps/polys.geojson"].features[0].properties?.fillStyle, { color: [80, 80, 80], hatch: 3, backgroundColor: [0, 0, 200] });
+});
+
+test("LINEs pending before a COORDPOLY are written, not dropped with the polygon's vertices", async () => {
+  const run = await runMaps([...COLOURS, "MAP:Poly", "FOLDER:Polys", "COLOR:Grey", `LINE:${A}:${B}`, `COORD:${A}`, `COORD:${B}`, `COORD:${C}`, "COORDPOLY:100"]);
+
+  assert.deepEqual(run.layers["maps/polys.geojson"].features.map((feature) => feature.geometry.type), ["MultiLineString", "Polygon"]);
+});
