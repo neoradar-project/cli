@@ -4,6 +4,7 @@ exports.AREAS_DATASET_FILE = void 0;
 exports.parseAreas = parseAreas;
 exports.buildAreasDataset = buildAreasDataset;
 const topsky_active_1 = require("./topsky-active");
+const topsky_show_when_1 = require("./topsky-show-when");
 const topsky_coords_1 = require("./topsky-coords");
 const topsky_lexer_1 = require("./topsky-lexer");
 exports.AREAS_DATASET_FILE = "areas.geojson";
@@ -198,7 +199,7 @@ function area(block, zone, result) {
         properties.inhibits = inhibits;
     if (boundCircle)
         properties.circle = boundCircle;
-    properties.activation = folded.rules;
+    properties.activation = folded.rules.map(activationEntry);
     if (folded.rules.some((rule) => rule.kind === "schedule"))
         result.counts.withSchedules++;
     if (folded.rules.some((rule) => rule.kind === "aup"))
@@ -212,6 +213,19 @@ function area(block, zone, result) {
     }
     result.features.push({ type: "Feature", geometry: polygon, properties });
     result.counts.areas++;
+}
+/** One rule as an activation entry: the condition it holds on, and a schedule's own limits beside it. */
+function activationEntry(rule) {
+    const entry = { when: (0, topsky_show_when_1.conditionOfActivation)(rule) };
+    if (rule.kind === "schedule") {
+        if (rule.lowerFt !== undefined)
+            entry.lowerFt = rule.lowerFt;
+        if (rule.upperFt !== undefined)
+            entry.upperFt = rule.upperFt;
+        if (rule.userText !== undefined)
+            entry.userText = rule.userText;
+    }
+    return entry;
 }
 function parseAreas(file, content, zone) {
     const result = {

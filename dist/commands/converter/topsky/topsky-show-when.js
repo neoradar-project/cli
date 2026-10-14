@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ALWAYS = void 0;
 exports.parseMapActive = parseMapActive;
 exports.showWhenOf = showWhenOf;
+exports.conditionOfActivation = conditionOfActivation;
 const layer_file_1 = require("../../../helper/layer-file");
 const topsky_active_1 = require("./topsky-active");
 const topsky_lexer_1 = require("./topsky-lexer");
@@ -137,6 +138,33 @@ function showWhenOf(arms, context) {
     if (conditions.some(isAlways))
         return exports.ALWAYS;
     return or(conditions);
+}
+/**
+ * An area's activation rule as the condition its entry's when holds, read as a map's ACTIVE line is.
+ * ACTIVE:NOTAM has no source the client reads, so it is written ["unread", line], never active.
+ */
+function conditionOfActivation(rule) {
+    const entries = (names) => names.map((name) => [name]);
+    switch (rule.kind) {
+        case "always":
+            return exports.ALWAYS;
+        case "notam":
+            return ["unread", `ACTIVE:NOTAM:${rule.icao}:${rule.text}`];
+        case "aup":
+            return has("aupAreas", rule.ref);
+        case "schedule":
+            return and(conditionsOf({ kind: "schedule", rule }));
+        case "position":
+            return and(conditionsOf({
+                kind: "position",
+                yours: entries(rule.yours),
+                notYours: entries(rule.notYours),
+                online: entries(rule.online),
+                notOnline: entries(rule.notOnline),
+            }));
+        case "runways":
+            return and(conditionsOf({ kind: "runways", arr: entries(rule.arr), notArr: entries(rule.notArr), dep: entries(rule.dep), notDep: entries(rule.notDep) }));
+    }
 }
 // A map whose every arm is one schedule is the daylight-saving split the areas fold too.
 function foldedSchedules(arms, zone) {
