@@ -47,8 +47,8 @@ directory: it finds SCT2 + ESE under `sector_files/`, parses them into GeoJSON d
 plus the NSE `position`/`procedure` sections under `package/datasets/`, converts `ASRs/`
 to STP profiles (unless `--skip-profiles`), generates the symbol texture atlas from
 `symbols/`, parses `atc-data`, runs the TopSky pipeline over `topsky/` when that folder exists,
-runs the indexer (which writes `mapItemsIndex` into
-nse.json and updates the manifest), and finally emits `server-dataset.json`. It is
+runs the indexer (which adds a manifest layer for every new layer file), and finally emits
+`server-dataset.json`. It is
 override-heavy and asks for confirmation first; the confirmation text is the contract for
 what it will and will not touch.
 
@@ -140,7 +140,7 @@ insensitive (`KNOWN_FILES` in `index.ts`):
 
 | File | Module | Writes |
 |---|---|---|
-| `TopSkyMaps.txt`, `TopSkyMapsLocal.txt` | `topsky-maps.ts` | `datasets/<folder>.geojson` per map `FOLDER`, a `/` in the name flattened to ` - `; `AUTO.geojson` for the maps with an `ACTIVE` line and no `FOLDER` |
+| `TopSkyMaps.txt`, `TopSkyMapsLocal.txt` | `topsky-maps.ts` | `datasets/maps/<slug>.geojson` per map `FOLDER`, named as written (`Release/Delegation Lines` is `maps/release-delegation-lines`); `maps/auto` for the maps with an `ACTIVE` line and no `FOLDER`; every map of `TopSkyMapsLocal.txt` in `maps/local`, named `LMAPS` |
 | `TopSkyMSAW.txt` | `topsky-msaw.ts` | `datasets/msaw.geojson` |
 | `TopSkyAreas.txt` | `topsky-areas.ts` | `datasets/areas.geojson` |
 | `TopSkySTCA.txt` | `topsky-stca.ts` | `datasets/stca-runways.json`, only when the file exists |
@@ -179,6 +179,16 @@ maps grammar is `@client` `docs/roadmap/map-items-plan.md`. Three rules it holds
   is the line colour.
 - **A `LINE` with a trailing `:`** is read.
 
+**Every map layer file has a header ahead of its features** (`src/helper/layer-file.ts`, the one
+writer; schema `@schemas/datasets/map-layer.schema.json`): `name`, `origin` (`kind` of
+`sector-file`, `topsky-maps` or `authored`, the source `file`, TopSky's `//VERSION:` string) and
+`items`, one `{uuid, name}` row per uuid the features carry. The client reads the header with a
+streaming reader, so the order is the contract, and it refuses a package holding a file with uuids
+and no table. A TopSky row is a map, named by its `MAP` line. A sector-file row is named by
+`getFeatureName` BEFORE a label's `value` becomes `text` (the value without its enclosing quotes),
+so a label item keeps its quoted name. Two folders that slug to one file name are both refused
+with a warning naming them. `test/layer-file.test.ts`, `test/topsky-map-layers.test.ts`.
+
 `test/topsky-uk-maps-characterisation.test.ts` freezes one row per feature the UK file produces
 (`test/fixtures/topsky-uk-maps-characterisation.txt`, skipped without `@sectorsrc`). A change to
 the maps converter moves only the rows it means to; regenerate with
@@ -195,8 +205,18 @@ at `N059.39`, a digit out, for the vAcc to fix).
 Every warning goes through `logTopSkyParsingWarning` (file, line number, line) into
 `neoradar-cli.log`, and the run prints per-file counts. **Not built:** reporting a dataset whose
 source file has since left `topsky/`; it stays in `datasets/` silently. **The indexer layers every
-`datasets/*.geojson`**, so a full `convert` adds `msaw`, `areas` and each map folder to
-`manifest.mapLayers`. Tests: `test/topsky-*.test.ts`, the whole-folder one
+`datasets/*.geojson` and `datasets/maps/*.geojson`** (`src/commands/indexer.ts`,
+`test/indexer.test.ts`): a file with no manifest row gets one, its `source` the path under
+`datasets/` (`maps/rmas`) and its `name` the header's. It never edits or removes a row, and a file
+the client would refuse is not listed and is warned about. So a full `convert` adds `msaw`,
+`areas` and each map folder to `manifest.mapLayers`.
+
+**Rollout of the layer header (M1 of `@client` `docs/roadmap/map-items-plan.md`).** Every package
+rebuilds: the client refuses one whose layer files carry uuids and no item table. Before the
+first build with this version, delete by hand from the vAcc's `package/`: every old TopSky
+output `datasets/<Folder>.geojson` (the UK's 13, `AUTO.geojson` included) and their manifest
+rows, because the indexer keeps a row whose file has gone and the files are now under `maps/`.
+A mapstyle `layerStyles` key on an old TopSky folder name is re-keyed to `maps/<slug>`. Tests: `test/topsky-*.test.ts`, the whole-folder one
 (`topsky-uk-folder.test.ts`) skipped when the UK package is absent.
 
 **Rollout for another vAcc:** copy its TopSky data files into `topsky/` and run `convert`. A vAcc
@@ -217,8 +237,9 @@ not ship in the package.
 
 ## nse.json slim rule
 
-The packaged nse.json carries only `position` and `mapItemsIndex`. `src/helper/nse.ts`
-scrubs `RETIRED_SECTIONS` (`vor`, `ndb`, `fix`, `airport`, `runway`) on every write:
+The packaged nse.json carries only `position`. `src/helper/nse.ts` scrubs `RETIRED_SECTIONS`
+(`vor`, `ndb`, `fix`, `airport`, `runway`, and `mapItemsIndex`, which the layer headers replace)
+on every write and the indexer on every run (`scrubRetiredNseSections`):
 `updateNSE` merges into pre-existing nse.json files, so a re-convert of an old package
 drops the retired sections too. The client's local route parser is gone; navaids reach
 the server via server-dataset.json instead.
@@ -265,13 +286,13 @@ sector_files/*.sct2 + *.ese      ASRs/*.asr      symbols/*.png      atc-data sou
         |                            |                 |                  |
         +------------ package/datasets/*.geojson -------+                  |
         |            package/datasets/nse.json                             |
-        |              (position + mapItemsIndex only)                     |
+        |              (position only)                                     |
         |            package/datasets/atc-data.json  <---- with copx ------+
         |            package/profiles/*.stp, package/images/atlas          |
-        |            package/manifest.json (layers + mapItemsIndex)        |
+        |            package/manifest.json (layers)                        |
         |                                                                  |
-        |                          indexer (writes mapItemsIndex,          |
-        |                           updates manifest layer list)           |
+        |                          indexer (adds a manifest layer per      |
+        |                           new layer file, from its header)       |
         v                                                                  v
   neoradar-cli distribute                                    emitServerDataset ->
   -> dist/<pkg>.zip + files/ delta tree                      <envRoot>/server-dataset.json
