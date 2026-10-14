@@ -178,8 +178,12 @@ NOT yet matched against a TopSky screenshot), `ZOOM` as `minPixelsPerNm` / `maxP
 takes the first). `FILTER_ASR` and its old spelling `ASRDATA` are the `tags` of every drawing after
 them in the map, lowercased, until `FILTER_ASR_OFF`, `FILTERS_OFF`, `ASRDATA:*` (read as clearing, from
 its one UK use; the guide does not define it) or the next `MAP`, and the layer header lists every
-tag its drawings carry (`buildLayerFile`, `test/topsky-map-tags.test.ts`). `SCTFILEDATA` and the rest
-of a later step's keywords are counted in the run summary, and a keyword the guide does not define is warned about. Tests:
+tag its drawings carry (`buildLayerFile`, `test/topsky-map-tags.test.ts`). `SCTFILEDATA` (and `SCTDATA`,
+and `/MONO` with a warning that its colour is not carried) is the item's `includes`: the uuids of the
+sector-file items it names, looked up by name in the item tables of the layers the ESE step wrote
+(`topsky-includes.ts`; `FREETEXTGroup` is that label item, a type alone every item of its layer), a
+name they do not hold warned of; a map that only includes is written. `SCTFILEPATH` is read and
+ignored. The rest of a later step's keywords are counted in the run summary, and a keyword the guide does not define is warned about. Tests:
 `test/topsky-map-*.test.ts`, `test/topsky-position.test.ts`. Three rules from before it
 (`test/topsky-maps.test.ts`):
 
