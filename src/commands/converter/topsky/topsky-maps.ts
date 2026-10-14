@@ -42,15 +42,14 @@ export interface MapsParse {
  * The map conversion: every drawing a map makes (LINE, COORD, COORDLINE, COORDPOLY, TEXT, SYMBOL)
  * with the state it is drawn in (COLOR, STYLE, ZOOM, FONTSIZE, FONTSTYLE, TEXTALIGN), the
  * definitions it names (COLORDEF, LINESTYLEDEF, SYMBOLDEF) and each map's MAP, FOLDER and LAYER.
- * ACTIVE is read only as far as knowing that a map has one; the rules, ASRDATA and SCTFILEDATA
- * are later steps of the map items roadmap.
+ * ACTIVE and AND_ACTIVE are the item's showWhen and FILTER_ASR (ASRDATA) the tags of what follows;
+ * SCTFILEDATA and the other filters are later steps of the map items roadmap.
  */
 // Keywords the guide defines that a later step of the map items roadmap converts: the ACTIVE
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-  "ASRDATA", "FILTER_ASR", "FILTER_ASR_OFF", "FILTERS_OFF", "FILTER_ID",
-  "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "SCTFILEDATA", "SCTFILEDATA/MONO",
+  "FILTER_ID", "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "SCTFILEDATA", "SCTFILEDATA/MONO",
   "SCTDATA", "SCTFILEPATH", "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
   "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
   "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
@@ -104,6 +103,8 @@ export function parseMaps(
   // Set by ZOOM lines: what is drawn after one is not drawn below the first or above the second.
   let minPixelsPerNm: number | null = null;
   let maxPixelsPerNm: number | null = null;
+  // Set by a FILTER_ASR line: the tags every drawing after it carries, until one clears them.
+  let asrTags: string[] | null = null;
   let fillColourNamed = false;
   let warnedNoColour = false;
   let currentLineString: GeoJSON.LineString | null = null;
@@ -176,16 +177,17 @@ export function parseMaps(
     return Object.keys(style).length > 0 ? style : null;
   };
 
-  // The zoom limits every drawing after a ZOOM line carries.
-  const zoomNow = (): Record<string, number> => ({
+  // The zoom limits and tags every drawing after ZOOM and FILTER_ASR lines carries.
+  const filterNow = (): Record<string, unknown> => ({
     ...(minPixelsPerNm !== null ? { minPixelsPerNm } : {}),
     ...(maxPixelsPerNm !== null ? { maxPixelsPerNm } : {}),
+    ...(asrTags ? { tags: asrTags } : {}),
   });
 
   // A line drawn now: its lineStyle when there is one to write, and its zoom limits.
   const lineDrawnNow = (): Record<string, unknown> => {
     const lineStyle = lineStyleNow();
-    return { ...(lineStyle ? { lineStyle } : {}), ...zoomNow() };
+    return { ...(lineStyle ? { lineStyle } : {}), ...filterNow() };
   };
 
   // What a label drawn now carries as its textStyle, omitted when it has nothing to say.
@@ -210,7 +212,7 @@ export function parseMaps(
     currentMap.featureCollection.features.push({
       type: "Feature",
       geometry: { type: "Point", coordinates: at },
-      properties: { type: currentMap.folder, uuid: getUUID(currentMap), ...drawn, ...zoomNow() },
+      properties: { type: currentMap.folder, uuid: getUUID(currentMap), ...drawn, ...filterNow() },
     });
   };
 
@@ -273,6 +275,7 @@ export function parseMaps(
     fontStyle = null;
     minPixelsPerNm = null;
     maxPixelsPerNm = null;
+    asrTags = null;
     fillColourNamed = false;
     warnedNoColour = false;
   };
@@ -530,7 +533,7 @@ export function parseMaps(
             type: currentMap.folder,
             uuid: getUUID(currentMap),
             ...(lineColour ? { lineStyle: lineStyleNow() } : {}),
-            ...zoomNow(),
+            ...filterNow(),
             ...(fillStyle && Object.keys(fillStyle).length > 0 ? { fillStyle } : {}),
           },
         });
@@ -562,6 +565,19 @@ export function parseMaps(
       continue;
     }
 
+    if (line.keyword === "FILTER_ASR" || line.keyword === "ASRDATA") {
+      // What is already drawn keeps the tags it was drawn under.
+      flushLines();
+      asrTags = asrTagsOf(line);
+      continue;
+    }
+
+    if (line.keyword === "FILTER_ASR_OFF" || line.keyword === "FILTERS_OFF") {
+      flushLines();
+      asrTags = null;
+      continue;
+    }
+
     if (LATER_KEYWORDS.has(line.keyword)) {
       result.notConverted[line.keyword] = (result.notConverted[line.keyword] ?? 0) + 1;
     } else {
@@ -572,6 +588,21 @@ export function parseMaps(
   finishSymbol();
   closeMap();
   return result;
+}
+
+/**
+ * A FILTER_ASR line's list as tags: lowercased, each once, in order. ASRDATA:* clears them, read
+ * from the one UK use and the guide calling ASRDATA the old spelling; null after a warning for none.
+ */
+export function asrTagsOf(line: TopSkyLine): string[] | null {
+  const list = line.fields.slice(1).join(":").trim();
+  if (list === "*") return null;
+  const tags = [...new Set(list.split(",").map((tag) => tag.trim().toLowerCase()).filter((tag) => tag.length > 0))];
+  if (tags.length === 0) {
+    warn(line, `${line.fields[0]} names no item, so what follows carries no tags`);
+    return null;
+  }
+  return tags;
 }
 
 // TopSkyMapsLocal.txt is TopSky's LMAPS folder, whatever FOLDER its maps name.

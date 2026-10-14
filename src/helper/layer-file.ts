@@ -36,6 +36,19 @@ export interface LayerHeader {
   items: LayerItem[];
 }
 
+// Every tag the features carry, each once, in the order first met.
+export function tagsOfFeatures(features: GeoJSON.Feature[]): string[] {
+  const tags = new Set<string>();
+  for (const feature of features) {
+    const carried = feature.properties?.tags;
+    if (!Array.isArray(carried)) continue;
+    for (const tag of carried) {
+      if (typeof tag === "string") tags.add(tag);
+    }
+  }
+  return [...tags];
+}
+
 // Lowercase, every run of anything but a letter or digit one "-", none at either end.
 export function layerSlug(text: string): string {
   return text
@@ -67,11 +80,13 @@ export function itemsFromFeatures(
 
 // Key order is the file order: the header members, then features.
 export function buildLayerFile(header: LayerHeader, features: GeoJSON.Feature[]) {
+  const tags = tagsOfFeatures(features);
   return {
     type: "FeatureCollection" as const,
     name: header.name,
     origin: header.origin,
     ...(header.symbols ? { symbols: header.symbols } : {}),
+    ...(tags.length > 0 ? { tags } : {}),
     items: header.items,
     features,
   };
