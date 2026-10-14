@@ -43,6 +43,8 @@ const FIXTURE = path.resolve(
 // The files the maps stage reads. A settings file is copied so the run sees what a package build
 // sees; one that is absent is left out.
 const SOURCES = ["TopSkyMaps.txt", "TopSkyMapsLocal.txt", "TopSkySettings.txt", "TopSkySettingsLocal.txt"];
+const UK_DATASETS = SECTOR_SOURCE ? path.join(SECTOR_SOURCE, "UK-Sector-File", "package", "datasets") : null;
+const POINT_DATASETS = ["fix", "vor", "ndb", "airport", "runway"];
 
 // Every property but the three the row already names, keys sorted at every depth, so a change to
 // any drawing property moves its row.
@@ -96,6 +98,12 @@ async function produce(): Promise<string> {
       const source = path.join(FOLDER!, name);
       if (fs.existsSync(source)) fs.copyFileSync(source, path.join(folder, name));
     }
+    // The sector-file datasets a map position written as a name is looked up in, as a full
+    // convert has them when the TopSky stage runs.
+    for (const layer of POINT_DATASETS) {
+      const source = path.join(UK_DATASETS!, `${layer}.geojson`);
+      if (fs.existsSync(source)) fs.copyFileSync(source, path.join(datasets, `${layer}.geojson`));
+    }
 
     const result = await runTopSkyPipeline(root, { timezone: "UTC", only: ["maps"] });
 
@@ -103,7 +111,7 @@ async function produce(): Promise<string> {
     const files = fs
       .readdirSync(datasets, { recursive: true, encoding: "utf8" })
       .map((file) => file.replace(/\\/g, "/"))
-      .filter((file) => file.endsWith(".geojson"))
+      .filter((file) => file.startsWith("maps/") && file.endsWith(".geojson"))
       .sort();
     let features = 0;
     for (const file of files) {

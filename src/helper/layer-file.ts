@@ -29,6 +29,8 @@ export interface LayerItem {
 export interface LayerHeader {
   name: string;
   origin: LayerOrigin;
+  // The symbols this file's points name, in the systems/shapes.json shape vocabulary.
+  symbols?: Record<string, unknown>;
   items: LayerItem[];
 }
 
@@ -67,6 +69,7 @@ export function buildLayerFile(header: LayerHeader, features: GeoJSON.Feature[])
     type: "FeatureCollection" as const,
     name: header.name,
     origin: header.origin,
+    ...(header.symbols ? { symbols: header.symbols } : {}),
     items: header.items,
     features,
   };

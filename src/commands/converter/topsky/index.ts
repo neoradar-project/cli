@@ -210,7 +210,7 @@ export async function runTopSkyPipeline(
     switch (stage) {
       case "maps": {
         const parsed = parseMaps(entry, content, settings, names);
-        mapsFiles.push({ file: entry, version: versionOf(content), maps: parsed.maps });
+        mapsFiles.push({ file: entry, version: versionOf(content), maps: parsed.maps, symbols: parsed.symbols });
         mapsSummary.parsed += parsed.maps.length;
         mapsSummary.refused += parsed.refused;
         for (const source of Object.keys(parsed.colours) as (keyof MapsParse["colours"])[]) {
@@ -289,6 +289,7 @@ export async function runTopSkyPipeline(
       writeLayerFile(filePath, {
         name: layer.name,
         origin: { kind: "topsky-maps", file: layer.file, ...(layer.version ? { version: layer.version } : {}) },
+        ...(Object.keys(layer.symbols).length > 0 ? { symbols: layer.symbols } : {}),
         items: layer.items,
       }, layer.features);
       result.written.push(filePath);

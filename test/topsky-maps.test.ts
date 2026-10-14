@@ -163,8 +163,9 @@ test("a map with ACTIVE lines and no FOLDER is written to the AUTO folder rather
 test("a folderless map after a map that drew nothing does not take that map's folder", async () => {
   const run = await convert({ "TopSkyMaps.txt": EGVN_VRPS_THEN_EGD012, "TopSkySettings.txt": SETTINGS });
 
-  assert.deepEqual(run.files, ["maps/auto.geojson"]);
-  assert.equal(run.features["maps/auto.geojson"][0].properties?.uuid, "egd012-auto");
+  assert.deepEqual(run.files, ["maps/auto.geojson", "maps/vrps.geojson"]);
+  assert.deepEqual(run.features["maps/auto.geojson"].map((feature) => feature.properties?.uuid), ["egd012-auto"]);
+  assert.ok(run.features["maps/vrps.geojson"].every((feature) => feature.properties?.uuid === "egvn-vrps-vrps"));
 });
 
 test("a map with neither a FOLDER nor an ACTIVE line is refused with a warning naming it", async () => {

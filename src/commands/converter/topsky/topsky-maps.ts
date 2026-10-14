@@ -3,6 +3,7 @@ import { PositionNames } from "./topsky-names";
 import { readLatLon, readPositionToken } from "./topsky-position";
 import { LineStyle, parseFillPattern, parseLineStyleDef, parseStyle, SOLID } from "./topsky-map-styles";
 import { FontSize, FontStyle, parseFontSize, parseFontStyle, parseOffset, parseTextAlign, TextAlign } from "./topsky-map-text";
+import { MapSymbol, SYMBOL_ELEMENT_KEYWORDS, SymbolBuilder } from "./topsky-symbols";
 import {
   createEmptyMap,
   getUUID,
@@ -29,13 +30,16 @@ export interface MapsParse {
   refused: number;
   // Colour names on COLOR lines, counted by where each was found.
   colours: Record<ColourSource, number>;
+  // The file's SYMBOLDEFs, by the name they were defined under.
+  symbols: Record<string, MapSymbol>;
 }
 
 /**
- * The map conversion: the eight keywords it has always read (COLORDEF, MAP, FOLDER, COLOR, COORD,
- * COORDLINE, COORDPOLY, LINE), plus ACTIVE only as far as knowing that a map has one. The
- * conditional map system (the ACTIVE rules themselves, ZOOM, LAYER, STYLE, SYMBOL, TEXT, ASRDATA,
- * SCTFILEDATA) is its own roadmap and still lands nowhere; this file is where it will go.
+ * The map conversion: every drawing a map makes (LINE, COORD, COORDLINE, COORDPOLY, TEXT, SYMBOL)
+ * with the state it is drawn in (COLOR, STYLE, ZOOM, FONTSIZE, FONTSTYLE, TEXTALIGN), the
+ * definitions it names (COLORDEF, LINESTYLEDEF, SYMBOLDEF) and each map's MAP, FOLDER and LAYER.
+ * ACTIVE is read only as far as knowing that a map has one; the rules, ASRDATA and SCTFILEDATA
+ * are later steps of the map items roadmap.
  */
 export function parseMaps(
   file: string,
@@ -47,6 +51,7 @@ export function parseMaps(
     maps: [],
     refused: 0,
     colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
+    symbols: {},
   };
 
   const colourDefs = new Map<string, number[]>();
@@ -57,6 +62,10 @@ export function parseMaps(
   let textAlign: TextAlign = {};
   let fontSize: FontSize | null = null;
   let fontStyle: FontStyle | null = null;
+  // A SYMBOLDEF's element lines follow it up to the next line of any other kind.
+  let symbol: SymbolBuilder | null = null;
+  // Each SYMBOLDEF by its name lowercased, as a SYMBOL line may spell it either way.
+  const symbolNames = new Map<string, string>();
   const lineStyleDefs = new Map<string, LineStyle>();
   const warnedUnreadable = new Set<string>();
   let currentMap: TopSkyMap = createEmptyMap();
@@ -245,8 +254,60 @@ export function parseMaps(
     warnedNoColour = false;
   };
 
+  const finishSymbol = () => {
+    if (!symbol) return;
+    if (symbol.name) {
+      result.symbols[symbol.name] = symbol.finish();
+      symbolNames.set(symbol.name.toLowerCase(), symbol.name);
+    }
+    symbol = null;
+  };
+
   for (const line of lex(file, content)) {
     const raw = line.raw;
+
+    if (SYMBOL_ELEMENT_KEYWORDS.includes(line.keyword)) {
+      if (symbol) symbol.add(line);
+      else warn(line, `${line.keyword} is outside a SYMBOLDEF, so it draws nothing`);
+      continue;
+    }
+    finishSymbol();
+
+    if (line.keyword === "SYMBOLDEF") {
+      symbol = new SymbolBuilder(line);
+      if (!symbol.name) warn(line, "SYMBOLDEF needs a name, so its elements are not used");
+      continue;
+    }
+
+    if (line.keyword === "SYMBOL" || line.keyword.startsWith("SYMBOL/")) {
+      const align = alignOf(line);
+      if (align === undefined) continue;
+      const written = line.fields[1] ?? "";
+      const at = pointAt(line, 2);
+      if (!written || !at) {
+        warn(line, "SYMBOL needs a symbol name and coordinates or a name the sector file holds");
+        continue;
+      }
+      const labelIndex = 2 + at.fields;
+      const after = line.fields.length - labelIndex;
+      if (after !== 0 && after !== 1 && after !== 3) {
+        warn(line, "SYMBOL needs a label and two offsets, or nothing after its position");
+        continue;
+      }
+      if (after === 1) warn(line, "SYMBOL has a label and no offsets, so the label is drawn at the symbol");
+      const offset = after === 3 ? parseOffset(line, labelIndex + 1) : null;
+      if (offset === undefined) continue;
+      const defined = symbolNames.get(written.toLowerCase());
+      if (!defined) warn(line, `symbol "${written}" is no SYMBOLDEF in this file, so it draws only if the package's shapes.json defines it`);
+      if (!lineColourNamed) warnNoColourOnce(line);
+      const text = line.fields[labelIndex] ?? "";
+      pushPoint(at.at, {
+        symbol: defined ?? written,
+        ...(lineColour ? { lineStyle: { color: lineColour } } : {}),
+        ...(text ? { text: label(text), ...textStyleNow(align, offset) } : {}),
+      });
+      continue;
+    }
 
     if (line.keyword === "COLORDEF") {
       const colorDef = parseColorDef(raw);
@@ -462,6 +523,7 @@ export function parseMaps(
     }
   }
 
+  finishSymbol();
   closeMap();
   return result;
 }
@@ -475,6 +537,7 @@ export interface MapsFile {
   file: string;
   version: string | null;
   maps: TopSkyMap[];
+  symbols?: Record<string, MapSymbol>;
 }
 
 // One layer file: datasets/maps/<slug>.geojson, named as the vAcc wrote the folder.
@@ -483,6 +546,8 @@ export interface MapLayer {
   name: string;
   file: string;
   version: string | null;
+  // The symbols the layer's points name, from the file that defined them.
+  symbols: Record<string, MapSymbol>;
   items: LayerItem[];
   features: GeoJSON.Feature[];
 }
@@ -505,7 +570,7 @@ export function buildMapLayers(files: MapsFile[]): MapLayersResult {
   const collided = refuseCollidingMaps(files, result);
 
   const byName = new Map<string, MapLayer>();
-  for (const { file, version, maps } of files) {
+  for (const { file, version, maps, symbols = {} } of files) {
     const local = file.toLowerCase() === LOCAL_MAPS_FILE;
     for (const map of maps) {
       const uuid = getUUID(map);
@@ -513,13 +578,17 @@ export function buildMapLayers(files: MapsFile[]): MapLayersResult {
       const name = local ? LOCAL_LAYER_NAME : map.folder;
       let layer = byName.get(name);
       if (!layer) {
-        layer = { slug: local ? LOCAL_LAYER_SLUG : layerSlug(name), name, file, version, items: [], features: [] };
+        layer = { slug: local ? LOCAL_LAYER_SLUG : layerSlug(name), name, file, version, symbols: {}, items: [], features: [] };
         byName.set(name, layer);
       }
       if (!layer.items.some((item) => item.uuid === uuid)) {
         layer.items.push({ uuid, name: map.name, ...(map.order !== undefined ? { order: map.order } : {}) });
       }
       layer.features.push(...map.featureCollection.features);
+      for (const feature of map.featureCollection.features) {
+        const named = feature.properties?.symbol;
+        if (typeof named === "string" && symbols[named] && !layer.symbols[named]) layer.symbols[named] = symbols[named];
+      }
     }
   }
 
