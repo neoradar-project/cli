@@ -1,4 +1,5 @@
 import { ActivationRule, foldSchedules, parseActive } from "./topsky-active";
+import { conditionOfActivation } from "./topsky-show-when";
 import {
   coordinateFrom,
   densifyCircle,
@@ -226,7 +227,7 @@ function area(block: TopSkyBlock, zone: string, result: AreasResult): void {
   properties.upperFt = upperFt;
   if (inhibits.length > 0) properties.inhibits = inhibits;
   if (boundCircle) properties.circle = boundCircle;
-  properties.activation = folded.rules;
+  properties.activation = folded.rules.map(activationEntry);
 
   if (folded.rules.some((rule) => rule.kind === "schedule")) result.counts.withSchedules++;
   if (folded.rules.some((rule) => rule.kind === "aup")) result.counts.withAup++;
@@ -240,6 +241,17 @@ function area(block: TopSkyBlock, zone: string, result: AreasResult): void {
 
   result.features.push({ type: "Feature", geometry: polygon, properties });
   result.counts.areas++;
+}
+
+/** One rule as an activation entry: the condition it holds on, and a schedule's own limits beside it. */
+function activationEntry(rule: ActivationRule): Record<string, unknown> {
+  const entry: Record<string, unknown> = { when: conditionOfActivation(rule) };
+  if (rule.kind === "schedule") {
+    if (rule.lowerFt !== undefined) entry.lowerFt = rule.lowerFt;
+    if (rule.upperFt !== undefined) entry.upperFt = rule.upperFt;
+    if (rule.userText !== undefined) entry.userText = rule.userText;
+  }
+  return entry;
 }
 
 export function parseAreas(file: string, content: string, zone: string): AreasResult {

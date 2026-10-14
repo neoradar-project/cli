@@ -37,7 +37,7 @@ test("the EGD064A block converts end to end", () => {
   assert.equal(properties.kind, "tsa");
   assert.equal(properties.lowerFt, 5000);
   assert.equal(properties.upperFt, 66000);
-  assert.deepEqual(properties.activation, [{ kind: "aup", ref: "EGD064A" }]);
+  assert.deepEqual(properties.activation, [{ when: ["has", "aupAreas", "EGD064A"] }]);
   assert.equal((properties.label as { text: string }).text, "D064A");
 });
 
@@ -220,4 +220,34 @@ test("an area with no usable geometry is dropped rather than written as an empty
 
   assert.equal(result.counts.areas, 0);
   assert.equal(result.features.length, 0);
+});
+
+// An area's activation entries are conditions over the session, the language a map's showWhen is written in.
+function activationOf(lines: string[], zone = "UTC") {
+  return parse([...EGD064A.filter((line) => !line.startsWith("ACTIVE")), ...lines], zone).features[0].properties!.activation;
+}
+
+test("ACTIVE:1 is the empty condition, which always holds", () => {
+  assert.deepEqual(activationOf(["ACTIVE:1"]), [{ when: [] }]);
+});
+
+test("ACTIVE:ID reads the online positions, as a map's does", () => {
+  assert.deepEqual(activationOf(["ACTIVE:ID:*:*:KTAG:*"]), [{ when: ["has", "onlinePositions", "KTAG"] }]);
+});
+
+test("a schedule is a within, in UTC as the file wrote it", () => {
+  assert.deepEqual(activationOf(["ACTIVE:0101:0329:67:0000:2359"]), [
+    { when: ["within", "UTC", { from: "0101", to: "0329", days: "67", start: "00:00", end: "23:59" }] },
+  ]);
+});
+
+test("an ACTIVE:NOTAM line, which the client has no source for, is written unread and never activates", () => {
+  assert.deepEqual(activationOf(["ACTIVE:NOTAM:EGTT:EGD012 ACTIVE"]), [{ when: ["unread", "ACTIVE:NOTAM:EGTT:EGD012 ACTIVE"] }]);
+});
+
+test("a schedule's own limits and text ride beside its condition", () => {
+  const [entry] = activationOf(["ACTIVE:0101:1231:12345:0730:1630:1500:4500:Glider site"]) as Record<string, unknown>[];
+
+  assert.deepEqual(entry.when, ["within", "UTC", { from: "0101", to: "1231", days: "12345", start: "07:30", end: "16:30" }]);
+  assert.deepEqual([entry.lowerFt, entry.upperFt, entry.userText], [1500, 4500, "Glider site"]);
 });

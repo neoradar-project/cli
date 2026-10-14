@@ -165,6 +165,34 @@ export function showWhenOf(arms: ShowWhenArm[], context: ShowWhenContext): Condi
   return or(conditions);
 }
 
+/**
+ * An area's activation rule as the condition its entry's when holds, read as a map's ACTIVE line is.
+ * ACTIVE:NOTAM has no source the client reads, so it is written ["unread", line], never active.
+ */
+export function conditionOfActivation(rule: ActivationRule): Condition {
+  const entries = (names: string[]): Entries => names.map((name) => [name]);
+  switch (rule.kind) {
+    case "always":
+      return ALWAYS;
+    case "notam":
+      return ["unread", `ACTIVE:NOTAM:${rule.icao}:${rule.text}`];
+    case "aup":
+      return has("aupAreas", rule.ref);
+    case "schedule":
+      return and(conditionsOf({ kind: "schedule", rule }));
+    case "position":
+      return and(conditionsOf({
+        kind: "position",
+        yours: entries(rule.yours),
+        notYours: entries(rule.notYours),
+        online: entries(rule.online),
+        notOnline: entries(rule.notOnline),
+      }));
+    case "runways":
+      return and(conditionsOf({ kind: "runways", arr: entries(rule.arr), notArr: entries(rule.notArr), dep: entries(rule.dep), notDep: entries(rule.notDep) }));
+  }
+}
+
 // A map whose every arm is one schedule is the daylight-saving split the areas fold too.
 function foldedSchedules(arms: { rules: MapRule[] }[], zone: string): MapRule[][] {
   if (!arms.every((arm) => arm.rules.length === 1 && arm.rules[0].kind === "schedule")) return arms.map((arm) => arm.rules);
