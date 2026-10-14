@@ -1,8 +1,19 @@
 import fs from "fs";
 
-// Sections the client no longer reads (local route parser removed). Scrubbed on
-// every write because updateNSE merges into pre-existing nse.json files.
-const RETIRED_SECTIONS = ["vor", "ndb", "fix", "airport", "runway"];
+// Sections the client no longer reads: the navaid lists (local route parser removed) and
+// mapItemsIndex (the item tables are in the layer files). Scrubbed on every write because
+// updateNSE merges into pre-existing nse.json files.
+const RETIRED_SECTIONS = ["vor", "ndb", "fix", "airport", "runway", "mapItemsIndex"];
+
+// Rewrites nse.json without the retired sections, and only when it holds one.
+export function scrubRetiredNseSections(datasetsPath: string) {
+  const nsePath = `${datasetsPath}/nse.json`;
+  if (!fs.existsSync(nsePath)) return;
+  const nseJson = JSON.parse(fs.readFileSync(nsePath, "utf-8"));
+  if (!RETIRED_SECTIONS.some((section) => section in nseJson)) return;
+  RETIRED_SECTIONS.forEach((section) => delete nseJson[section]);
+  fs.writeFileSync(nsePath, JSON.stringify(nseJson));
+}
 
 export function updateNSE(datasetsPath: string, key: string, newData: any) {
   try {

@@ -37,7 +37,7 @@ export const distributeCommand = async (
   try {
     if (!skipIndexing) {
       spinner.text = `Running the indexer...`;
-      await indexer(packageEnvironmentPath, undefined, true);
+      await indexer(packageEnvironmentPath, true);
       spinner.info(`Indexer completed successfully.`);
     }
 
