@@ -32,6 +32,9 @@ export interface MapsParse {
   colours: Record<ColourSource, number>;
   // The file's SYMBOLDEFs, by the name they were defined under.
   symbols: Record<string, MapSymbol>;
+  // Every line by its keyword, and of them the ones a later map items step converts.
+  lines: Record<string, number>;
+  notConverted: Record<string, number>;
 }
 
 /**
@@ -41,6 +44,18 @@ export interface MapsParse {
  * ACTIVE is read only as far as knowing that a map has one; the rules, ASRDATA and SCTFILEDATA
  * are later steps of the map items roadmap.
  */
+// Keywords the guide defines that a later step of the map items roadmap converts: the ACTIVE
+// rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
+// counted in the run summary, and not drawn.
+const LATER_KEYWORDS = new Set([
+  "ACTIVE", "AND_ACTIVE", "ASRDATA", "FILTER_ASR", "FILTER_ASR_OFF", "FILTERS_OFF", "FILTER_ID",
+  "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "SCTFILEDATA", "SCTFILEDATA/MONO",
+  "SCTDATA", "SCTFILEPATH", "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
+  "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
+  "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
+  "COORD_HM", "COORD_LIST",
+]);
+
 export function parseMaps(
   file: string,
   content: string,
@@ -52,6 +67,8 @@ export function parseMaps(
     refused: 0,
     colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
     symbols: {},
+    lines: {},
+    notConverted: {},
   };
 
   const colourDefs = new Map<string, number[]>();
@@ -265,6 +282,8 @@ export function parseMaps(
 
   for (const line of lex(file, content)) {
     const raw = line.raw;
+    const keyword = line.keyword.split("/")[0];
+    result.lines[keyword] = (result.lines[keyword] ?? 0) + 1;
 
     if (SYMBOL_ELEMENT_KEYWORDS.includes(line.keyword)) {
       if (symbol) symbol.add(line);
@@ -418,6 +437,7 @@ export function parseMaps(
 
     if (line.keyword === "ACTIVE") {
       if (currentHeader) currentAutomatic = true;
+      result.notConverted.ACTIVE = (result.notConverted.ACTIVE ?? 0) + 1;
       continue;
     }
 
@@ -520,6 +540,12 @@ export function parseMaps(
         warn(line, "LINE holds neither coordinates nor names the sector file holds");
       }
       continue;
+    }
+
+    if (LATER_KEYWORDS.has(line.keyword)) {
+      result.notConverted[line.keyword] = (result.notConverted[line.keyword] ?? 0) + 1;
+    } else {
+      warn(line, `"${line.fields[0]}" is not a TopSky maps keyword, so the line is not read`);
     }
   }
 

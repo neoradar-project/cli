@@ -77,6 +77,9 @@ export interface TopSkyMapsSummary {
   refusedFolders: number;
   // Maps not written because another slugs to the same uuid.
   refusedMaps: number;
+  // Every line by its keyword, and of them the ones a later map items step converts.
+  lines: Record<string, number>;
+  notConverted: Record<string, number>;
   colours: MapsParse["colours"];
 }
 
@@ -98,6 +101,18 @@ export function defaultTimezone(): string {
 
 function wants(options: TopSkyPipelineOptions, stage: TopSkyStage): boolean {
   return !options.only || options.only.includes(stage);
+}
+
+function addCounts(into: Record<string, number>, from: Record<string, number>) {
+  for (const [key, count] of Object.entries(from)) into[key] = (into[key] ?? 0) + count;
+}
+
+// "LINE 3523, ACTIVE 1647, ...", the most used first.
+function countList(counts: Record<string, number>): string {
+  return Object.entries(counts)
+    .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
+    .map(([key, count]) => `${key} ${count}`)
+    .join(", ");
 }
 
 function write(filePath: string, body: unknown): string {
@@ -176,6 +191,8 @@ export async function runTopSkyPipeline(
     refused: 0,
     refusedFolders: 0,
     refusedMaps: 0,
+    lines: {},
+    notConverted: {},
     colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
   };
   const settings = wants(options, "maps") ? readSettings(folder, entries) : emptySettings();
@@ -213,6 +230,8 @@ export async function runTopSkyPipeline(
         mapsFiles.push({ file: entry, version: versionOf(content), maps: parsed.maps, symbols: parsed.symbols });
         mapsSummary.parsed += parsed.maps.length;
         mapsSummary.refused += parsed.refused;
+        addCounts(mapsSummary.lines, parsed.lines);
+        addCounts(mapsSummary.notConverted, parsed.notConverted);
         for (const source of Object.keys(parsed.colours) as (keyof MapsParse["colours"])[]) {
           mapsSummary.colours[source] += parsed.colours[source];
         }
@@ -306,6 +325,10 @@ export async function runTopSkyPipeline(
     spinner?.info(
       `Map colours: ${colours.colordef} by COLORDEF, ${colours.settings} from the settings files, ${colours.pluginDefault} plugin defaults, ${colours.unknown} unknown. Maps refused for having no FOLDER and no ACTIVE line: ${mapsSummary.refused}.`
     );
+    spinner?.info(`Map lines read: ${countList(mapsSummary.lines)}.`);
+    if (Object.keys(mapsSummary.notConverted).length > 0) {
+      spinner?.info(`Map lines read but not converted until a later map items step: ${countList(mapsSummary.notConverted)}.`);
+    }
   }
 
   result.warnings = topSkyParsingErrorCount - before;

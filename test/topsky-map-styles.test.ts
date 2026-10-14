@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { parseMaps } from "../src/commands/converter/topsky/topsky-maps";
 import { lineStyles, runMaps } from "./topsky-map-run";
 
 // STYLE and LINESTYLEDEF, pinned on lines of the UK vAcc's TopSkyMaps.txt. The built-in dash
@@ -151,4 +152,17 @@ test("LINEs pending before a COORDPOLY are written, not dropped with the polygon
   const run = await runMaps([...COLOURS, "MAP:Poly", "FOLDER:Polys", "COLOR:Grey", `LINE:${A}:${B}`, `COORD:${A}`, `COORD:${B}`, `COORD:${C}`, "COORDPOLY:100"]);
 
   assert.deepEqual(run.layers["maps/polys.geojson"].features.map((feature) => feature.geometry.type), ["MultiLineString", "Polygon"]);
+});
+
+test("every map line is counted by keyword, and the ones a later step converts are counted apart", () => {
+  const parsed = parseMaps("TopSkyMaps.txt", [...COLOURS, "MAP:Counted", "FOLDER:Lines", "COLOR:Grey", "ASRDATA:NERC", `LINE:${A}:${B}`, `LINE:${B}:${C}`, "ACTIVE:1", "TEXT/LT:" + A + ":X"].join("\r\n"));
+
+  assert.deepEqual(parsed.lines, { COLORDEF: 1, MAP: 1, FOLDER: 1, COLOR: 1, ASRDATA: 1, LINE: 2, ACTIVE: 1, TEXT: 1 });
+  assert.deepEqual(parsed.notConverted, { ASRDATA: 1, ACTIVE: 1 });
+});
+
+test("a line whose keyword the guide does not define is warned about, never dropped in silence", async () => {
+  const run = await runMaps([...COLOURS, "MAP:Typo", "FOLDER:Lines", "COLOR:Grey", "LNE:" + A + ":" + B]);
+
+  assert.ok(run.warnings.some((warning) => /"LNE" is not a TopSky maps keyword, so the line is not read/.test(warning)), run.warnings.join("\n"));
 });
