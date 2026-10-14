@@ -87,6 +87,8 @@ export interface TopSkyPipelineOptions {
   // The IANA zone the schedules fold into. The fold is self-checking, so a wrong zone folds
   // nothing and warns rather than moving an activation by an hour.
   timezone: string;
+  // The sector file's [POSITIONS] ids, against which a map's ACTIVE:ID names are checked.
+  positions?: ReadonlySet<string>;
   only?: TopSkyStage[];
   spinner?: Ora;
 }
@@ -226,7 +228,7 @@ export async function runTopSkyPipeline(
     const content = fs.readFileSync(path.join(folder, entry), "utf8");
     switch (stage) {
       case "maps": {
-        const parsed = parseMaps(entry, content, settings, names);
+        const parsed = parseMaps(entry, content, settings, names, { timezone: options.timezone, positions: options.positions });
         mapsFiles.push({ file: entry, version: versionOf(content), maps: parsed.maps, symbols: parsed.symbols });
         mapsSummary.parsed += parsed.maps.length;
         mapsSummary.refused += parsed.refused;

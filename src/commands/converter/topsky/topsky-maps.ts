@@ -4,6 +4,7 @@ import { readLatLon, readPositionToken } from "./topsky-position";
 import { LineStyle, parseFillPattern, parseLineStyleDef, parseStyle, SOLID } from "./topsky-map-styles";
 import { FontSize, FontStyle, parseFontSize, parseFontStyle, parseOffset, parseTextAlign, TextAlign } from "./topsky-map-text";
 import { MapSymbol, SYMBOL_ELEMENT_KEYWORDS, SymbolBuilder } from "./topsky-symbols";
+import { parseMapActive, ShowWhenArm, ShowWhenContext, showWhenOf } from "./topsky-show-when";
 import {
   createEmptyMap,
   getUUID,
@@ -48,7 +49,7 @@ export interface MapsParse {
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-  "ACTIVE", "AND_ACTIVE", "ASRDATA", "FILTER_ASR", "FILTER_ASR_OFF", "FILTERS_OFF", "FILTER_ID",
+  "ASRDATA", "FILTER_ASR", "FILTER_ASR_OFF", "FILTERS_OFF", "FILTER_ID",
   "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "SCTFILEDATA", "SCTFILEDATA/MONO",
   "SCTDATA", "SCTFILEPATH", "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
   "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
@@ -60,7 +61,8 @@ export function parseMaps(
   file: string,
   content: string,
   settings: TopSkySettings = emptySettings(),
-  names: PositionNames = () => null
+  names: PositionNames = () => null,
+  activation: ShowWhenContext = { timezone: "UTC" }
 ): MapsParse {
   const result: MapsParse = {
     maps: [],
@@ -88,6 +90,8 @@ export function parseMaps(
   let currentMap: TopSkyMap = createEmptyMap();
   let currentHeader: TopSkyLine | null = null;
   let currentAutomatic = false;
+  // The map's ACTIVE lines, each with the AND_ACTIVE lines under it.
+  let arms: ShowWhenArm[] = [];
   // null draws with no colour of its own: none named yet in this map, or a name nothing defines.
   let lineColour: number[] | null = null;
   let fillColour: number[] | null = null;
@@ -250,12 +254,14 @@ export function parseMaps(
         currentMap = createEmptyMap();
       }
     }
+    if (currentAutomatic) currentMap.showWhen = showWhenOf(arms, activation);
     // A map that drew nothing is not written; SYMBOL and TEXT are not read yet.
     pushMapIfValid(currentMap, result.maps);
 
     currentMap = createEmptyMap();
     currentHeader = null;
     currentAutomatic = false;
+    arms = [];
     lineColour = null;
     fillColour = null;
     fillBackground = null;
@@ -436,8 +442,22 @@ export function parseMaps(
     }
 
     if (line.keyword === "ACTIVE") {
-      if (currentHeader) currentAutomatic = true;
-      result.notConverted.ACTIVE = (result.notConverted.ACTIVE ?? 0) + 1;
+      if (currentHeader) {
+        currentAutomatic = true;
+        arms.push({ lines: [line], rules: [parseMapActive(line, activation)] });
+      }
+      continue;
+    }
+
+    if (line.keyword === "AND_ACTIVE") {
+      const arm = arms.at(-1);
+      if (!currentHeader) continue;
+      if (!arm) {
+        warn(line, "AND_ACTIVE comes before any ACTIVE line of its map, so it is not read");
+        continue;
+      }
+      arm.lines.push(line);
+      arm.rules.push(parseMapActive(line, activation));
       continue;
     }
 
@@ -608,7 +628,12 @@ export function buildMapLayers(files: MapsFile[]): MapLayersResult {
         byName.set(name, layer);
       }
       if (!layer.items.some((item) => item.uuid === uuid)) {
-        layer.items.push({ uuid, name: map.name, ...(map.order !== undefined ? { order: map.order } : {}) });
+        layer.items.push({
+          uuid,
+          name: map.name,
+          ...(map.order !== undefined ? { order: map.order } : {}),
+          ...(map.showWhen !== undefined ? { showWhen: map.showWhen } : {}),
+        });
       }
       layer.features.push(...map.featureCollection.features);
       for (const feature of map.featureCollection.features) {

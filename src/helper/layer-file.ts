@@ -24,6 +24,8 @@ export interface LayerItem {
   name: string;
   // Draw order among map items, lower first; absent is 1.
   order?: number;
+  // The condition over the session that shows the item by itself; absent leaves it manual.
+  showWhen?: unknown;
 }
 
 export interface LayerHeader {

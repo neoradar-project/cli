@@ -158,7 +158,7 @@ test("every map line is counted by keyword, and the ones a later step converts a
   const parsed = parseMaps("TopSkyMaps.txt", [...COLOURS, "MAP:Counted", "FOLDER:Lines", "COLOR:Grey", "ASRDATA:NERC", `LINE:${A}:${B}`, `LINE:${B}:${C}`, "ACTIVE:1", "TEXT/LT:" + A + ":X"].join("\r\n"));
 
   assert.deepEqual(parsed.lines, { COLORDEF: 1, MAP: 1, FOLDER: 1, COLOR: 1, ASRDATA: 1, LINE: 2, ACTIVE: 1, TEXT: 1 });
-  assert.deepEqual(parsed.notConverted, { ASRDATA: 1, ACTIVE: 1 });
+  assert.deepEqual(parsed.notConverted, { ASRDATA: 1 });
 });
 
 test("a line whose keyword the guide does not define is warned about, never dropped in silence", async () => {

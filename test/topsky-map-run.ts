@@ -25,7 +25,8 @@ export interface MapRun {
 export async function runMaps(
   maps: string[],
   others: Record<string, string[]> = {},
-  datasets: Record<string, GeoJSON.Feature[]> = {}
+  datasets: Record<string, GeoJSON.Feature[]> = {},
+  options: { timezone?: string; positions?: ReadonlySet<string> } = {}
 ): Promise<MapRun> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-map-run-"));
   const warnings: string[] = [];
@@ -45,7 +46,7 @@ export async function runMaps(
     for (const [name, lines] of Object.entries({ "TopSkyMaps.txt": maps, ...others })) {
       fs.writeFileSync(path.join(folder, name), lines.join("\r\n") + "\r\n", "utf8");
     }
-    await runTopSkyPipeline(root, { timezone: "UTC", only: ["maps"] });
+    await runTopSkyPipeline(root, { timezone: options.timezone ?? "UTC", positions: options.positions, only: ["maps"] });
 
     const layers: Record<string, MapLayerFile> = {};
     const mapsPath = path.join(datasetsPath, "maps");

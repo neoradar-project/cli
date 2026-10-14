@@ -261,7 +261,7 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
 
   // After the ESE step, which writes radars.json for the raw video merge, and before the
   // indexer, which picks the new datasets up as map layers.
-  await convertTopSkyFolder(packagePath, timezone);
+  await convertTopSkyFolder(packagePath, timezone, eseResult ? new Set(eseResult.parsedEse.position.map((position) => position.identifier)) : undefined);
   if (!skipProfiles) {
     await convertASRFolder(packagePath);
   }
@@ -292,10 +292,11 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
   console.log(`Conversion completed for package environment at path: ${packagePath}`);
 };
 
-const convertTopSkyFolder = async (packagePath: string, timezone?: string) => {
+const convertTopSkyFolder = async (packagePath: string, timezone?: string, positions?: ReadonlySet<string>) => {
   const spinner = ora("Finding TopSky data files...").start();
   const result = await runTopSkyPipeline(packagePath, {
     timezone: timezone || defaultTimezone(),
+    positions,
     spinner,
   });
 

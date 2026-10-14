@@ -7,6 +7,8 @@ export interface TopSkyMap {
   folder: string;
   // TopSky's LAYER; absent is layer 1.
   order?: number;
+  // Its ACTIVE lines as a condition; absent for a map with none, which a profile shows.
+  showWhen?: unknown;
   featureCollection: GeoJSON.FeatureCollection;
 }
 
