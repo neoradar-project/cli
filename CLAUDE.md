@@ -240,7 +240,8 @@ not ship in the package.
 ## nse.json slim rule
 
 The packaged nse.json carries only `position`. `src/helper/nse.ts` scrubs `RETIRED_SECTIONS`
-(`vor`, `ndb`, `fix`, `airport`, `runway`, and `mapItemsIndex`, which the layer headers replace)
+(`vor`, `ndb`, `fix`, `airport`, `runway`, `procedure`, and `mapItemsIndex`, which the layer
+headers replace)
 on every write and the indexer on every run (`scrubRetiredNseSections`):
 `updateNSE` merges into pre-existing nse.json files, so a re-convert of an old package
 drops the retired sections too. The client's local route parser is gone; navaids reach
@@ -248,8 +249,8 @@ the server via server-dataset.json instead.
 
 `procedure` is also no longer written into the packaged nse: `src/commands/converter/ese.ts`
 deliberately skips it so the client receives procedures over the config channel and an
-AIRAC turnover does not need a package release. `eseProcessedData.procedure` still feeds
-`emitServerDataset`.
+AIRAC turnover does not need a package release, and one an older build left is scrubbed with
+the others. `eseProcessedData.procedure` still feeds `emitServerDataset`.
 
 The ATC data has no such split: `writeAtcData` keeps `copx` in the packaged
 `datasets/atc-data.json` (the client works out sector crossings itself and reads the COPX

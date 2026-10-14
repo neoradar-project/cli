@@ -95,3 +95,14 @@ test("mapItemsIndex is removed from nse.json and every other section is kept", (
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("a procedure section an older build left in nse.json is removed, because the packaged nse carries only position", () => {
+  const { root, datasets } = packageWith({}, undefined, { position: [{ name: "LON" }], procedure: [{ icao: "EGLL", name: "BPK7G" }] });
+  try {
+    indexDatasets(datasets);
+
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(datasets, "nse.json"), "utf8")), { position: [{ name: "LON" }] });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
