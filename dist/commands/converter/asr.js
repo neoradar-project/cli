@@ -53,10 +53,12 @@ class AsrFolderConverter {
         NDBs: "ndb",
         Airports: "airport",
         Runways: "runway",
-        "Free text": "label",
+        "Free Text": "label",
     };
     static pointTypes = new Set(["fix", "vor", "ndb", "airport"]);
     static textOnlyTypes = new Set(["label"]);
+    // The free-text group EuroScope lists the sector file's [LABELS] under.
+    static sctLabelGroup = "SCT2";
     static createUniqueId(type, name) {
         const typeStr = type.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
         const formatted = `${typeStr}-${name}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
@@ -64,6 +66,15 @@ class AsrFolderConverter {
     }
     static cleanName(name) {
         return name.trim();
+    }
+    // "Group\Text": an SCT [LABELS] line is the item of its own text, a FREETEXT group is one
+    // item, as the label dataset names them.
+    static freeTextItemName(name) {
+        const split = name.indexOf("\\");
+        if (split < 0)
+            return name.trim();
+        const group = name.slice(0, split);
+        return group === this.sctLabelGroup ? name.slice(split + 1).trim() : group.trim();
     }
     static parseAsrLines(lines) {
         let items = [];
@@ -78,7 +89,9 @@ class AsrFolderConverter {
             const mappedType = this.layerTypeMapping[type];
             if (mappedType) {
                 const item = this.parseLayerLine(mappedType, parts);
-                if (item)
+                // Every line of one free-text group is the one item, listed once.
+                const listed = item && this.textOnlyTypes.has(mappedType) && items.some((other) => other.uuid === item.uuid);
+                if (item && !listed)
                     items.push(item);
             }
             // Window area line
@@ -104,7 +117,7 @@ class AsrFolderConverter {
         const name = parts[1].trim();
         if (!name)
             return null;
-        const cleanedName = this.cleanName(name);
+        const cleanedName = this.textOnlyTypes.has(type) ? this.freeTextItemName(name) : this.cleanName(name);
         const item = {
             showLabel: false,
             uuid: this.createUniqueId(type, cleanedName),

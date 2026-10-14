@@ -4,7 +4,6 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.askForConfirmation = exports.cleanEndLines = exports.convertColorFeaturePropertyToGeojsonProperties = exports.fileFilesWithExtension = exports.getCurrentAiracCycle = void 0;
-exports.extractAirwaySegment = extractAirwaySegment;
 exports.getFeatureName = getFeatureName;
 exports.generateGeoJsonFilesForType = generateGeoJsonFilesForType;
 const fs_1 = __importDefault(require("fs"));
@@ -37,16 +36,6 @@ const fileFilesWithExtension = (directory, extensions) => {
     return matchingFiles;
 };
 exports.fileFilesWithExtension = fileFilesWithExtension;
-function extractAirwaySegment(segment) {
-    let returnSegment = [];
-    returnSegment.push("position" in segment.start
-        ? [segment.start.position.lonFloat, segment.start.position.latFloat]
-        : [segment.start.lonFloat, segment.start.latFloat]);
-    returnSegment.push("position" in segment.end
-        ? [segment.end.position.lonFloat, segment.end.position.latFloat]
-        : [segment.end.lonFloat, segment.end.latFloat]);
-    return returnSegment;
-}
 function getFeatureName(feature) {
     if (!feature || !feature.properties || !feature.properties.type) {
         console.warn("Feature without properties or type:", feature);
@@ -91,16 +80,25 @@ function getFeatureName(feature) {
     }
     return null;
 }
-// A sector-file layer: the item rows are named before a label's "value" moves to "text", so an item
-// keeps the name it had, quotes and all; the drawn text is the value without its enclosing quotes.
+// The drawn text of a sector-file label: its value without the [LABELS] line's enclosing quotes.
+const labelText = (value) => value.replace(/^"+|"+$/g, "");
+// An item row's name: a [LABELS] label, which has no section, is named by its text, trimmed.
+function itemNameOf(feature) {
+    const name = getFeatureName(feature);
+    const properties = feature.properties;
+    if (name === null || properties?.type !== "label" || properties.section)
+        return name;
+    return labelText(name).trim();
+}
+// A sector-file layer: one item row per uuid, then each label's "value" moves to "text".
 async function generateGeoJsonFilesForType(path, fileOrTypeName, allFeatures, sourceFile) {
     const formattedType = fileOrTypeName.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-    const items = (0, layer_file_1.itemsFromFeatures)(allFeatures, getFeatureName);
+    const items = (0, layer_file_1.itemsFromFeatures)(allFeatures, itemNameOf);
     for (const feature of allFeatures) {
         const properties = feature.properties;
         if (!properties || typeof properties.value !== "string")
             continue;
-        properties.text = properties.value.replace(/^"+|"+$/g, "");
+        properties.text = labelText(properties.value);
         delete properties.value;
     }
     (0, layer_file_1.writeLayerFile)(`${path}/${formattedType}.geojson`, {

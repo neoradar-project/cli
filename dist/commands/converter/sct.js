@@ -7,39 +7,10 @@ exports.cliParseSingleSCT = exports.cliParseSCTESE = void 0;
 const fs_1 = __importDefault(require("fs"));
 const sector_file_tools_1 = require("sector-file-tools");
 const uuids_1 = require("../../helper/uuids");
-const helpers_1 = require("@turf/helpers");
 const utils_1 = require("../../utils");
 const logger_1 = require("../../helper/logger");
 const path_1 = __importDefault(require("path"));
 const IGNORED_TYPES = ["low-airway", "high-airway"];
-const handleAirwaysUUID = (sctData, features) => {
-    sctData.lowAirway.forEach((airway) => {
-        const lines = airway.segments.map((segment) => {
-            const segmentExtract = (0, utils_1.extractAirwaySegment)(segment);
-            return segmentExtract;
-        });
-        const multiline = (0, helpers_1.multiLineString)(lines);
-        multiline.properties = {
-            type: "lowAirway",
-            uuid: uuids_1.uuidManager.getSharedUUID("lowAirway", airway.id),
-            name: airway.id,
-        };
-        features.push(multiline);
-    });
-    sctData.highAirway.forEach((airway) => {
-        const lines = airway.segments.map((segment) => {
-            const segmentExtract = (0, utils_1.extractAirwaySegment)(segment);
-            return segmentExtract;
-        });
-        const multiline = (0, helpers_1.multiLineString)(lines);
-        multiline.properties = {
-            type: "highAirway",
-            uuid: uuids_1.uuidManager.getSharedUUID("highAirway", airway.id),
-            name: airway.id,
-        };
-        features.push(multiline);
-    });
-};
 const cliParseSCTESE = async (spinner, sctFilePath, eseFilePath, isGNG, outputPath) => {
     // Implementation for parsing SCT files
     spinner.text = `Reading file: ${sctFilePath}`;
@@ -74,7 +45,6 @@ const cliParseSCTESE = async (spinner, sctFilePath, eseFilePath, isGNG, outputPa
         features.forEach((feature) => {
             uuids_1.uuidManager.addUUIDToFeature(feature);
         });
-        handleAirwaysUUID(parsedSCT, features);
         // Convert colours
         spinner.text = "Converting colours in GeoJSON features...";
         features.forEach((f) => {
@@ -164,7 +134,6 @@ const cliParseSingleSCT = async (spinner, sctFilePath, layerName) => {
         spinner.fail(`Error during UUID assignment: ${error instanceof Error ? error.message : "Unknown error"}`);
         return;
     }
-    handleAirwaysUUID(sctParsed, features);
     // Convert colours
     spinner.text = "Converting colours in GeoJSON features...";
     features.forEach((f) => {
