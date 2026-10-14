@@ -9,6 +9,7 @@ const topsky_position_1 = require("./topsky-position");
 const topsky_map_styles_1 = require("./topsky-map-styles");
 const topsky_map_text_1 = require("./topsky-map-text");
 const topsky_symbols_1 = require("./topsky-symbols");
+const topsky_show_when_1 = require("./topsky-show-when");
 const topsky_helper_1 = require("../topsky-helper");
 const topsky_lexer_1 = require("./topsky-lexer");
 const layer_file_1 = require("../../../helper/layer-file");
@@ -28,14 +29,14 @@ exports.AUTO_FOLDER = "AUTO";
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-    "ACTIVE", "AND_ACTIVE", "ASRDATA", "FILTER_ASR", "FILTER_ASR_OFF", "FILTERS_OFF", "FILTER_ID",
+    "ASRDATA", "FILTER_ASR", "FILTER_ASR_OFF", "FILTERS_OFF", "FILTER_ID",
     "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "SCTFILEDATA", "SCTFILEDATA/MONO",
     "SCTDATA", "SCTFILEPATH", "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
     "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
     "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
     "COORD_HM", "COORD_LIST",
 ]);
-function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings)(), names = () => null) {
+function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings)(), names = () => null, activation = { timezone: "UTC" }) {
     const result = {
         maps: [],
         refused: 0,
@@ -61,6 +62,8 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
     let currentMap = (0, topsky_helper_1.createEmptyMap)();
     let currentHeader = null;
     let currentAutomatic = false;
+    // The map's ACTIVE lines, each with the AND_ACTIVE lines under it.
+    let arms = [];
     // null draws with no colour of its own: none named yet in this map, or a name nothing defines.
     let lineColour = null;
     let fillColour = null;
@@ -211,11 +214,14 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
                 currentMap = (0, topsky_helper_1.createEmptyMap)();
             }
         }
+        if (currentAutomatic)
+            currentMap.showWhen = (0, topsky_show_when_1.showWhenOf)(arms, activation);
         // A map that drew nothing is not written; SYMBOL and TEXT are not read yet.
         (0, topsky_helper_1.pushMapIfValid)(currentMap, result.maps);
         currentMap = (0, topsky_helper_1.createEmptyMap)();
         currentHeader = null;
         currentAutomatic = false;
+        arms = [];
         lineColour = null;
         fillColour = null;
         fillBackground = null;
@@ -401,9 +407,22 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             continue;
         }
         if (line.keyword === "ACTIVE") {
-            if (currentHeader)
+            if (currentHeader) {
                 currentAutomatic = true;
-            result.notConverted.ACTIVE = (result.notConverted.ACTIVE ?? 0) + 1;
+                arms.push({ lines: [line], rules: [(0, topsky_show_when_1.parseMapActive)(line, activation)] });
+            }
+            continue;
+        }
+        if (line.keyword === "AND_ACTIVE") {
+            const arm = arms.at(-1);
+            if (!currentHeader)
+                continue;
+            if (!arm) {
+                (0, topsky_lexer_1.warn)(line, "AND_ACTIVE comes before any ACTIVE line of its map, so it is not read");
+                continue;
+            }
+            arm.lines.push(line);
+            arm.rules.push((0, topsky_show_when_1.parseMapActive)(line, activation));
             continue;
         }
         if (line.keyword === "COLOR") {
@@ -545,7 +564,12 @@ function buildMapLayers(files) {
                 byName.set(name, layer);
             }
             if (!layer.items.some((item) => item.uuid === uuid)) {
-                layer.items.push({ uuid, name: map.name, ...(map.order !== undefined ? { order: map.order } : {}) });
+                layer.items.push({
+                    uuid,
+                    name: map.name,
+                    ...(map.order !== undefined ? { order: map.order } : {}),
+                    ...(map.showWhen !== undefined ? { showWhen: map.showWhen } : {}),
+                });
             }
             layer.features.push(...map.featureCollection.features);
             for (const feature of map.featureCollection.features) {

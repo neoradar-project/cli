@@ -158,7 +158,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         const content = fs_1.default.readFileSync(path_1.default.join(folder, entry), "utf8");
         switch (stage) {
             case "maps": {
-                const parsed = (0, topsky_maps_1.parseMaps)(entry, content, settings, names);
+                const parsed = (0, topsky_maps_1.parseMaps)(entry, content, settings, names, { timezone: options.timezone, positions: options.positions });
                 mapsFiles.push({ file: entry, version: (0, topsky_maps_1.versionOf)(content), maps: parsed.maps, symbols: parsed.symbols });
                 mapsSummary.parsed += parsed.maps.length;
                 mapsSummary.refused += parsed.refused;
