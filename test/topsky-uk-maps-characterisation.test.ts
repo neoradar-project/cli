@@ -44,12 +44,23 @@ const FIXTURE = path.resolve(
 // sees; one that is absent is left out.
 const SOURCES = ["TopSkyMaps.txt", "TopSkyMapsLocal.txt", "TopSkySettings.txt", "TopSkySettingsLocal.txt"];
 
-function colour(style: unknown): string {
-  const value = (style as { color?: unknown } | undefined)?.color;
-  return Array.isArray(value) ? value.join(",") : "none";
+// Every property but the three the row already names, keys sorted at every depth, so a change to
+// any drawing property moves its row.
+function drawn(properties: Record<string, unknown>): string {
+  const sorted = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(sorted);
+    if (value && typeof value === "object") {
+      const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+      return Object.fromEntries(entries.map(([key, inner]) => [key, sorted(inner)]));
+    }
+    return value;
+  };
+  const rest = Object.fromEntries(Object.entries(properties).filter(([key]) => !["name", "type", "uuid"].includes(key)));
+  return JSON.stringify(sorted(rest));
 }
 
 function vertices(geometry: GeoJSON.Geometry): number {
+  if (geometry.type === "Point") return 1;
   if (geometry.type === "LineString") return geometry.coordinates.length;
   if (geometry.type === "MultiLineString" || geometry.type === "Polygon") {
     return geometry.coordinates.reduce((sum, part) => sum + part.length, 0);
@@ -62,8 +73,6 @@ function row(file: string, feature: GeoJSON.Feature): string {
   const geometry = feature.geometry;
   const coordinates = "coordinates" in geometry ? geometry.coordinates : [];
   const hash = crypto.createHash("sha1").update(JSON.stringify(coordinates)).digest("hex").slice(0, 12);
-  const known = ["name", "type", "uuid", "lineStyle", "fillStyle"];
-  const extra = Object.keys(properties).filter((key) => !known.includes(key));
   return [
     file,
     properties.uuid,
@@ -72,9 +81,7 @@ function row(file: string, feature: GeoJSON.Feature): string {
     geometry.type,
     `vertices=${vertices(geometry)}`,
     `hash=${hash}`,
-    `line=${colour(properties.lineStyle)}`,
-    `fill=${colour(properties.fillStyle)}`,
-    `extra=${extra.join(",") || "none"}`,
+    `drawn=${drawn(properties)}`,
   ].join(" | ");
 }
 
@@ -103,11 +110,16 @@ async function produce(): Promise<string> {
       const layer = JSON.parse(fs.readFileSync(path.join(datasets, file), "utf8")) as GeoJSON.FeatureCollection & {
         name?: string;
         origin?: { kind: string; file?: string; version?: string };
-        items?: { uuid: string; name: string }[];
+        items?: ({ uuid: string; name: string } & Record<string, unknown>)[];
       };
       const origin = layer.origin ? [layer.origin.kind, layer.origin.file, layer.origin.version].filter(Boolean).join(",") : "none";
       rows.push([file, "header", `name=${layer.name}`, `origin=${origin}`, `items=${layer.items?.length ?? "none"}`, `keys=${Object.keys(layer).join(",")}`].join(" | "));
-      for (const item of layer.items ?? []) rows.push([file, "item", item.uuid, `name=${item.name}`].join(" | "));
+      for (const item of layer.items ?? []) {
+        const rest = Object.entries(item)
+          .filter(([key]) => key !== "uuid")
+          .map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`);
+        rows.push([file, "item", item.uuid, ...rest].join(" | "));
+      }
       features += layer.features.length;
       for (const feature of layer.features) rows.push(row(file, feature));
     }
