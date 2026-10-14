@@ -93,7 +93,7 @@ const cliParseSCTESE = async (spinner, sctFilePath, eseFilePath, isGNG, outputPa
         uuids_1.uuidManager.registerTypes(datasetsToWrite);
         spinner.text = `Writing GeoJSON files for types: ${datasetsToWrite.join(", ")}`;
         datasetsToWrite.forEach(async (type) => {
-            await (0, utils_1.generateGeoJsonFilesForType)(outputPath, type, features.filter((f) => f.properties?.type === type));
+            await (0, utils_1.generateGeoJsonFilesForType)(outputPath, type, features.filter((f) => f.properties?.type === type), path_1.default.basename(sctFilePath));
         });
     }
     catch (error) {
@@ -190,7 +190,7 @@ const cliParseSingleSCT = async (spinner, sctFilePath, layerName) => {
     // Get directory where we found the SCT
     const sctDirectory = path_1.default.dirname(sctFilePath);
     spinner.text = `Writing all datasets to layer file ${layerName}`;
-    await (0, utils_1.generateGeoJsonFilesForType)(sctDirectory || process.cwd(), layerName, features);
+    await (0, utils_1.generateGeoJsonFilesForType)(sctDirectory || process.cwd(), layerName, features, path_1.default.basename(sctFilePath));
     spinner.succeed("SCT file parsed successfully.");
 };
 exports.cliParseSingleSCT = cliParseSingleSCT;

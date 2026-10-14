@@ -62,11 +62,10 @@ program
 });
 program
     .command("index")
-    .description("Indexes GeoJSON features names and IDs in the specified directory and writes them to nse.json if present as well as updating the manifest.json")
+    .description("Adds a manifest map layer for every layer file in datasets/ and datasets/maps/ that has none, named by the file's header")
     .argument("<string>", "Directory of the package environment or built package, defaults to current directory")
-    .option("-o, --output [string]", "Output file for the index, defaults to nse.json in the package/datasets directory")
-    .action((packagePath, options) => {
-    (0, indexer_1.indexer)(packagePath || process.cwd(), options.output);
+    .action((packagePath) => {
+    (0, indexer_1.indexer)(packagePath || process.cwd());
 });
 program
     .command("distribute")

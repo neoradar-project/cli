@@ -1,11 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AUTO_FOLDER = void 0;
+exports.LOCAL_LAYER_SLUG = exports.LOCAL_LAYER_NAME = exports.LOCAL_MAPS_FILE = exports.AUTO_FOLDER = void 0;
 exports.parseMaps = parseMaps;
-exports.mergeMapsByFolder = mergeMapsByFolder;
+exports.buildMapLayers = buildMapLayers;
 const geo_helper_1 = require("../../../helper/geo-helper");
 const topsky_helper_1 = require("../topsky-helper");
 const topsky_lexer_1 = require("./topsky-lexer");
+const layer_file_1 = require("../../../helper/layer-file");
+const logger_1 = require("../../../helper/logger");
 const topsky_plugin_colours_1 = require("./topsky-plugin-colours");
 const topsky_settings_1 = require("./topsky-settings");
 // The folder TopSky itself gives an automatically activating map that names none.
@@ -234,14 +236,44 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
     closeMap();
     return result;
 }
-// Merges every converted map by its folder, which is the one geojson file per folder the client
-// loads. parseMaps leaves no map without one.
-function mergeMapsByFolder(maps) {
-    const merged = {};
-    for (const map of maps) {
-        const collection = merged[map.folder] ?? (merged[map.folder] = { type: "FeatureCollection", features: [] });
-        collection.features.push(...map.featureCollection.features);
+// TopSkyMapsLocal.txt is TopSky's LMAPS folder, whatever FOLDER its maps name.
+exports.LOCAL_MAPS_FILE = "topskymapslocal.txt";
+exports.LOCAL_LAYER_NAME = "LMAPS";
+exports.LOCAL_LAYER_SLUG = "local";
+/**
+ * Merges every converted map into the layer its folder names, one item row per map. Two folders
+ * whose slugs are the same would write one file, so neither is written and both are named.
+ */
+function buildMapLayers(files) {
+    const byName = new Map();
+    for (const { file, version, maps } of files) {
+        const local = file.toLowerCase() === exports.LOCAL_MAPS_FILE;
+        for (const map of maps) {
+            const name = local ? exports.LOCAL_LAYER_NAME : map.folder;
+            let layer = byName.get(name);
+            if (!layer) {
+                layer = { slug: local ? exports.LOCAL_LAYER_SLUG : (0, layer_file_1.layerSlug)(name), name, file, version, items: [], features: [] };
+                byName.set(name, layer);
+            }
+            const uuid = (0, topsky_helper_1.getUUID)(map);
+            if (!layer.items.some((item) => item.uuid === uuid))
+                layer.items.push({ uuid, name: map.name });
+            layer.features.push(...map.featureCollection.features);
+        }
     }
-    return merged;
+    const bySlug = new Map();
+    for (const layer of byName.values())
+        bySlug.set(layer.slug, [...(bySlug.get(layer.slug) ?? []), layer]);
+    const result = { layers: [], refusedFolders: [] };
+    for (const [slug, layers] of bySlug) {
+        if (layers.length === 1) {
+            result.layers.push(layers[0]);
+            continue;
+        }
+        const names = layers.map((layer) => `"${layer.name}"`).join(" and ");
+        (0, logger_1.logTopSkyParsingWarning)(layers[0].file, 0, "", `folders ${names} would both be written as ${layer_file_1.MAPS_FOLDER}/${slug}.geojson, so neither is written; rename one`);
+        result.refusedFolders.push(...layers.map((layer) => layer.name));
+    }
+    return result;
 }
 //# sourceMappingURL=topsky-maps.js.map

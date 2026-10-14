@@ -9,6 +9,7 @@ exports.getFeatureName = getFeatureName;
 exports.generateGeoJsonFilesForType = generateGeoJsonFilesForType;
 const fs_1 = __importDefault(require("fs"));
 const readline_1 = __importDefault(require("readline"));
+const layer_file_1 = require("./helper/layer-file");
 const getCurrentAiracCycle = () => {
     const today = new Date();
     const year = today.getUTCFullYear();
@@ -90,16 +91,23 @@ function getFeatureName(feature) {
     }
     return null;
 }
-async function generateGeoJsonFilesForType(path, fileOrTypeName, allFeatures) {
-    const features = allFeatures;
-    const geojson = {
-        type: "FeatureCollection",
-        features: features,
-    };
-    const data = JSON.stringify(geojson);
+// A sector-file layer: the item rows are named before a label's "value" moves to "text", so an item
+// keeps the name it had, quotes and all; the drawn text is the value without its enclosing quotes.
+async function generateGeoJsonFilesForType(path, fileOrTypeName, allFeatures, sourceFile) {
     const formattedType = fileOrTypeName.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-    const filePath = `${path}/${formattedType}.geojson`;
-    fs_1.default.writeFileSync(filePath, data, "utf8");
+    const items = (0, layer_file_1.itemsFromFeatures)(allFeatures, getFeatureName);
+    for (const feature of allFeatures) {
+        const properties = feature.properties;
+        if (!properties || typeof properties.value !== "string")
+            continue;
+        properties.text = properties.value.replace(/^"+|"+$/g, "");
+        delete properties.value;
+    }
+    (0, layer_file_1.writeLayerFile)(`${path}/${formattedType}.geojson`, {
+        name: formattedType,
+        origin: { kind: "sector-file", file: sourceFile },
+        items,
+    }, allFeatures);
 }
 const convertColorFeaturePropertyToGeojsonProperties = (feature, isPolygon = false) => {
     const { properties } = feature;

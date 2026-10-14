@@ -31,7 +31,7 @@ const distributeCommand = async (packageEnvironmentPath, newPackageName, newVers
     try {
         if (!skipIndexing) {
             spinner.text = `Running the indexer...`;
-            await (0, indexer_1.indexer)(packageEnvironmentPath, undefined, true);
+            await (0, indexer_1.indexer)(packageEnvironmentPath, true);
             spinner.info(`Indexer completed successfully.`);
         }
         spinner.text = `Updating manifest general information...`;

@@ -221,7 +221,7 @@ const convert = async (packagePath, skipProfiles, timezone) => {
         (skipProfiles ? "" : "   • Override existing STP profiles\n") +
         "   • Override server-dataset.json next to the package folder\n" +
         "   • Add missing layers to the manifest\n" +
-        "   • Index all elements overriding the index in the NSE\n" +
+        "   • Remove the retired mapItemsIndex from the NSE (the item tables are in the layer files)\n" +
         "IT WILL NOT:\n" +
         "   • Remove or edit existing layers in your manifest\n" +
         "   • Remove custom geojson datasets\n" +
@@ -245,7 +245,7 @@ const convert = async (packagePath, skipProfiles, timezone) => {
     await convertAtlasFolder(packagePath);
     const parsedAtcData = await atc_data_parser_1.atcData.parseAtcdata(packagePath, eseResult?.parsedEse);
     // Running the indexer after conversion
-    await (0, indexer_1.indexer)(packagePath, `${datasetsOutputPath}/nse.json`, true);
+    await (0, indexer_1.indexer)(packagePath, true);
     if (eseResult) {
         const artifactSpinner = (0, ora_1.default)("Writing server dataset artifact...").start();
         const written = (0, server_dataset_1.runServerDatasetStep)(packagePath, parsedAtcData, {
