@@ -36,8 +36,8 @@ exports.parseColorDef = parseColorDef;
 const getUUID = (map) => (0, layer_file_1.layerSlug)(`${map.name}-${map.folder}`);
 exports.getUUID = getUUID;
 const pushFeatureIfValid = (currentLineString, currentMultiLineString, 
-// null writes no lineStyle, so the layer's own style colours the feature.
-color, map) => {
+// What the feature draws with: its lineStyle and zoom limits, empty for the layer's own style.
+drawn, map) => {
     if (currentLineString && currentLineString.coordinates.length > 0) {
         const feature = {
             type: "Feature",
@@ -46,7 +46,7 @@ color, map) => {
                 name: map.name,
                 type: map.folder,
                 uuid: (0, exports.getUUID)(map),
-                ...(color ? { lineStyle: { color: color } } : {}),
+                ...drawn,
             },
         };
         map.featureCollection.features.push(feature);
@@ -59,7 +59,7 @@ color, map) => {
                 name: map.name,
                 type: map.folder,
                 uuid: (0, exports.getUUID)(map),
-                ...(color ? { lineStyle: { color: color } } : {}),
+                ...drawn,
             },
         };
         map.featureCollection.features.push(feature);

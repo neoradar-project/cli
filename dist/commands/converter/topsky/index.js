@@ -14,6 +14,7 @@ const logger_1 = require("../../../helper/logger");
 const topsky_areas_1 = require("./topsky-areas");
 const topsky_msaw_1 = require("./topsky-msaw");
 const topsky_maps_1 = require("./topsky-maps");
+const topsky_names_1 = require("./topsky-names");
 const layer_file_1 = require("../../../helper/layer-file");
 const topsky_radars_1 = require("./topsky-radars");
 const topsky_settings_1 = require("./topsky-settings");
@@ -52,10 +53,16 @@ function defaultTimezone() {
 function wants(options, stage) {
     return !options.only || options.only.includes(stage);
 }
-// TopSky's own version string, which the guide puts on a //VERSION: line.
-function versionOf(content) {
-    const match = /^\s*\/\/VERSION:(.*)$/m.exec(content);
-    return match ? match[1].trim() : null;
+function addCounts(into, from) {
+    for (const [key, count] of Object.entries(from))
+        into[key] = (into[key] ?? 0) + count;
+}
+// "LINE 3523, ACTIVE 1647, ...", the most used first.
+function countList(counts) {
+    return Object.entries(counts)
+        .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
+        .map(([key, count]) => `${key} ${count}`)
+        .join(", ");
 }
 function write(filePath, body) {
     fs_1.default.mkdirSync(path_1.default.dirname(filePath), { recursive: true });
@@ -119,11 +126,15 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         refused: 0,
         refusedFolders: 0,
         refusedMaps: 0,
+        lines: {},
+        notConverted: {},
         colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
     };
     const settings = wants(options, "maps") ? readSettings(folder, entries) : (0, topsky_settings_1.emptySettings)();
     let radarSection = null;
     const radarsDataset = readRadars(datasetsPath);
+    // A map position written as a name is looked up in the sector-file datasets already written.
+    const names = (0, topsky_names_1.positionNamesFrom)(datasetsPath);
     for (const entry of entries) {
         const lower = entry.toLowerCase();
         if (!(lower in KNOWN_FILES)) {
@@ -147,10 +158,12 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         const content = fs_1.default.readFileSync(path_1.default.join(folder, entry), "utf8");
         switch (stage) {
             case "maps": {
-                const parsed = (0, topsky_maps_1.parseMaps)(entry, content, settings);
-                mapsFiles.push({ file: entry, version: versionOf(content), maps: parsed.maps });
+                const parsed = (0, topsky_maps_1.parseMaps)(entry, content, settings, names);
+                mapsFiles.push({ file: entry, version: (0, topsky_maps_1.versionOf)(content), maps: parsed.maps, symbols: parsed.symbols });
                 mapsSummary.parsed += parsed.maps.length;
                 mapsSummary.refused += parsed.refused;
+                addCounts(mapsSummary.lines, parsed.lines);
+                addCounts(mapsSummary.notConverted, parsed.notConverted);
                 for (const source of Object.keys(parsed.colours)) {
                     mapsSummary.colours[source] += parsed.colours[source];
                 }
@@ -209,6 +222,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
             (0, layer_file_1.writeLayerFile)(filePath, {
                 name: layer.name,
                 origin: { kind: "topsky-maps", file: layer.file, ...(layer.version ? { version: layer.version } : {}) },
+                ...(Object.keys(layer.symbols).length > 0 ? { symbols: layer.symbols } : {}),
                 items: layer.items,
             }, layer.features);
             result.written.push(filePath);
@@ -221,6 +235,10 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
     if (result.maps) {
         const colours = mapsSummary.colours;
         spinner?.info(`Map colours: ${colours.colordef} by COLORDEF, ${colours.settings} from the settings files, ${colours.pluginDefault} plugin defaults, ${colours.unknown} unknown. Maps refused for having no FOLDER and no ACTIVE line: ${mapsSummary.refused}.`);
+        spinner?.info(`Map lines read: ${countList(mapsSummary.lines)}.`);
+        if (Object.keys(mapsSummary.notConverted).length > 0) {
+            spinner?.info(`Map lines read but not converted until a later map items step: ${countList(mapsSummary.notConverted)}.`);
+        }
     }
     result.warnings = logger_1.topSkyParsingErrorCount - before;
     return result;

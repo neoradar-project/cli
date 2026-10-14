@@ -51,6 +51,7 @@ function buildLayerFile(header, features) {
         type: "FeatureCollection",
         name: header.name,
         origin: header.origin,
+        ...(header.symbols ? { symbols: header.symbols } : {}),
         items: header.items,
         features,
     };

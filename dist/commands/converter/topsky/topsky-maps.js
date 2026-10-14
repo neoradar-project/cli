@@ -3,7 +3,12 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.LOCAL_LAYER_SLUG = exports.LOCAL_LAYER_NAME = exports.LOCAL_MAPS_FILE = exports.AUTO_FOLDER = void 0;
 exports.parseMaps = parseMaps;
 exports.buildMapLayers = buildMapLayers;
-const geo_helper_1 = require("../../../helper/geo-helper");
+exports.versionOf = versionOf;
+const topsky_coords_1 = require("./topsky-coords");
+const topsky_position_1 = require("./topsky-position");
+const topsky_map_styles_1 = require("./topsky-map-styles");
+const topsky_map_text_1 = require("./topsky-map-text");
+const topsky_symbols_1 = require("./topsky-symbols");
 const topsky_helper_1 = require("../topsky-helper");
 const topsky_lexer_1 = require("./topsky-lexer");
 const layer_file_1 = require("../../../helper/layer-file");
@@ -13,18 +18,45 @@ const topsky_settings_1 = require("./topsky-settings");
 // The folder TopSky itself gives an automatically activating map that names none.
 exports.AUTO_FOLDER = "AUTO";
 /**
- * The map conversion: the eight keywords it has always read (COLORDEF, MAP, FOLDER, COLOR, COORD,
- * COORDLINE, COORDPOLY, LINE), plus ACTIVE only as far as knowing that a map has one. The
- * conditional map system (the ACTIVE rules themselves, ZOOM, LAYER, STYLE, SYMBOL, TEXT, ASRDATA,
- * SCTFILEDATA) is its own roadmap and still lands nowhere; this file is where it will go.
+ * The map conversion: every drawing a map makes (LINE, COORD, COORDLINE, COORDPOLY, TEXT, SYMBOL)
+ * with the state it is drawn in (COLOR, STYLE, ZOOM, FONTSIZE, FONTSTYLE, TEXTALIGN), the
+ * definitions it names (COLORDEF, LINESTYLEDEF, SYMBOLDEF) and each map's MAP, FOLDER and LAYER.
+ * ACTIVE is read only as far as knowing that a map has one; the rules, ASRDATA and SCTFILEDATA
+ * are later steps of the map items roadmap.
  */
-function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings)()) {
+// Keywords the guide defines that a later step of the map items roadmap converts: the ACTIVE
+// rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
+// counted in the run summary, and not drawn.
+const LATER_KEYWORDS = new Set([
+    "ACTIVE", "AND_ACTIVE", "ASRDATA", "FILTER_ASR", "FILTER_ASR_OFF", "FILTERS_OFF", "FILTER_ID",
+    "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "SCTFILEDATA", "SCTFILEDATA/MONO",
+    "SCTDATA", "SCTFILEPATH", "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
+    "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
+    "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
+    "COORD_HM", "COORD_LIST",
+]);
+function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings)(), names = () => null) {
     const result = {
         maps: [],
         refused: 0,
         colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
+        symbols: {},
+        lines: {},
+        notConverted: {},
     };
     const colourDefs = new Map();
+    // TopSky's own version string, which a label's <VersionString> is replaced by.
+    const version = versionOf(content);
+    // A TEXTALIGN before the first map is the file's default; one inside a map lasts to its end.
+    let fileAlign = {};
+    let textAlign = {};
+    let fontSize = null;
+    let fontStyle = null;
+    // A SYMBOLDEF's element lines follow it up to the next line of any other kind.
+    let symbol = null;
+    // Each SYMBOLDEF by its name lowercased, as a SYMBOL line may spell it either way.
+    const symbolNames = new Map();
+    const lineStyleDefs = new Map();
     const warnedUnreadable = new Set();
     let currentMap = (0, topsky_helper_1.createEmptyMap)();
     let currentHeader = null;
@@ -32,7 +64,15 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
     // null draws with no colour of its own: none named yet in this map, or a name nothing defines.
     let lineColour = null;
     let fillColour = null;
+    // COLOR's third name: the background of a hatched COORDPOLY fill.
+    let fillBackground = null;
     let lineColourNamed = false;
+    // Set by a STYLE line; until one, a line is TopSky's solid 1-pixel default and writes neither.
+    let lineWidth = null;
+    let lineDash = topsky_map_styles_1.SOLID;
+    // Set by ZOOM lines: what is drawn after one is not drawn below the first or above the second.
+    let minPixelsPerNm = null;
+    let maxPixelsPerNm = null;
     let fillColourNamed = false;
     let warnedNoColour = false;
     let currentLineString = null;
@@ -66,6 +106,75 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         (0, topsky_lexer_1.warn)(line, `colour "${name}" is defined by no COLORDEF, settings file or plugin default, so what it draws carries no colour`);
         return null;
     };
+    // The point a line names from field `index`: a latitude and a longitude field, else one
+    // <position> field holding coordinates or a name. Null when it is neither.
+    const pointAt = (line, index) => {
+        const pair = (0, topsky_position_1.readLatLon)(line.fields[index], line.fields[index + 1]);
+        if (pair) {
+            const at = (0, topsky_coords_1.toMercator)(pair);
+            return at ? { at, fields: 2 } : null;
+        }
+        const token = line.fields[index] ?? "";
+        const coordinates = (0, topsky_position_1.readPositionToken)(token);
+        if (coordinates) {
+            const at = (0, topsky_coords_1.toMercator)(coordinates);
+            return at ? { at, fields: 1 } : null;
+        }
+        const named = names(token);
+        if (!named)
+            return null;
+        if (named.places > 1)
+            (0, topsky_lexer_1.warn)(line, `"${token}" is at ${named.places} places in the sector file; the first is used`);
+        return { at: named.at, fields: 1 };
+    };
+    // What a line drawn now carries: the colour once one is named, the width and dashes once a STYLE
+    // line set them. Null when there is nothing to write.
+    const lineStyleNow = () => {
+        const style = {};
+        if (lineColour)
+            style.color = lineColour;
+        if (lineWidth !== null)
+            style.width = lineWidth;
+        if (lineDash.dashArray)
+            style.dashArray = lineDash.dashArray;
+        if (lineDash.hidden)
+            style.opacity = 0;
+        return Object.keys(style).length > 0 ? style : null;
+    };
+    // The zoom limits every drawing after a ZOOM line carries.
+    const zoomNow = () => ({
+        ...(minPixelsPerNm !== null ? { minPixelsPerNm } : {}),
+        ...(maxPixelsPerNm !== null ? { maxPixelsPerNm } : {}),
+    });
+    // A line drawn now: its lineStyle when there is one to write, and its zoom limits.
+    const lineDrawnNow = () => {
+        const lineStyle = lineStyleNow();
+        return { ...(lineStyle ? { lineStyle } : {}), ...zoomNow() };
+    };
+    // What a label drawn now carries as its textStyle, omitted when it has nothing to say.
+    const textStyleNow = (align, offset) => {
+        const style = {
+            ...(lineColour ? { color: lineColour } : {}),
+            ...(fontSize ?? {}),
+            ...(fontStyle ?? {}),
+            ...align,
+            ...(offset ? { offset } : {}),
+        };
+        return Object.keys(style).length > 0 ? { textStyle: style } : {};
+    };
+    // The alignment of one TEXT or SYMBOL line: its own flags after a slash, else the map's.
+    const alignOf = (line) => {
+        const slash = line.fields[0].indexOf("/");
+        return slash < 0 ? textAlign : (0, topsky_map_text_1.parseTextAlign)(line, line.fields[0].slice(slash + 1));
+    };
+    const pushPoint = (at, drawn) => {
+        currentMap.featureCollection.features.push({
+            type: "Feature",
+            geometry: { type: "Point", coordinates: at },
+            properties: { type: currentMap.folder, uuid: (0, topsky_helper_1.getUUID)(currentMap), ...drawn, ...zoomNow() },
+        });
+    };
+    const label = (text) => (version ? text.split("<VersionString>").join(version) : text);
     const warnNoColourOnce = (line) => {
         if (warnedNoColour)
             return;
@@ -77,7 +186,7 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             if (currentLineStringStart)
                 warnNoColourOnce(currentLineStringStart);
         }
-        const reset = (0, topsky_helper_1.pushFeatureIfValid)(currentLineString, currentMultiLineString, lineColour, currentMap);
+        const reset = (0, topsky_helper_1.pushFeatureIfValid)(currentLineString, currentMultiLineString, lineDrawnNow(), currentMap);
         currentLineString = reset.lineString;
         currentMultiLineString = reset.multiLineString;
     };
@@ -109,12 +218,79 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         currentAutomatic = false;
         lineColour = null;
         fillColour = null;
+        fillBackground = null;
         lineColourNamed = false;
+        lineWidth = null;
+        lineDash = topsky_map_styles_1.SOLID;
+        textAlign = fileAlign;
+        fontSize = null;
+        fontStyle = null;
+        minPixelsPerNm = null;
+        maxPixelsPerNm = null;
         fillColourNamed = false;
         warnedNoColour = false;
     };
+    const finishSymbol = () => {
+        if (!symbol)
+            return;
+        if (symbol.name) {
+            result.symbols[symbol.name] = symbol.finish();
+            symbolNames.set(symbol.name.toLowerCase(), symbol.name);
+        }
+        symbol = null;
+    };
     for (const line of (0, topsky_lexer_1.lex)(file, content)) {
         const raw = line.raw;
+        const keyword = line.keyword.split("/")[0];
+        result.lines[keyword] = (result.lines[keyword] ?? 0) + 1;
+        if (topsky_symbols_1.SYMBOL_ELEMENT_KEYWORDS.includes(line.keyword)) {
+            if (symbol)
+                symbol.add(line);
+            else
+                (0, topsky_lexer_1.warn)(line, `${line.keyword} is outside a SYMBOLDEF, so it draws nothing`);
+            continue;
+        }
+        finishSymbol();
+        if (line.keyword === "SYMBOLDEF") {
+            symbol = new topsky_symbols_1.SymbolBuilder(line);
+            if (!symbol.name)
+                (0, topsky_lexer_1.warn)(line, "SYMBOLDEF needs a name, so its elements are not used");
+            continue;
+        }
+        if (line.keyword === "SYMBOL" || line.keyword.startsWith("SYMBOL/")) {
+            const align = alignOf(line);
+            if (align === undefined)
+                continue;
+            const written = line.fields[1] ?? "";
+            const at = pointAt(line, 2);
+            if (!written || !at) {
+                (0, topsky_lexer_1.warn)(line, "SYMBOL needs a symbol name and coordinates or a name the sector file holds");
+                continue;
+            }
+            const labelIndex = 2 + at.fields;
+            const after = line.fields.length - labelIndex;
+            if (after !== 0 && after !== 1 && after !== 3) {
+                (0, topsky_lexer_1.warn)(line, "SYMBOL needs a label and two offsets, or nothing after its position");
+                continue;
+            }
+            if (after === 1)
+                (0, topsky_lexer_1.warn)(line, "SYMBOL has a label and no offsets, so the label is drawn at the symbol");
+            const offset = after === 3 ? (0, topsky_map_text_1.parseOffset)(line, labelIndex + 1) : null;
+            if (offset === undefined)
+                continue;
+            const defined = symbolNames.get(written.toLowerCase());
+            if (!defined)
+                (0, topsky_lexer_1.warn)(line, `symbol "${written}" is no SYMBOLDEF in this file, so it draws only if the package's shapes.json defines it`);
+            if (!lineColourNamed)
+                warnNoColourOnce(line);
+            const text = line.fields[labelIndex] ?? "";
+            pushPoint(at.at, {
+                symbol: defined ?? written,
+                ...(lineColour ? { lineStyle: { color: lineColour } } : {}),
+                ...(text ? { text: label(text), ...textStyleNow(align, offset) } : {}),
+            });
+            continue;
+        }
         if (line.keyword === "COLORDEF") {
             const colorDef = (0, topsky_helper_1.parseColorDef)(raw);
             if (colorDef) {
@@ -125,10 +301,99 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             }
             continue;
         }
+        if (line.keyword === "LINESTYLEDEF") {
+            const defined = (0, topsky_map_styles_1.parseLineStyleDef)(line);
+            if (defined)
+                lineStyleDefs.set(defined[0], defined[1]);
+            continue;
+        }
+        if (line.keyword === "STYLE") {
+            // What is already drawn keeps the style it was drawn in.
+            flushLines();
+            const { style, width } = (0, topsky_map_styles_1.parseStyle)(line, lineStyleDefs);
+            lineDash = style;
+            lineWidth = width;
+            continue;
+        }
+        if (line.keyword === "ZOOM") {
+            // What is already drawn keeps the limits it was drawn under.
+            flushLines();
+            const zoom = Number(line.fields[1]);
+            if (!Number.isFinite(zoom) || zoom === 0) {
+                (0, topsky_lexer_1.warn)(line, "ZOOM needs a number of pixels per nautical mile, positive or negative");
+            }
+            else if (zoom > 0) {
+                minPixelsPerNm = Math.max(minPixelsPerNm ?? 0, zoom);
+            }
+            else {
+                maxPixelsPerNm = Math.min(maxPixelsPerNm ?? Infinity, -zoom);
+            }
+            continue;
+        }
+        if (line.keyword === "TEXTALIGN") {
+            const align = (0, topsky_map_text_1.parseTextAlign)(line, line.fields[1] ?? "");
+            if (align === undefined)
+                continue;
+            if (currentHeader)
+                textAlign = align;
+            else
+                fileAlign = textAlign = align;
+            continue;
+        }
+        if (line.keyword === "FONTSIZE") {
+            const size = (0, topsky_map_text_1.parseFontSize)(line);
+            if (size !== undefined)
+                fontSize = size;
+            continue;
+        }
+        if (line.keyword === "FONTSTYLE") {
+            const style = (0, topsky_map_text_1.parseFontStyle)(line);
+            if (style !== undefined)
+                fontStyle = style;
+            continue;
+        }
+        if (line.keyword === "TEXT" || line.keyword.startsWith("TEXT/")) {
+            const align = alignOf(line);
+            if (align === undefined)
+                continue;
+            const at = pointAt(line, 1);
+            if (!at) {
+                (0, topsky_lexer_1.warn)(line, "TEXT holds neither coordinates nor a name the sector file holds");
+                continue;
+            }
+            const labelIndex = 1 + at.fields;
+            const after = line.fields.length - labelIndex - 1;
+            if (after !== 0 && after !== 2) {
+                (0, topsky_lexer_1.warn)(line, "TEXT needs a label, then two offsets or none");
+                continue;
+            }
+            const offset = (0, topsky_map_text_1.parseOffset)(line, labelIndex + 1);
+            if (offset === undefined)
+                continue;
+            const text = line.fields[labelIndex] ?? "";
+            if (!text) {
+                (0, topsky_lexer_1.warn)(line, "TEXT has no label, so it draws nothing");
+                continue;
+            }
+            if (!lineColourNamed)
+                warnNoColourOnce(line);
+            pushPoint(at.at, { text: label(text), ...textStyleNow(align, offset) });
+            continue;
+        }
         if (line.keyword === "MAP") {
             closeMap();
             currentMap.name = line.fields.slice(1).join(":").trim();
             currentHeader = line;
+            continue;
+        }
+        if (line.keyword === "LAYER") {
+            const order = Number(line.fields[1]);
+            if (Number.isInteger(order) && order !== 0 && Math.abs(order) <= 999) {
+                currentMap.order = order;
+            }
+            else {
+                (0, topsky_lexer_1.warn)(line, "LAYER needs a whole number from -999 to -1 or 1 to 999, so the map stays in layer 1");
+            }
             continue;
         }
         if (line.keyword === "FOLDER") {
@@ -138,6 +403,7 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         if (line.keyword === "ACTIVE") {
             if (currentHeader)
                 currentAutomatic = true;
+            result.notConverted.ACTIVE = (result.notConverted.ACTIVE ?? 0) + 1;
             continue;
         }
         if (line.keyword === "COLOR") {
@@ -158,9 +424,8 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
                 fillColour = lineColour;
                 fillColourNamed = true;
             }
-            // The hatch background is not written yet; the name is still checked.
             if (fillBackgroundName)
-                resolveColour(line, fillBackgroundName);
+                fillBackground = resolveColour(line, fillBackgroundName);
             continue;
         }
         if (line.keyword === "COORD") {
@@ -168,16 +433,19 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
                 currentLineString = { type: "LineString", coordinates: [] };
                 currentLineStringStart = line;
             }
-            if (line.fields.length !== 3) {
-                (0, topsky_lexer_1.warn)(line, "COORD needs a latitude and a longitude");
+            if (line.fields.length !== 3 && line.fields.length !== 2) {
+                (0, topsky_lexer_1.warn)(line, "COORD needs a latitude and a longitude, or one position");
                 continue;
             }
-            const cartesian = geo_helper_1.geoHelper.convertESEGeoCoordinatesToCartesian(line.fields[1], line.fields[2]);
-            if (cartesian) {
-                currentLineString.coordinates.push(cartesian);
+            const at = pointAt(line, 1);
+            if (at && at.fields === line.fields.length - 1) {
+                currentLineString.coordinates.push(at.at);
+            }
+            else if (!at) {
+                (0, topsky_lexer_1.warn)(line, "COORD holds neither coordinates nor a name the sector file holds");
             }
             else {
-                (0, topsky_lexer_1.warn)(line, "COORD holds coordinates that cannot be read");
+                (0, topsky_lexer_1.warn)(line, "COORD needs a latitude and a longitude, or one position");
             }
             continue;
         }
@@ -185,7 +453,7 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             if (currentLineString) {
                 if (!lineColourNamed && currentLineString.coordinates.length > 0)
                     warnNoColourOnce(line);
-                const reset = (0, topsky_helper_1.pushFeatureIfValid)(currentLineString, null, lineColour, currentMap);
+                const reset = (0, topsky_helper_1.pushFeatureIfValid)(currentLineString, null, lineDrawnNow(), currentMap);
                 currentLineString = reset.lineString;
             }
             continue;
@@ -194,6 +462,13 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             if (currentLineString && currentLineString.coordinates.length > 0) {
                 if (!lineColourNamed && !fillColourNamed)
                     warnNoColourOnce(line);
+                // LINEs drawn before the polygon are written before it, not lost with its vertices.
+                (0, topsky_helper_1.pushFeatureIfValid)(null, currentMultiLineString, lineDrawnNow(), currentMap);
+                // The edge is the polygon's own lineStyle, so it is drawn only in a colour this map named.
+                const pattern = (0, topsky_map_styles_1.parseFillPattern)(line);
+                const fillStyle = pattern
+                    ? { ...(fillColour ? { color: fillColour } : {}), ...pattern, ...(fillBackground ? { backgroundColor: fillBackground } : {}) }
+                    : null;
                 currentMap.featureCollection.features.push({
                     type: "Feature",
                     geometry: { type: "Polygon", coordinates: [currentLineString.coordinates] },
@@ -201,8 +476,9 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
                         name: currentMap.name,
                         type: currentMap.folder,
                         uuid: (0, topsky_helper_1.getUUID)(currentMap),
-                        ...(lineColour ? { lineStyle: { color: lineColour } } : {}),
-                        ...(fillColour ? { fillStyle: { color: fillColour } } : {}),
+                        ...(lineColour ? { lineStyle: lineStyleNow() } : {}),
+                        ...zoomNow(),
+                        ...(fillStyle && Object.keys(fillStyle).length > 0 ? { fillStyle } : {}),
                     },
                 });
                 currentLineString = null;
@@ -216,23 +492,30 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             }
             // A trailing separator leaves one empty field behind the two pairs.
             const fields = line.fields.length === 6 && line.fields[5] === "" ? line.fields.slice(0, 5) : line.fields;
-            if (fields.length !== 5) {
-                (0, topsky_lexer_1.warn)(line, "LINE needs two coordinate pairs");
+            if (fields.length !== 5 && fields.length !== 3) {
+                (0, topsky_lexer_1.warn)(line, "LINE needs two coordinate pairs or two positions");
                 continue;
             }
-            const from = geo_helper_1.geoHelper.convertESEGeoCoordinatesToCartesian(fields[1], fields[2]);
-            const to = geo_helper_1.geoHelper.convertESEGeoCoordinatesToCartesian(fields[3], fields[4]);
-            if (from && to) {
+            const from = pointAt(line, 1);
+            const to = from ? pointAt(line, 1 + from.fields) : null;
+            if (from && to && 1 + from.fields + to.fields === fields.length) {
                 if (!lineColourNamed)
                     warnNoColourOnce(line);
-                currentMultiLineString.coordinates.push([from, to]);
+                currentMultiLineString.coordinates.push([from.at, to.at]);
             }
             else {
-                (0, topsky_lexer_1.warn)(line, "LINE holds coordinates that cannot be read");
+                (0, topsky_lexer_1.warn)(line, "LINE holds neither coordinates nor names the sector file holds");
             }
             continue;
         }
+        if (LATER_KEYWORDS.has(line.keyword)) {
+            result.notConverted[line.keyword] = (result.notConverted[line.keyword] ?? 0) + 1;
+        }
+        else {
+            (0, topsky_lexer_1.warn)(line, `"${line.fields[0]}" is not a TopSky maps keyword, so the line is not read`);
+        }
     }
+    finishSymbol();
     closeMap();
     return result;
 }
@@ -249,7 +532,7 @@ function buildMapLayers(files) {
     const result = { layers: [], refusedFolders: [], refusedMaps: [] };
     const collided = refuseCollidingMaps(files, result);
     const byName = new Map();
-    for (const { file, version, maps } of files) {
+    for (const { file, version, maps, symbols = {} } of files) {
         const local = file.toLowerCase() === exports.LOCAL_MAPS_FILE;
         for (const map of maps) {
             const uuid = (0, topsky_helper_1.getUUID)(map);
@@ -258,12 +541,18 @@ function buildMapLayers(files) {
             const name = local ? exports.LOCAL_LAYER_NAME : map.folder;
             let layer = byName.get(name);
             if (!layer) {
-                layer = { slug: local ? exports.LOCAL_LAYER_SLUG : (0, layer_file_1.layerSlug)(name), name, file, version, items: [], features: [] };
+                layer = { slug: local ? exports.LOCAL_LAYER_SLUG : (0, layer_file_1.layerSlug)(name), name, file, version, symbols: {}, items: [], features: [] };
                 byName.set(name, layer);
             }
-            if (!layer.items.some((item) => item.uuid === uuid))
-                layer.items.push({ uuid, name: map.name });
+            if (!layer.items.some((item) => item.uuid === uuid)) {
+                layer.items.push({ uuid, name: map.name, ...(map.order !== undefined ? { order: map.order } : {}) });
+            }
             layer.features.push(...map.featureCollection.features);
+            for (const feature of map.featureCollection.features) {
+                const named = feature.properties?.symbol;
+                if (typeof named === "string" && symbols[named] && !layer.symbols[named])
+                    layer.symbols[named] = symbols[named];
+            }
         }
     }
     const bySlug = new Map();
@@ -303,5 +592,10 @@ function refuseCollidingMaps(files, result) {
         (0, logger_1.logTopSkyParsingWarning)(owner.file, 0, "", `maps ${names} would both be the item ${uuid}, so neither is written; rename one`);
     }
     return collided;
+}
+// TopSky's //VERSION: line, which a map's <VersionString> is replaced by.
+function versionOf(content) {
+    const match = /^\s*\/\/VERSION:(.*)$/m.exec(content);
+    return match ? match[1].trim() || null : null;
 }
 //# sourceMappingURL=topsky-maps.js.map
