@@ -46,11 +46,13 @@ class AsrFolderConverter {
     NDBs: "ndb",
     Airports: "airport",
     Runways: "runway",
-    "Free text": "label",
+    "Free Text": "label",
   };
 
   private static pointTypes: Set<string> = new Set(["fix", "vor", "ndb", "airport"]);
   private static textOnlyTypes: Set<string> = new Set(["label"]);
+  // The free-text group EuroScope lists the sector file's [LABELS] under.
+  private static sctLabelGroup = "SCT2";
 
   private static createUniqueId(type: string, name: string): string {
     const typeStr = type.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
@@ -60,6 +62,15 @@ class AsrFolderConverter {
 
   private static cleanName(name: string): string {
     return name.trim();
+  }
+
+  // "Group\Text": an SCT [LABELS] line is the item of its own text, a FREETEXT group is one
+  // item, as the label dataset names them.
+  private static freeTextItemName(name: string): string {
+    const split = name.indexOf("\\");
+    if (split < 0) return name.trim();
+    const group = name.slice(0, split);
+    return group === this.sctLabelGroup ? name.slice(split + 1).trim() : group.trim();
   }
 
   private static parseAsrLines(lines: string[]): {
@@ -81,7 +92,9 @@ class AsrFolderConverter {
       const mappedType = this.layerTypeMapping[type];
       if (mappedType) {
         const item = this.parseLayerLine(mappedType, parts);
-        if (item) items.push(item);
+        // Every line of one free-text group is the one item, listed once.
+        const listed = item && this.textOnlyTypes.has(mappedType) && items.some((other) => other.uuid === item.uuid);
+        if (item && !listed) items.push(item);
       }
 
       // Window area line
@@ -115,7 +128,7 @@ class AsrFolderConverter {
     const name = parts[1].trim();
     if (!name) return null;
 
-    const cleanedName = this.cleanName(name);
+    const cleanedName = this.textOnlyTypes.has(type) ? this.freeTextItemName(name) : this.cleanName(name);
 
     const item: StpItem = {
       showLabel: false,
