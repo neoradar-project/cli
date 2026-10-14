@@ -118,6 +118,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         folders: 0,
         refused: 0,
         refusedFolders: 0,
+        refusedMaps: 0,
         colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
     };
     const settings = wants(options, "maps") ? readSettings(folder, entries) : (0, topsky_settings_1.emptySettings)();
@@ -214,7 +215,8 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         }
         mapsSummary.folders = built.layers.length;
         mapsSummary.refusedFolders = built.refusedFolders.length;
-        spinner?.info(`Maps: ${mapsSummary.parsed} maps merged into ${mapsSummary.folders} layers under ${layer_file_1.MAPS_FOLDER}/; ${mapsSummary.refusedFolders} folders refused for sharing a file name.`);
+        mapsSummary.refusedMaps = built.refusedMaps.length;
+        spinner?.info(`Maps: ${mapsSummary.parsed} maps merged into ${mapsSummary.folders} layers under ${layer_file_1.MAPS_FOLDER}/; ${mapsSummary.refusedFolders} folders refused for sharing a file name, ${mapsSummary.refusedMaps} maps for sharing a uuid.`);
     }
     if (result.maps) {
         const colours = mapsSummary.colours;

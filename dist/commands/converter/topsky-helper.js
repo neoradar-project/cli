@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.checkIfColourIsValid = exports.pushFeatureIfValid = exports.getUUID = exports.parseColorDef = exports.pushMapIfValid = exports.EMPTY_MAP = exports.createEmptyMap = void 0;
+const layer_file_1 = require("../../helper/layer-file");
 const logger_1 = require("../../helper/logger");
 const createEmptyMap = () => ({
     name: "",
@@ -31,10 +32,8 @@ const parseColorDef = (line) => {
     return [colorName, colorValues];
 };
 exports.parseColorDef = parseColorDef;
-const getUUID = (map) => {
-    // Generate a UUID based on the map name and folder
-    return `${map.name}-${map.folder}`.replace(/\s+/g, "-").toLowerCase();
-};
+// The map's item uuid: its name and folder, slugged as a layer file name is.
+const getUUID = (map) => (0, layer_file_1.layerSlug)(`${map.name}-${map.folder}`);
 exports.getUUID = getUUID;
 const pushFeatureIfValid = (currentLineString, currentMultiLineString, 
 // null writes no lineStyle, so the layer's own style colours the feature.

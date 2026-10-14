@@ -221,7 +221,7 @@ const convert = async (packagePath, skipProfiles, timezone) => {
         (skipProfiles ? "" : "   • Override existing STP profiles\n") +
         "   • Override server-dataset.json next to the package folder\n" +
         "   • Add missing layers to the manifest\n" +
-        "   • Remove the retired mapItemsIndex from the NSE (the item tables are in the layer files)\n" +
+        "   • Remove retired sections from the NSE: procedure (the server sends it) and mapItemsIndex (the item tables are in the layer files)\n" +
         "IT WILL NOT:\n" +
         "   • Remove or edit existing layers in your manifest\n" +
         "   • Remove custom geojson datasets\n" +
