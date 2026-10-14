@@ -3,10 +3,14 @@ import { join, parse, relative } from "path";
 import * as turf from "@turf/turf";
 import { toMercator } from "@turf/projection";
 
+import { layerSlug } from "../../helper/layer-file";
+
 interface StpItem {
   showLabel: boolean;
   uuid: string;
   pointType?: string;
+  // "off" forces the item off: TopSky's HideMaps.
+  show?: "off";
 }
 
 interface StpFile {
@@ -27,8 +31,13 @@ interface StpFile {
     zoom: number;
     orientation: number;
     items: StpItem[];
+    hideTags?: string[];
+    showTags?: string[];
   };
 }
+
+// The four TopSky lines an ASR carries for the plugin's maps, PLUGIN:TopSky plugin:<setting>:<list>.
+const TOPSKY_PLUGIN = "TopSky plugin";
 
 class AsrFolderConverter {
   private static layerTypeMapping: { [key: string]: string } = {
@@ -77,8 +86,12 @@ class AsrFolderConverter {
     items: StpItem[];
     centerPoint: { x: number; y: number } | null;
     windowArea: { minX: number; minY: number; maxX: number; maxY: number };
+    hideTags: string[];
+    showTags: string[];
   } {
     let items: StpItem[] = [];
+    const hideTags = new Set<string>();
+    const showTags = new Set<string>();
     let centerPoint: { x: number; y: number } | null = null;
     let windowArea = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
 
@@ -87,6 +100,11 @@ class AsrFolderConverter {
       if (parts.length < 2) continue;
 
       const type = parts[0].trim();
+
+      if (type === "PLUGIN" && parts[1]?.trim() === TOPSKY_PLUGIN) {
+        this.parseTopSkyLine(parts.slice(2).map((part) => part.trim()), items, hideTags, showTags);
+        continue;
+      }
 
       // If a layer line is found, parse it
       const mappedType = this.layerTypeMapping[type];
@@ -121,7 +139,35 @@ class AsrFolderConverter {
       }
     }
 
-    return { items, centerPoint, windowArea };
+    return { items, centerPoint, windowArea, hideTags: [...hideTags], showTags: [...showTags] };
+  }
+
+  /**
+   * HideMapData and ShowMapData are the tags a profile hides and shows, lowercased as the maps
+   * stage writes them; ShowMaps and HideMaps are "folder\map" lists, forcing each map on or off.
+   */
+  private static parseTopSkyLine(fields: string[], items: StpItem[], hideTags: Set<string>, showTags: Set<string>): void {
+    const [setting, ...rest] = fields;
+    switch (setting) {
+      case "HideMapData":
+      case "ShowMapData":
+        for (const tag of rest.join(":").split(",")) {
+          const name = tag.trim().toLowerCase();
+          if (name) (setting === "HideMapData" ? hideTags : showTags).add(name);
+        }
+        break;
+
+      case "ShowMaps":
+      case "HideMaps":
+        for (const map of rest) {
+          const slash = map.indexOf("\\");
+          if (slash <= 0) continue;
+          const uuid = layerSlug(`${map.slice(slash + 1)}-${map.slice(0, slash)}`);
+          items.splice(0, items.length, ...items.filter((item) => item.uuid !== uuid));
+          items.push(setting === "ShowMaps" ? { showLabel: false, uuid } : { showLabel: false, uuid, show: "off" });
+        }
+        break;
+    }
   }
 
   private static parseLayerLine(type: string, parts: string[]): StpItem | null {
@@ -147,7 +193,7 @@ class AsrFolderConverter {
   private static convertContent(asrContent: string, filename: string): StpFile {
     const lines = asrContent.split("\n");
 
-    const { items, centerPoint, windowArea } = this.parseAsrLines(lines);
+    const { items, centerPoint, windowArea, hideTags, showTags } = this.parseAsrLines(lines);
 
     return {
       name: parse(filename).name,
@@ -159,6 +205,8 @@ class AsrFolderConverter {
         zoom: 7,
         orientation: 0,
         items,
+        ...(hideTags.length > 0 ? { hideTags } : {}),
+        ...(showTags.length > 0 ? { showTags } : {}),
       },
     };
   }
