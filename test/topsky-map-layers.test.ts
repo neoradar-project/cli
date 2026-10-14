@@ -76,8 +76,8 @@ test("a TopSky layer has one item row per map, and the header comes before the f
 
   const file = "maps/release-delegation-lines.geojson";
   assert.deepEqual(run.layers[file].items, [
-    { uuid: "gatwick-release-release/delegation-lines", name: "Gatwick Release" },
-    { uuid: "heathrow-release-release/delegation-lines", name: "Heathrow Release" },
+    { uuid: "gatwick-release-release-delegation-lines", name: "Gatwick Release" },
+    { uuid: "heathrow-release-release-delegation-lines", name: "Heathrow Release" },
   ]);
   assert.deepEqual(run.keys[file], ["type", "name", "origin", "items", "features"]);
 });
@@ -106,4 +106,24 @@ test("two folders that slug to one file name are both refused, by name, and neit
   assert.ok(refusal, run.warnings.join("\n"));
   assert.match(refusal!, /"Release\/Delegation Lines" and "Release - Delegation Lines"/);
   assert.match(refusal!, /maps\/release-delegation-lines\.geojson/);
+});
+
+test("a map's uuid is its name and folder slugged as a file name is, so a folder's slash is no part of it", async () => {
+  const run = await convertMaps({ "TopSkyMaps.txt": ["MAP:Farnborough RMA (LL East)", "FOLDER:SMAA/FAVA", "LINE:N051.10.00.000:W000.10.00.000:N051.11.00.000:W000.11.00.000"] });
+
+  const layer = run.layers["maps/smaa-fava.geojson"];
+  assert.deepEqual(layer.items, [{ uuid: "farnborough-rma-ll-east-smaa-fava", name: "Farnborough RMA (LL East)" }]);
+  assert.deepEqual(layer.features.map((feature) => feature.properties?.uuid), ["farnborough-rma-ll-east-smaa-fava"]);
+});
+
+test("two maps whose names slug to one uuid are both refused, by name, and neither is written", async () => {
+  const line = "LINE:N051.10.00.000:W000.10.00.000:N051.11.00.000:W000.11.00.000";
+  const run = await convertMaps({ "TopSkyMaps.txt": ["MAP:Heathrow (East)", "FOLDER:RMAs", line, "MAP:Heathrow East", "FOLDER:RMAs", line, "MAP:Birmingham", "FOLDER:RMAs", line] });
+
+  assert.deepEqual(run.layers["maps/rmas.geojson"].items, [{ uuid: "birmingham-rmas", name: "Birmingham" }]);
+  assert.equal(run.layers["maps/rmas.geojson"].features.length, 1);
+  const refusal = run.warnings.find((warning) => /would both be the item/.test(warning));
+  assert.ok(refusal, run.warnings.join("\n"));
+  assert.match(refusal!, /"RMAs\\Heathrow \(East\)" and "RMAs\\Heathrow East"/);
+  assert.match(refusal!, /heathrow-east-rmas/);
 });

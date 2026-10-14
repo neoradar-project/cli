@@ -1,4 +1,5 @@
 import { Ora } from "ora";
+import { layerSlug } from "../../helper/layer-file";
 import { logSCTParsingWarning } from "../../helper/logger";
 
 export interface TopSkyMap {
@@ -39,10 +40,8 @@ export const parseColorDef = (line: string): [string, number[]] | undefined => {
   return [colorName, colorValues];
 };
 
-export const getUUID = (map: TopSkyMap): string => {
-  // Generate a UUID based on the map name and folder
-  return `${map.name}-${map.folder}`.replace(/\s+/g, "-").toLowerCase();
-};
+// The map's item uuid: its name and folder, slugged as a layer file name is.
+export const getUUID = (map: TopSkyMap): string => layerSlug(`${map.name}-${map.folder}`);
 
 export const pushFeatureIfValid = (
   currentLineString: GeoJSON.LineString | null,

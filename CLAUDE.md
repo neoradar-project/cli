@@ -184,7 +184,9 @@ writer; schema `@schemas/datasets/map-layer.schema.json`): `name`, `origin` (`ki
 `sector-file`, `topsky-maps` or `authored`, the source `file`, TopSky's `//VERSION:` string) and
 `items`, one `{uuid, name}` row per uuid the features carry. The client reads the header with a
 streaming reader, so the order is the contract, and it refuses a package holding a file with uuids
-and no table. A TopSky row is a map, named by its `MAP` line. A sector-file row is named by
+and no table. A TopSky row is a map, named by its `MAP` line; its uuid is the map name and folder
+slugged as a file name is (`getUUID`, `layerSlug`), so it holds only `a-z`, `0-9` and `-`, and two
+maps that slug to one uuid are both refused with a warning naming them. A sector-file row is named by
 `getFeatureName` BEFORE a label's `value` becomes `text` (the value without its enclosing quotes),
 so a label item keeps its quoted name. Two folders that slug to one file name are both refused
 with a warning naming them. `test/layer-file.test.ts`, `test/topsky-map-layers.test.ts`.

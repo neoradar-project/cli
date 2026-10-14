@@ -297,24 +297,31 @@ export interface MapLayersResult {
   layers: MapLayer[];
   // Folders not written because another folder slugs to the same file name.
   refusedFolders: string[];
+  // Maps not written, as folder\map, because another map slugs to the same uuid.
+  refusedMaps: string[];
 }
 
 /**
  * Merges every converted map into the layer its folder names, one item row per map. Two folders
- * whose slugs are the same would write one file, so neither is written and both are named.
+ * whose slugs are the same would write one file, so neither is written and both are named; two
+ * maps whose uuids are the same would be one item, so neither is written and both are named.
  */
 export function buildMapLayers(files: MapsFile[]): MapLayersResult {
+  const result: MapLayersResult = { layers: [], refusedFolders: [], refusedMaps: [] };
+  const collided = refuseCollidingMaps(files, result);
+
   const byName = new Map<string, MapLayer>();
   for (const { file, version, maps } of files) {
     const local = file.toLowerCase() === LOCAL_MAPS_FILE;
     for (const map of maps) {
+      const uuid = getUUID(map);
+      if (collided.has(uuid)) continue;
       const name = local ? LOCAL_LAYER_NAME : map.folder;
       let layer = byName.get(name);
       if (!layer) {
         layer = { slug: local ? LOCAL_LAYER_SLUG : layerSlug(name), name, file, version, items: [], features: [] };
         byName.set(name, layer);
       }
-      const uuid = getUUID(map);
       if (!layer.items.some((item) => item.uuid === uuid)) layer.items.push({ uuid, name: map.name });
       layer.features.push(...map.featureCollection.features);
     }
@@ -323,7 +330,6 @@ export function buildMapLayers(files: MapsFile[]): MapLayersResult {
   const bySlug = new Map<string, MapLayer[]>();
   for (const layer of byName.values()) bySlug.set(layer.slug, [...(bySlug.get(layer.slug) ?? []), layer]);
 
-  const result: MapLayersResult = { layers: [], refusedFolders: [] };
   for (const [slug, layers] of bySlug) {
     if (layers.length === 1) {
       result.layers.push(layers[0]);
@@ -339,4 +345,28 @@ export function buildMapLayers(files: MapsFile[]): MapLayersResult {
     result.refusedFolders.push(...layers.map((layer) => layer.name));
   }
   return result;
+}
+
+// The uuids two differently named maps share, each warned about once with both names.
+function refuseCollidingMaps(files: MapsFile[], result: MapLayersResult): Set<string> {
+  const owners = new Map<string, { file: string; maps: string[] }>();
+  for (const { file, maps } of files) {
+    for (const map of maps) {
+      const uuid = getUUID(map);
+      const who = `${map.folder}\\${map.name}`;
+      const owner = owners.get(uuid) ?? { file, maps: [] };
+      if (!owner.maps.includes(who)) owner.maps.push(who);
+      owners.set(uuid, owner);
+    }
+  }
+
+  const collided = new Set<string>();
+  for (const [uuid, owner] of owners) {
+    if (owner.maps.length < 2) continue;
+    collided.add(uuid);
+    result.refusedMaps.push(...owner.maps);
+    const names = owner.maps.map((who) => `"${who}"`).join(" and ");
+    logTopSkyParsingWarning(owner.file, 0, "", `maps ${names} would both be the item ${uuid}, so neither is written; rename one`);
+  }
+  return collided;
 }

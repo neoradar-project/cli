@@ -74,6 +74,8 @@ export interface TopSkyMapsSummary {
   refused: number;
   // Folders not written because another slugs to the same file name.
   refusedFolders: number;
+  // Maps not written because another slugs to the same uuid.
+  refusedMaps: number;
   colours: MapsParse["colours"];
 }
 
@@ -178,6 +180,7 @@ export async function runTopSkyPipeline(
     folders: 0,
     refused: 0,
     refusedFolders: 0,
+    refusedMaps: 0,
     colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
   };
   const settings = wants(options, "maps") ? readSettings(folder, entries) : emptySettings();
@@ -295,8 +298,9 @@ export async function runTopSkyPipeline(
     }
     mapsSummary.folders = built.layers.length;
     mapsSummary.refusedFolders = built.refusedFolders.length;
+    mapsSummary.refusedMaps = built.refusedMaps.length;
     spinner?.info(
-      `Maps: ${mapsSummary.parsed} maps merged into ${mapsSummary.folders} layers under ${MAPS_FOLDER}/; ${mapsSummary.refusedFolders} folders refused for sharing a file name.`
+      `Maps: ${mapsSummary.parsed} maps merged into ${mapsSummary.folders} layers under ${MAPS_FOLDER}/; ${mapsSummary.refusedFolders} folders refused for sharing a file name, ${mapsSummary.refusedMaps} maps for sharing a uuid.`
     );
   }
   if (result.maps) {

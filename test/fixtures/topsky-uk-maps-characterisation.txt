@@ -84,37 +84,37 @@ maps/conditional-airspace.geojson | header | name=Conditional Airspace | origin=
 maps/conditional-airspace.geojson | item | cotswold-cta-fua-outline-conditional-airspace | name=Cotswold CTA FUA Outline
 maps/conditional-airspace.geojson | item | cotswold-cta-17-ocas-conditional-airspace | name=Cotswold CTA 17 OCAS
 maps/conditional-airspace.geojson | item | cotswold-cta-fua-conditional-airspace | name=Cotswold CTA FUA
-maps/conditional-airspace.geojson | item | borders/tay-cta-ocas-conditional-airspace | name=Borders/Tay CTA OCAS
-maps/conditional-airspace.geojson | item | tay/borders-cta-conditional-airspace-conditional-airspace | name=Tay/Borders CTA Conditional Airspace
-maps/conditional-airspace.geojson | item | berry-head-cta-2/4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS
-maps/conditional-airspace.geojson | item | berry-head-cta-2/4-(weekends-only)-conditional-airspace | name=Berry Head CTA 2/4 (Weekends Only)
+maps/conditional-airspace.geojson | item | borders-tay-cta-ocas-conditional-airspace | name=Borders/Tay CTA OCAS
+maps/conditional-airspace.geojson | item | tay-borders-cta-conditional-airspace-conditional-airspace | name=Tay/Borders CTA Conditional Airspace
+maps/conditional-airspace.geojson | item | berry-head-cta-2-4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS
+maps/conditional-airspace.geojson | item | berry-head-cta-2-4-weekends-only-conditional-airspace | name=Berry Head CTA 2/4 (Weekends Only)
 maps/conditional-airspace.geojson | item | borders-cta-5-ocas-conditional-airspace | name=Borders CTA 5 OCAS
-maps/conditional-airspace.geojson | item | borders-cta-5-(evenings/weekends-only)-conditional-airspace | name=Borders CTA 5 (Evenings/Weekends Only)
-maps/conditional-airspace.geojson | item | tay-cta-(tla---asnud)-ocas-conditional-airspace | name=Tay CTA (TLA - ASNUD) OCAS
-maps/conditional-airspace.geojson | item | tay-cta-(tla---asnud)-(weekends-only)-conditional-airspace | name=Tay CTA (TLA - ASNUD) (Weekends Only)
+maps/conditional-airspace.geojson | item | borders-cta-5-evenings-weekends-only-conditional-airspace | name=Borders CTA 5 (Evenings/Weekends Only)
+maps/conditional-airspace.geojson | item | tay-cta-tla-asnud-ocas-conditional-airspace | name=Tay CTA (TLA - ASNUD) OCAS
+maps/conditional-airspace.geojson | item | tay-cta-tla-asnud-weekends-only-conditional-airspace | name=Tay CTA (TLA - ASNUD) (Weekends Only)
 maps/conditional-airspace.geojson | item | pepze-cta-2-ocas-conditional-airspace | name=PEPZE CTA 2 OCAS
 maps/conditional-airspace.geojson | item | pepze-cta-2-conditional-airspace | name=PEPZE CTA 2
-maps/conditional-airspace.geojson | item | portsmouth-cta-11/13/15-active-conditional-airspace | name=Portsmouth CTA 11/13/15 Active
-maps/conditional-airspace.geojson | item | portsmouth-cta-11/13/15-inactive-conditional-airspace | name=Portsmouth CTA 11/13/15 Inactive
+maps/conditional-airspace.geojson | item | portsmouth-cta-11-13-15-active-conditional-airspace | name=Portsmouth CTA 11/13/15 Active
+maps/conditional-airspace.geojson | item | portsmouth-cta-11-13-15-inactive-conditional-airspace | name=Portsmouth CTA 11/13/15 Inactive
 maps/conditional-airspace.geojson | cotswold-cta-fua-outline-conditional-airspace | name=Cotswold CTA FUA Outline | type=Conditional Airspace | MultiLineString | vertices=28 | hash=691bf21b2f0f | line=80,80,80 | fill=none | extra=none
 maps/conditional-airspace.geojson | cotswold-cta-17-ocas-conditional-airspace | name=Cotswold CTA 17 OCAS | type=Conditional Airspace | Polygon | vertices=17 | hash=ea63dbba1837 | line=none | fill=none | extra=none
 maps/conditional-airspace.geojson | cotswold-cta-fua-conditional-airspace | name=Cotswold CTA FUA | type=Conditional Airspace | MultiLineString | vertices=56 | hash=5a6499ddf9b0 | line=80,80,80 | fill=none | extra=none
-maps/conditional-airspace.geojson | borders/tay-cta-ocas-conditional-airspace | name=Borders/Tay CTA OCAS | type=Conditional Airspace | Polygon | vertices=33 | hash=954c39fb7987 | line=none | fill=none | extra=none
-maps/conditional-airspace.geojson | tay/borders-cta-conditional-airspace-conditional-airspace | name=Tay/Borders CTA Conditional Airspace | type=Conditional Airspace | MultiLineString | vertices=100 | hash=8dfe56ba5788 | line=80,80,80 | fill=none | extra=none
-maps/conditional-airspace.geojson | berry-head-cta-2/4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS | type=Conditional Airspace | Polygon | vertices=8 | hash=29d672310c72 | line=none | fill=none | extra=none
-maps/conditional-airspace.geojson | berry-head-cta-2/4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS | type=Conditional Airspace | MultiLineString | vertices=8 | hash=d9506661fcf9 | line=80,80,80 | fill=none | extra=none
-maps/conditional-airspace.geojson | berry-head-cta-2/4-(weekends-only)-conditional-airspace | name=Berry Head CTA 2/4 (Weekends Only) | type=Conditional Airspace | MultiLineString | vertices=20 | hash=be5e6c3cd885 | line=80,80,80 | fill=none | extra=none
+maps/conditional-airspace.geojson | borders-tay-cta-ocas-conditional-airspace | name=Borders/Tay CTA OCAS | type=Conditional Airspace | Polygon | vertices=33 | hash=954c39fb7987 | line=none | fill=none | extra=none
+maps/conditional-airspace.geojson | tay-borders-cta-conditional-airspace-conditional-airspace | name=Tay/Borders CTA Conditional Airspace | type=Conditional Airspace | MultiLineString | vertices=100 | hash=8dfe56ba5788 | line=80,80,80 | fill=none | extra=none
+maps/conditional-airspace.geojson | berry-head-cta-2-4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS | type=Conditional Airspace | Polygon | vertices=8 | hash=29d672310c72 | line=none | fill=none | extra=none
+maps/conditional-airspace.geojson | berry-head-cta-2-4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS | type=Conditional Airspace | MultiLineString | vertices=8 | hash=d9506661fcf9 | line=80,80,80 | fill=none | extra=none
+maps/conditional-airspace.geojson | berry-head-cta-2-4-weekends-only-conditional-airspace | name=Berry Head CTA 2/4 (Weekends Only) | type=Conditional Airspace | MultiLineString | vertices=20 | hash=be5e6c3cd885 | line=80,80,80 | fill=none | extra=none
 maps/conditional-airspace.geojson | borders-cta-5-ocas-conditional-airspace | name=Borders CTA 5 OCAS | type=Conditional Airspace | Polygon | vertices=5 | hash=b10e1a5cbf9f | line=none | fill=none | extra=none
 maps/conditional-airspace.geojson | borders-cta-5-ocas-conditional-airspace | name=Borders CTA 5 OCAS | type=Conditional Airspace | MultiLineString | vertices=8 | hash=693ac3c75179 | line=80,80,80 | fill=none | extra=none
-maps/conditional-airspace.geojson | borders-cta-5-(evenings/weekends-only)-conditional-airspace | name=Borders CTA 5 (Evenings/Weekends Only) | type=Conditional Airspace | LineString | vertices=6 | hash=1be7eb465b76 | line=80,80,80 | fill=none | extra=none
-maps/conditional-airspace.geojson | tay-cta-(tla---asnud)-ocas-conditional-airspace | name=Tay CTA (TLA - ASNUD) OCAS | type=Conditional Airspace | Polygon | vertices=9 | hash=59387693ca39 | line=none | fill=none | extra=none
-maps/conditional-airspace.geojson | tay-cta-(tla---asnud)-(weekends-only)-conditional-airspace | name=Tay CTA (TLA - ASNUD) (Weekends Only) | type=Conditional Airspace | MultiLineString | vertices=24 | hash=69ce7dcf088f | line=80,80,80 | fill=none | extra=none
+maps/conditional-airspace.geojson | borders-cta-5-evenings-weekends-only-conditional-airspace | name=Borders CTA 5 (Evenings/Weekends Only) | type=Conditional Airspace | LineString | vertices=6 | hash=1be7eb465b76 | line=80,80,80 | fill=none | extra=none
+maps/conditional-airspace.geojson | tay-cta-tla-asnud-ocas-conditional-airspace | name=Tay CTA (TLA - ASNUD) OCAS | type=Conditional Airspace | Polygon | vertices=9 | hash=59387693ca39 | line=none | fill=none | extra=none
+maps/conditional-airspace.geojson | tay-cta-tla-asnud-weekends-only-conditional-airspace | name=Tay CTA (TLA - ASNUD) (Weekends Only) | type=Conditional Airspace | MultiLineString | vertices=24 | hash=69ce7dcf088f | line=80,80,80 | fill=none | extra=none
 maps/conditional-airspace.geojson | pepze-cta-2-ocas-conditional-airspace | name=PEPZE CTA 2 OCAS | type=Conditional Airspace | Polygon | vertices=4 | hash=ce82828b109a | line=none | fill=none | extra=none
 maps/conditional-airspace.geojson | pepze-cta-2-ocas-conditional-airspace | name=PEPZE CTA 2 OCAS | type=Conditional Airspace | MultiLineString | vertices=6 | hash=c9b17c10cf03 | line=80,80,80 | fill=none | extra=none
 maps/conditional-airspace.geojson | pepze-cta-2-conditional-airspace | name=PEPZE CTA 2 | type=Conditional Airspace | MultiLineString | vertices=8 | hash=b7fa069667eb | line=80,80,80 | fill=none | extra=none
-maps/conditional-airspace.geojson | portsmouth-cta-11/13/15-active-conditional-airspace | name=Portsmouth CTA 11/13/15 Active | type=Conditional Airspace | MultiLineString | vertices=18 | hash=e2de5338cc5c | line=80,80,80 | fill=none | extra=none
-maps/conditional-airspace.geojson | portsmouth-cta-11/13/15-inactive-conditional-airspace | name=Portsmouth CTA 11/13/15 Inactive | type=Conditional Airspace | Polygon | vertices=6 | hash=21d3efc38364 | line=none | fill=none | extra=none
-maps/conditional-airspace.geojson | portsmouth-cta-11/13/15-inactive-conditional-airspace | name=Portsmouth CTA 11/13/15 Inactive | type=Conditional Airspace | LineString | vertices=5 | hash=0664034a3f21 | line=80,80,80 | fill=none | extra=none
+maps/conditional-airspace.geojson | portsmouth-cta-11-13-15-active-conditional-airspace | name=Portsmouth CTA 11/13/15 Active | type=Conditional Airspace | MultiLineString | vertices=18 | hash=e2de5338cc5c | line=80,80,80 | fill=none | extra=none
+maps/conditional-airspace.geojson | portsmouth-cta-11-13-15-inactive-conditional-airspace | name=Portsmouth CTA 11/13/15 Inactive | type=Conditional Airspace | Polygon | vertices=6 | hash=21d3efc38364 | line=none | fill=none | extra=none
+maps/conditional-airspace.geojson | portsmouth-cta-11-13-15-inactive-conditional-airspace | name=Portsmouth CTA 11/13/15 Inactive | type=Conditional Airspace | LineString | vertices=5 | hash=0664034a3f21 | line=80,80,80 | fill=none | extra=none
 maps/extended-centrelines.geojson | header | name=Extended Centrelines | origin=topsky-maps,TopSkyMaps.txt | items=174 | keys=type,name,origin,items,features
 maps/extended-centrelines.geojson | item | egaa-07-extended-centrelines | name=EGAA 07
 maps/extended-centrelines.geojson | item | egaa-07-ticks-extended-centrelines | name=EGAA 07 Ticks
@@ -496,32 +496,32 @@ maps/radar-monitored-routes.geojson | header | name=Radar Monitored Routes | ori
 maps/radar-monitored-routes.geojson | item | clacton-rmr-radar-monitored-routes | name=Clacton RMR
 maps/radar-monitored-routes.geojson | clacton-rmr-radar-monitored-routes | name=Clacton RMR | type=Radar Monitored Routes | MultiLineString | vertices=18 | hash=2b42b47d1df8 | line=120,120,120 | fill=none | extra=none
 maps/release-delegation-lines.geojson | header | name=Release/Delegation Lines | origin=topsky-maps,TopSkyMaps.txt | items=13 | keys=type,name,origin,items,features
-maps/release-delegation-lines.geojson | item | bakur-rfc-area-release/delegation-lines | name=BAKUR RFC Area
-maps/release-delegation-lines.geojson | item | brussels-release-line-release/delegation-lines | name=Brussels Release Line
-maps/release-delegation-lines.geojson | item | dikro-box-release/delegation-lines | name=DIKRO Box
-maps/release-delegation-lines.geojson | item | dvr-rfc-area-release/delegation-lines | name=DVR RFC Area
-maps/release-delegation-lines.geojson | item | jersey-rfc-line-release/delegation-lines | name=Jersey RFC Line
-maps/release-delegation-lines.geojson | item | la-manche-release-area-release/delegation-lines | name=La Manche Release Area
-maps/release-delegation-lines.geojson | item | ledgo-rfc-area-release/delegation-lines | name=LEDGO RFC Area
-maps/release-delegation-lines.geojson | item | leeds-delegation-line-release/delegation-lines | name=Leeds Delegation Line
-maps/release-delegation-lines.geojson | item | luvum-box-release/delegation-lines | name=LUVUM Box
-maps/release-delegation-lines.geojson | item | paris-tma-vesan-release-line-release/delegation-lines | name=Paris TMA VESAN Release Line
-maps/release-delegation-lines.geojson | item | pol-lba-line-release/delegation-lines | name=POL-LBA Line
-maps/release-delegation-lines.geojson | item | ravsa-inlim-line-release/delegation-lines | name=RAVSA-INLIM Line
-maps/release-delegation-lines.geojson | item | reims-release-area-release/delegation-lines | name=Reims Release Area
-maps/release-delegation-lines.geojson | bakur-rfc-area-release/delegation-lines | name=BAKUR RFC Area | type=Release/Delegation Lines | MultiLineString | vertices=4 | hash=e4de103dff22 | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | brussels-release-line-release/delegation-lines | name=Brussels Release Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=c20d8ec5000d | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | dikro-box-release/delegation-lines | name=DIKRO Box | type=Release/Delegation Lines | MultiLineString | vertices=8 | hash=f69f665d6f89 | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | dvr-rfc-area-release/delegation-lines | name=DVR RFC Area | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=72b6f7ce39b6 | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | jersey-rfc-line-release/delegation-lines | name=Jersey RFC Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=cd6c870d0ce3 | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | la-manche-release-area-release/delegation-lines | name=La Manche Release Area | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=fb074e37a706 | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | ledgo-rfc-area-release/delegation-lines | name=LEDGO RFC Area | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=50dc4e46816f | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | leeds-delegation-line-release/delegation-lines | name=Leeds Delegation Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=4f63bf3358b5 | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | luvum-box-release/delegation-lines | name=LUVUM Box | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=985db1fd6672 | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | paris-tma-vesan-release-line-release/delegation-lines | name=Paris TMA VESAN Release Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=88e9599eae20 | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | pol-lba-line-release/delegation-lines | name=POL-LBA Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=e2b02fcf851c | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | ravsa-inlim-line-release/delegation-lines | name=RAVSA-INLIM Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=35cf2b5424bc | line=120,120,120 | fill=none | extra=none
-maps/release-delegation-lines.geojson | reims-release-area-release/delegation-lines | name=Reims Release Area | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=111910b31fdf | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | item | bakur-rfc-area-release-delegation-lines | name=BAKUR RFC Area
+maps/release-delegation-lines.geojson | item | brussels-release-line-release-delegation-lines | name=Brussels Release Line
+maps/release-delegation-lines.geojson | item | dikro-box-release-delegation-lines | name=DIKRO Box
+maps/release-delegation-lines.geojson | item | dvr-rfc-area-release-delegation-lines | name=DVR RFC Area
+maps/release-delegation-lines.geojson | item | jersey-rfc-line-release-delegation-lines | name=Jersey RFC Line
+maps/release-delegation-lines.geojson | item | la-manche-release-area-release-delegation-lines | name=La Manche Release Area
+maps/release-delegation-lines.geojson | item | ledgo-rfc-area-release-delegation-lines | name=LEDGO RFC Area
+maps/release-delegation-lines.geojson | item | leeds-delegation-line-release-delegation-lines | name=Leeds Delegation Line
+maps/release-delegation-lines.geojson | item | luvum-box-release-delegation-lines | name=LUVUM Box
+maps/release-delegation-lines.geojson | item | paris-tma-vesan-release-line-release-delegation-lines | name=Paris TMA VESAN Release Line
+maps/release-delegation-lines.geojson | item | pol-lba-line-release-delegation-lines | name=POL-LBA Line
+maps/release-delegation-lines.geojson | item | ravsa-inlim-line-release-delegation-lines | name=RAVSA-INLIM Line
+maps/release-delegation-lines.geojson | item | reims-release-area-release-delegation-lines | name=Reims Release Area
+maps/release-delegation-lines.geojson | bakur-rfc-area-release-delegation-lines | name=BAKUR RFC Area | type=Release/Delegation Lines | MultiLineString | vertices=4 | hash=e4de103dff22 | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | brussels-release-line-release-delegation-lines | name=Brussels Release Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=c20d8ec5000d | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | dikro-box-release-delegation-lines | name=DIKRO Box | type=Release/Delegation Lines | MultiLineString | vertices=8 | hash=f69f665d6f89 | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | dvr-rfc-area-release-delegation-lines | name=DVR RFC Area | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=72b6f7ce39b6 | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | jersey-rfc-line-release-delegation-lines | name=Jersey RFC Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=cd6c870d0ce3 | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | la-manche-release-area-release-delegation-lines | name=La Manche Release Area | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=fb074e37a706 | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | ledgo-rfc-area-release-delegation-lines | name=LEDGO RFC Area | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=50dc4e46816f | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | leeds-delegation-line-release-delegation-lines | name=Leeds Delegation Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=4f63bf3358b5 | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | luvum-box-release-delegation-lines | name=LUVUM Box | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=985db1fd6672 | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | paris-tma-vesan-release-line-release-delegation-lines | name=Paris TMA VESAN Release Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=88e9599eae20 | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | pol-lba-line-release-delegation-lines | name=POL-LBA Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=e2b02fcf851c | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | ravsa-inlim-line-release-delegation-lines | name=RAVSA-INLIM Line | type=Release/Delegation Lines | MultiLineString | vertices=2 | hash=35cf2b5424bc | line=120,120,120 | fill=none | extra=none
+maps/release-delegation-lines.geojson | reims-release-area-release-delegation-lines | name=Reims Release Area | type=Release/Delegation Lines | MultiLineString | vertices=6 | hash=111910b31fdf | line=120,120,120 | fill=none | extra=none
 maps/rmas.geojson | header | name=RMAs | origin=topsky-maps,TopSkyMaps.txt | items=22 | keys=type,name,origin,items,features
 maps/rmas.geojson | item | farnborough-airspace-rmas | name=Farnborough Airspace
 maps/rmas.geojson | item | birmingham-15-rmas | name=Birmingham 15
@@ -529,8 +529,8 @@ maps/rmas.geojson | item | birmingham-33-rmas | name=Birmingham 33
 maps/rmas.geojson | item | bristol-09-departure-zone-rmas | name=Bristol 09 Departure Zone
 maps/rmas.geojson | item | bristol-27-departure-zone-rmas | name=Bristol 27 Departure Zone
 maps/rmas.geojson | item | edinburgh-local-area-rmas | name=Edinburgh Local Area
-maps/rmas.geojson | item | farnborough-rma-(ll-east)-rmas | name=Farnborough RMA (LL East)
-maps/rmas.geojson | item | farnborough-rma-(ll-west)-rmas | name=Farnborough RMA (LL West)
+maps/rmas.geojson | item | farnborough-rma-ll-east-rmas | name=Farnborough RMA (LL East)
+maps/rmas.geojson | item | farnborough-rma-ll-west-rmas | name=Farnborough RMA (LL West)
 maps/rmas.geojson | item | gatwick-rma-easterlies-rmas | name=Gatwick RMA Easterlies
 maps/rmas.geojson | item | gatwick-rma-westerlies-rmas | name=Gatwick RMA Westerlies
 maps/rmas.geojson | item | glasgow-local-area-rmas | name=Glasgow Local Area
@@ -551,8 +551,8 @@ maps/rmas.geojson | birmingham-33-rmas | name=Birmingham 33 | type=RMAs | MultiL
 maps/rmas.geojson | bristol-09-departure-zone-rmas | name=Bristol 09 Departure Zone | type=RMAs | MultiLineString | vertices=4 | hash=471b01b1e5e7 | line=120,120,120 | fill=none | extra=none
 maps/rmas.geojson | bristol-27-departure-zone-rmas | name=Bristol 27 Departure Zone | type=RMAs | MultiLineString | vertices=4 | hash=7954ff8afef3 | line=120,120,120 | fill=none | extra=none
 maps/rmas.geojson | edinburgh-local-area-rmas | name=Edinburgh Local Area | type=RMAs | MultiLineString | vertices=22 | hash=06d671bed8eb | line=120,120,120 | fill=none | extra=none
-maps/rmas.geojson | farnborough-rma-(ll-east)-rmas | name=Farnborough RMA (LL East) | type=RMAs | MultiLineString | vertices=20 | hash=e9b4ba1a48d5 | line=120,120,120 | fill=none | extra=none
-maps/rmas.geojson | farnborough-rma-(ll-west)-rmas | name=Farnborough RMA (LL West) | type=RMAs | MultiLineString | vertices=24 | hash=085b0782c807 | line=120,120,120 | fill=none | extra=none
+maps/rmas.geojson | farnborough-rma-ll-east-rmas | name=Farnborough RMA (LL East) | type=RMAs | MultiLineString | vertices=20 | hash=e9b4ba1a48d5 | line=120,120,120 | fill=none | extra=none
+maps/rmas.geojson | farnborough-rma-ll-west-rmas | name=Farnborough RMA (LL West) | type=RMAs | MultiLineString | vertices=24 | hash=085b0782c807 | line=120,120,120 | fill=none | extra=none
 maps/rmas.geojson | gatwick-rma-easterlies-rmas | name=Gatwick RMA Easterlies | type=RMAs | MultiLineString | vertices=202 | hash=086647e7bf6f | line=120,120,120 | fill=none | extra=none
 maps/rmas.geojson | gatwick-rma-westerlies-rmas | name=Gatwick RMA Westerlies | type=RMAs | MultiLineString | vertices=188 | hash=1dbe83da77f8 | line=120,120,120 | fill=none | extra=none
 maps/rmas.geojson | glasgow-local-area-rmas | name=Glasgow Local Area | type=RMAs | MultiLineString | vertices=24 | hash=7916cd3fb89b | line=120,120,120 | fill=none | extra=none
@@ -571,52 +571,52 @@ maps/roads.geojson | header | name=Roads | origin=topsky-maps,TopSkyMaps.txt | i
 maps/roads.geojson | item | farnborough-roads-roads | name=Farnborough Roads
 maps/roads.geojson | farnborough-roads-roads | name=Farnborough Roads | type=Roads | MultiLineString | vertices=2468 | hash=309a514f4ea4 | line=0,0,200 | fill=none | extra=none
 maps/scale-markers.geojson | header | name=Scale Markers | origin=topsky-maps,TopSkyMaps.txt | items=12 | keys=type,name,origin,items,features
-maps/scale-markers.geojson | item | daventry-scale---1-scale-markers | name=Daventry Scale - 1
-maps/scale-markers.geojson | item | daventry-scale---2-scale-markers | name=Daventry Scale - 2
-maps/scale-markers.geojson | item | daventry-scale---3-scale-markers | name=Daventry Scale - 3
-maps/scale-markers.geojson | item | clacton-scale---1-scale-markers | name=Clacton Scale - 1
-maps/scale-markers.geojson | item | clacton-scale---2-scale-markers | name=Clacton Scale - 2
-maps/scale-markers.geojson | item | clacton-scale---3-scale-markers | name=Clacton Scale - 3
-maps/scale-markers.geojson | item | dover-scale---1-scale-markers | name=Dover Scale - 1
-maps/scale-markers.geojson | item | dover-scale---2-scale-markers | name=Dover Scale - 2
-maps/scale-markers.geojson | item | worthing-scale---1-scale-markers | name=Worthing Scale - 1
-maps/scale-markers.geojson | item | worthing-scale---2-scale-markers | name=Worthing Scale - 2
-maps/scale-markers.geojson | item | worthing-scale---3-scale-markers | name=Worthing Scale - 3
-maps/scale-markers.geojson | item | brecon-scale---1-scale-markers | name=Brecon Scale - 1
-maps/scale-markers.geojson | daventry-scale---1-scale-markers | name=Daventry Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=8da87f179b5f | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | daventry-scale---2-scale-markers | name=Daventry Scale - 2 | type=Scale Markers | MultiLineString | vertices=8 | hash=eaf131187b88 | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | daventry-scale---3-scale-markers | name=Daventry Scale - 3 | type=Scale Markers | MultiLineString | vertices=8 | hash=417c84e640a3 | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | clacton-scale---1-scale-markers | name=Clacton Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=071397e35b04 | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | clacton-scale---2-scale-markers | name=Clacton Scale - 2 | type=Scale Markers | MultiLineString | vertices=8 | hash=15fb82f8f7a4 | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | clacton-scale---3-scale-markers | name=Clacton Scale - 3 | type=Scale Markers | MultiLineString | vertices=8 | hash=cf59ad8687df | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | dover-scale---1-scale-markers | name=Dover Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=6aeb27558ae7 | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | dover-scale---2-scale-markers | name=Dover Scale - 2 | type=Scale Markers | MultiLineString | vertices=8 | hash=2f9c32c343b6 | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | worthing-scale---1-scale-markers | name=Worthing Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=96a4506955a6 | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | worthing-scale---2-scale-markers | name=Worthing Scale - 2 | type=Scale Markers | MultiLineString | vertices=8 | hash=e4110c627239 | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | worthing-scale---3-scale-markers | name=Worthing Scale - 3 | type=Scale Markers | MultiLineString | vertices=8 | hash=953b37a4ec84 | line=120,120,120 | fill=none | extra=none
-maps/scale-markers.geojson | brecon-scale---1-scale-markers | name=Brecon Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=f7a9641ffe59 | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | item | daventry-scale-1-scale-markers | name=Daventry Scale - 1
+maps/scale-markers.geojson | item | daventry-scale-2-scale-markers | name=Daventry Scale - 2
+maps/scale-markers.geojson | item | daventry-scale-3-scale-markers | name=Daventry Scale - 3
+maps/scale-markers.geojson | item | clacton-scale-1-scale-markers | name=Clacton Scale - 1
+maps/scale-markers.geojson | item | clacton-scale-2-scale-markers | name=Clacton Scale - 2
+maps/scale-markers.geojson | item | clacton-scale-3-scale-markers | name=Clacton Scale - 3
+maps/scale-markers.geojson | item | dover-scale-1-scale-markers | name=Dover Scale - 1
+maps/scale-markers.geojson | item | dover-scale-2-scale-markers | name=Dover Scale - 2
+maps/scale-markers.geojson | item | worthing-scale-1-scale-markers | name=Worthing Scale - 1
+maps/scale-markers.geojson | item | worthing-scale-2-scale-markers | name=Worthing Scale - 2
+maps/scale-markers.geojson | item | worthing-scale-3-scale-markers | name=Worthing Scale - 3
+maps/scale-markers.geojson | item | brecon-scale-1-scale-markers | name=Brecon Scale - 1
+maps/scale-markers.geojson | daventry-scale-1-scale-markers | name=Daventry Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=8da87f179b5f | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | daventry-scale-2-scale-markers | name=Daventry Scale - 2 | type=Scale Markers | MultiLineString | vertices=8 | hash=eaf131187b88 | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | daventry-scale-3-scale-markers | name=Daventry Scale - 3 | type=Scale Markers | MultiLineString | vertices=8 | hash=417c84e640a3 | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | clacton-scale-1-scale-markers | name=Clacton Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=071397e35b04 | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | clacton-scale-2-scale-markers | name=Clacton Scale - 2 | type=Scale Markers | MultiLineString | vertices=8 | hash=15fb82f8f7a4 | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | clacton-scale-3-scale-markers | name=Clacton Scale - 3 | type=Scale Markers | MultiLineString | vertices=8 | hash=cf59ad8687df | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | dover-scale-1-scale-markers | name=Dover Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=6aeb27558ae7 | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | dover-scale-2-scale-markers | name=Dover Scale - 2 | type=Scale Markers | MultiLineString | vertices=8 | hash=2f9c32c343b6 | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | worthing-scale-1-scale-markers | name=Worthing Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=96a4506955a6 | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | worthing-scale-2-scale-markers | name=Worthing Scale - 2 | type=Scale Markers | MultiLineString | vertices=8 | hash=e4110c627239 | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | worthing-scale-3-scale-markers | name=Worthing Scale - 3 | type=Scale Markers | MultiLineString | vertices=8 | hash=953b37a4ec84 | line=120,120,120 | fill=none | extra=none
+maps/scale-markers.geojson | brecon-scale-1-scale-markers | name=Brecon Scale - 1 | type=Scale Markers | MultiLineString | vertices=8 | hash=f7a9641ffe59 | line=120,120,120 | fill=none | extra=none
 maps/smaa-fava.geojson | header | name=SMAA/FAVA | origin=topsky-maps,TopSkyMaps.txt | items=12 | keys=type,name,origin,items,features
-maps/smaa-fava.geojson | item | egaa-aldergrove-fava-07-smaa/fava | name=EGAA Aldergrove FAVA 07
-maps/smaa-fava.geojson | item | egaa-aldergrove-fava-25-smaa/fava | name=EGAA Aldergrove FAVA 25
-maps/smaa-fava.geojson | item | egaa-aldergrove-fava-17-smaa/fava | name=EGAA Aldergrove FAVA 17
-maps/smaa-fava.geojson | item | egaa-aldergrove-fava-35-smaa/fava | name=EGAA Aldergrove FAVA 35
-maps/smaa-fava.geojson | item | egcc-manchester-fava-05-smaa/fava | name=EGCC Manchester FAVA 05
-maps/smaa-fava.geojson | item | egcc-manchester-fava-23-smaa/fava | name=EGCC Manchester FAVA 23
-maps/smaa-fava.geojson | item | egpd-aberdeen-fava-16-smaa/fava | name=EGPD Aberdeen FAVA 16
-maps/smaa-fava.geojson | item | egpd-aberdeen-fava-34-smaa/fava | name=EGPD Aberdeen FAVA 34
-maps/smaa-fava.geojson | item | egpf-glasgow-fava-05-smaa/fava | name=EGPF Glasgow FAVA 05
-maps/smaa-fava.geojson | item | egpf-glasgow-fava-23-smaa/fava | name=EGPF Glasgow FAVA 23
-maps/smaa-fava.geojson | item | egph-edinburgh-fava-06-smaa/fava | name=EGPH Edinburgh FAVA 06
-maps/smaa-fava.geojson | item | egph-edinburgh-fava-24-smaa/fava | name=EGPH Edinburgh FAVA 24
-maps/smaa-fava.geojson | egaa-aldergrove-fava-07-smaa/fava | name=EGAA Aldergrove FAVA 07 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=b50b12a048db | line=120,120,120 | fill=none | extra=none
-maps/smaa-fava.geojson | egaa-aldergrove-fava-25-smaa/fava | name=EGAA Aldergrove FAVA 25 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=f23430562ada | line=120,120,120 | fill=none | extra=none
-maps/smaa-fava.geojson | egaa-aldergrove-fava-17-smaa/fava | name=EGAA Aldergrove FAVA 17 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=9ac69f75a9f4 | line=120,120,120 | fill=none | extra=none
-maps/smaa-fava.geojson | egaa-aldergrove-fava-35-smaa/fava | name=EGAA Aldergrove FAVA 35 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=085bd414e1aa | line=120,120,120 | fill=none | extra=none
-maps/smaa-fava.geojson | egcc-manchester-fava-05-smaa/fava | name=EGCC Manchester FAVA 05 | type=SMAA/FAVA | MultiLineString | vertices=12 | hash=55894810a55e | line=75,75,75 | fill=none | extra=none
-maps/smaa-fava.geojson | egcc-manchester-fava-23-smaa/fava | name=EGCC Manchester FAVA 23 | type=SMAA/FAVA | MultiLineString | vertices=12 | hash=4d15e300291a | line=75,75,75 | fill=none | extra=none
-maps/smaa-fava.geojson | egpd-aberdeen-fava-16-smaa/fava | name=EGPD Aberdeen FAVA 16 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=849633aa2519 | line=120,120,120 | fill=none | extra=none
-maps/smaa-fava.geojson | egpd-aberdeen-fava-34-smaa/fava | name=EGPD Aberdeen FAVA 34 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=0ae7207401f9 | line=120,120,120 | fill=none | extra=none
-maps/smaa-fava.geojson | egpf-glasgow-fava-05-smaa/fava | name=EGPF Glasgow FAVA 05 | type=SMAA/FAVA | MultiLineString | vertices=14 | hash=fddf870ae1b5 | line=120,120,120 | fill=none | extra=none
-maps/smaa-fava.geojson | egpf-glasgow-fava-23-smaa/fava | name=EGPF Glasgow FAVA 23 | type=SMAA/FAVA | MultiLineString | vertices=42 | hash=a657b6a06cf7 | line=120,120,120 | fill=none | extra=none
-maps/smaa-fava.geojson | egph-edinburgh-fava-06-smaa/fava | name=EGPH Edinburgh FAVA 06 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=a1354bd4d7ce | line=120,120,120 | fill=none | extra=none
-maps/smaa-fava.geojson | egph-edinburgh-fava-24-smaa/fava | name=EGPH Edinburgh FAVA 24 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=d697d6d14388 | line=120,120,120 | fill=none | extra=none
+maps/smaa-fava.geojson | item | egaa-aldergrove-fava-07-smaa-fava | name=EGAA Aldergrove FAVA 07
+maps/smaa-fava.geojson | item | egaa-aldergrove-fava-25-smaa-fava | name=EGAA Aldergrove FAVA 25
+maps/smaa-fava.geojson | item | egaa-aldergrove-fava-17-smaa-fava | name=EGAA Aldergrove FAVA 17
+maps/smaa-fava.geojson | item | egaa-aldergrove-fava-35-smaa-fava | name=EGAA Aldergrove FAVA 35
+maps/smaa-fava.geojson | item | egcc-manchester-fava-05-smaa-fava | name=EGCC Manchester FAVA 05
+maps/smaa-fava.geojson | item | egcc-manchester-fava-23-smaa-fava | name=EGCC Manchester FAVA 23
+maps/smaa-fava.geojson | item | egpd-aberdeen-fava-16-smaa-fava | name=EGPD Aberdeen FAVA 16
+maps/smaa-fava.geojson | item | egpd-aberdeen-fava-34-smaa-fava | name=EGPD Aberdeen FAVA 34
+maps/smaa-fava.geojson | item | egpf-glasgow-fava-05-smaa-fava | name=EGPF Glasgow FAVA 05
+maps/smaa-fava.geojson | item | egpf-glasgow-fava-23-smaa-fava | name=EGPF Glasgow FAVA 23
+maps/smaa-fava.geojson | item | egph-edinburgh-fava-06-smaa-fava | name=EGPH Edinburgh FAVA 06
+maps/smaa-fava.geojson | item | egph-edinburgh-fava-24-smaa-fava | name=EGPH Edinburgh FAVA 24
+maps/smaa-fava.geojson | egaa-aldergrove-fava-07-smaa-fava | name=EGAA Aldergrove FAVA 07 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=b50b12a048db | line=120,120,120 | fill=none | extra=none
+maps/smaa-fava.geojson | egaa-aldergrove-fava-25-smaa-fava | name=EGAA Aldergrove FAVA 25 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=f23430562ada | line=120,120,120 | fill=none | extra=none
+maps/smaa-fava.geojson | egaa-aldergrove-fava-17-smaa-fava | name=EGAA Aldergrove FAVA 17 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=9ac69f75a9f4 | line=120,120,120 | fill=none | extra=none
+maps/smaa-fava.geojson | egaa-aldergrove-fava-35-smaa-fava | name=EGAA Aldergrove FAVA 35 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=085bd414e1aa | line=120,120,120 | fill=none | extra=none
+maps/smaa-fava.geojson | egcc-manchester-fava-05-smaa-fava | name=EGCC Manchester FAVA 05 | type=SMAA/FAVA | MultiLineString | vertices=12 | hash=55894810a55e | line=75,75,75 | fill=none | extra=none
+maps/smaa-fava.geojson | egcc-manchester-fava-23-smaa-fava | name=EGCC Manchester FAVA 23 | type=SMAA/FAVA | MultiLineString | vertices=12 | hash=4d15e300291a | line=75,75,75 | fill=none | extra=none
+maps/smaa-fava.geojson | egpd-aberdeen-fava-16-smaa-fava | name=EGPD Aberdeen FAVA 16 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=849633aa2519 | line=120,120,120 | fill=none | extra=none
+maps/smaa-fava.geojson | egpd-aberdeen-fava-34-smaa-fava | name=EGPD Aberdeen FAVA 34 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=0ae7207401f9 | line=120,120,120 | fill=none | extra=none
+maps/smaa-fava.geojson | egpf-glasgow-fava-05-smaa-fava | name=EGPF Glasgow FAVA 05 | type=SMAA/FAVA | MultiLineString | vertices=14 | hash=fddf870ae1b5 | line=120,120,120 | fill=none | extra=none
+maps/smaa-fava.geojson | egpf-glasgow-fava-23-smaa-fava | name=EGPF Glasgow FAVA 23 | type=SMAA/FAVA | MultiLineString | vertices=42 | hash=a657b6a06cf7 | line=120,120,120 | fill=none | extra=none
+maps/smaa-fava.geojson | egph-edinburgh-fava-06-smaa-fava | name=EGPH Edinburgh FAVA 06 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=a1354bd4d7ce | line=120,120,120 | fill=none | extra=none
+maps/smaa-fava.geojson | egph-edinburgh-fava-24-smaa-fava | name=EGPH Edinburgh FAVA 24 | type=SMAA/FAVA | MultiLineString | vertices=8 | hash=d697d6d14388 | line=120,120,120 | fill=none | extra=none
