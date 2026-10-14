@@ -24,7 +24,7 @@ test("the slug is lowercase with every run of anything but a letter or digit one
   assert.equal(layerSlug("  AUTO "), "auto");
 });
 
-test("a sector-file layer gets a header with one item row per uuid, named before a label's value moves to text", async () => {
+test("a sector-file layer gets a header with one item row per uuid ahead of its features, and a label's value becomes text", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-layer-file-sct-"));
   try {
     const features: GeoJSON.Feature[] = [
@@ -39,7 +39,7 @@ test("a sector-file layer gets a header with one item row per uuid, named before
     assert.equal(layer.name, "label");
     assert.deepEqual(layer.origin, { kind: "sector-file", file: "UK.sct" });
     assert.deepEqual(layer.items, [
-      { uuid: "label-a1", name: "\"A1\"" },
+      { uuid: "label-a1", name: "A1" },
       { uuid: "label-r", name: "R" },
     ]);
     assert.deepEqual(layer.features.map((feature) => feature.properties?.text), ["A1", "R", " R "]);
@@ -81,4 +81,25 @@ test("a layer file with no uuid anywhere needs no item table", () => {
   const file = writeTemp(JSON.stringify({ type: "FeatureCollection", features: [{ type: "Feature", geometry: null, properties: { tags: ["stand"] } }], name: "zones" }));
 
   assert.deepEqual(readLayerHeader(file), { name: "zones", hasItems: false, items: [], refusal: null });
+});
+
+test("a sector-file label item is named by its text without the sector file's quotes or spaces", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-layer-file-sct-"));
+  try {
+    const features: GeoJSON.Feature[] = [
+      { type: "Feature", geometry: { type: "Point", coordinates: [1, 2] }, properties: { type: "label", value: "\" L \"", uuid: "label-l" } },
+      { type: "Feature", geometry: { type: "Point", coordinates: [3, 4] }, properties: { type: "label", value: "\"L\"", uuid: "label-l" } },
+      { type: "Feature", geometry: { type: "Point", coordinates: [5, 6] }, properties: { type: "label", value: "Caesars Camp", section: "EGLL VRPs", uuid: "label-egll-vrps" } },
+    ];
+    await generateGeoJsonFilesForType(dir, "label", features, "UK.sct");
+
+    const layer = JSON.parse(fs.readFileSync(path.join(dir, "label.geojson"), "utf8")) as Layer;
+    assert.deepEqual(layer.items, [
+      { uuid: "label-l", name: "L" },
+      { uuid: "label-egll-vrps", name: "EGLL VRPs" },
+    ]);
+    assert.deepEqual(layer.features.map((feature) => feature.properties?.text), [" L ", "L", "Caesars Camp"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

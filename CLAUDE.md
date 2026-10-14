@@ -187,8 +187,8 @@ streaming reader, so the order is the contract, and it refuses a package holding
 and no table. A TopSky row is a map, named by its `MAP` line; its uuid is the map name and folder
 slugged as a file name is (`getUUID`, `layerSlug`), so it holds only `a-z`, `0-9` and `-`, and two
 maps that slug to one uuid are both refused with a warning naming them. A sector-file row is named by
-`getFeatureName` BEFORE a label's `value` becomes `text` (the value without its enclosing quotes),
-so a label item keeps its quoted name. Two folders that slug to one file name are both refused
+`getFeatureName`, except a `[LABELS]` label (no section), which is named by its text without the
+line's enclosing quotes, trimmed; a label's `value` becomes `text`, unquoted and untrimmed. Two folders that slug to one file name are both refused
 with a warning naming them. `test/layer-file.test.ts`, `test/topsky-map-layers.test.ts`.
 
 `test/topsky-uk-maps-characterisation.test.ts` freezes one row per feature the UK file produces

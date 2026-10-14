@@ -98,8 +98,18 @@ export function getFeatureName(feature: GeoJSON.Feature<any>): string | null {
   return null;
 }
 
-// A sector-file layer: the item rows are named before a label's "value" moves to "text", so an item
-// keeps the name it had, quotes and all; the drawn text is the value without its enclosing quotes.
+// The drawn text of a sector-file label: its value without the [LABELS] line's enclosing quotes.
+const labelText = (value: string): string => value.replace(/^"+|"+$/g, "");
+
+// An item row's name: a [LABELS] label, which has no section, is named by its text, trimmed.
+function itemNameOf(feature: GeoJSON.Feature): string | null {
+  const name = getFeatureName(feature);
+  const properties = feature.properties;
+  if (name === null || properties?.type !== "label" || properties.section) return name;
+  return labelText(name).trim();
+}
+
+// A sector-file layer: one item row per uuid, then each label's "value" moves to "text".
 export async function generateGeoJsonFilesForType(
   path: string,
   fileOrTypeName: string,
@@ -107,11 +117,11 @@ export async function generateGeoJsonFilesForType(
   sourceFile: string
 ) {
   const formattedType = fileOrTypeName.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-  const items = itemsFromFeatures(allFeatures, getFeatureName);
+  const items = itemsFromFeatures(allFeatures, itemNameOf);
   for (const feature of allFeatures) {
     const properties = feature.properties;
     if (!properties || typeof properties.value !== "string") continue;
-    properties.text = properties.value.replace(/^"+|"+$/g, "");
+    properties.text = labelText(properties.value);
     delete properties.value;
   }
   writeLayerFile(`${path}/${formattedType}.geojson`, {
