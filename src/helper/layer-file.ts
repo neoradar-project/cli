@@ -22,6 +22,8 @@ export interface LayerOrigin {
 export interface LayerItem {
   uuid: string;
   name: string;
+  // Draw order among map items, lower first; absent is 1.
+  order?: number;
 }
 
 export interface LayerHeader {

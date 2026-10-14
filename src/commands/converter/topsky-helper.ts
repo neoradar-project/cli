@@ -5,6 +5,8 @@ import { logSCTParsingWarning } from "../../helper/logger";
 export interface TopSkyMap {
   name: string;
   folder: string;
+  // TopSky's LAYER; absent is layer 1.
+  order?: number;
   featureCollection: GeoJSON.FeatureCollection;
 }
 

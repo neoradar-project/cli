@@ -107,3 +107,20 @@ test("a later ZOOM below an earlier one changes nothing, as TopSky never reads p
 
   assert.deepEqual(run.layers["maps/lines.geojson"].features.map((feature) => feature.properties?.minPixelsPerNm), [10, undefined]);
 });
+
+test("LAYER is the item's order, and a map with none writes no order", async () => {
+  // TopSkyMaps.txt: MAP:Cotswold CTA 17 OCAS carries LAYER:-1.
+  const run = await runMaps([...COLOURS, "MAP:Cotswold CTA 17 OCAS", "FOLDER:Conditional Airspace", "LAYER:-1", "COLOR:Grey", `LINE:${A}:${B}`, "MAP:Plain", "FOLDER:Conditional Airspace", "COLOR:Grey", `LINE:${B}:${C}`]);
+
+  assert.deepEqual(run.layers["maps/conditional-airspace.geojson"].items, [
+    { uuid: "cotswold-cta-17-ocas-conditional-airspace", name: "Cotswold CTA 17 OCAS", order: -1 },
+    { uuid: "plain-conditional-airspace", name: "Plain" },
+  ]);
+});
+
+test("a LAYER outside the guide's range is warned about and the map stays in layer 1", async () => {
+  const run = await runMaps([...COLOURS, "MAP:Odd", "FOLDER:Lines", "LAYER:0", "COLOR:Grey", `LINE:${A}:${B}`]);
+
+  assert.deepEqual(run.layers["maps/lines.geojson"].items, [{ uuid: "odd-lines", name: "Odd" }]);
+  assert.ok(run.warnings.some((warning) => /LAYER needs a whole number/.test(warning)), run.warnings.join("\n"));
+});

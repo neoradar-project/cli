@@ -82,20 +82,20 @@ maps/buffers.geojson | talla-galloway-buffer-zone-buffers | name=Talla-Galloway 
 maps/buffers.geojson | thames-southend-buffer-buffers | name=Thames-Southend Buffer | type=Buffers | MultiLineString | vertices=6 | hash=d55cb2b96557 | drawn={"lineStyle":{"color":[120,120,120],"dashArray":[3,3],"width":1}}
 maps/conditional-airspace.geojson | header | name=Conditional Airspace | origin=topsky-maps,TopSkyMaps.txt | items=15 | keys=type,name,origin,items,features
 maps/conditional-airspace.geojson | item | cotswold-cta-fua-outline-conditional-airspace | name=Cotswold CTA FUA Outline
-maps/conditional-airspace.geojson | item | cotswold-cta-17-ocas-conditional-airspace | name=Cotswold CTA 17 OCAS
+maps/conditional-airspace.geojson | item | cotswold-cta-17-ocas-conditional-airspace | name=Cotswold CTA 17 OCAS | order=-1
 maps/conditional-airspace.geojson | item | cotswold-cta-fua-conditional-airspace | name=Cotswold CTA FUA
-maps/conditional-airspace.geojson | item | borders-tay-cta-ocas-conditional-airspace | name=Borders/Tay CTA OCAS
+maps/conditional-airspace.geojson | item | borders-tay-cta-ocas-conditional-airspace | name=Borders/Tay CTA OCAS | order=-1
 maps/conditional-airspace.geojson | item | tay-borders-cta-conditional-airspace-conditional-airspace | name=Tay/Borders CTA Conditional Airspace
-maps/conditional-airspace.geojson | item | berry-head-cta-2-4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS
+maps/conditional-airspace.geojson | item | berry-head-cta-2-4-ocas-conditional-airspace | name=Berry Head CTA 2/4 OCAS | order=-10
 maps/conditional-airspace.geojson | item | berry-head-cta-2-4-weekends-only-conditional-airspace | name=Berry Head CTA 2/4 (Weekends Only)
-maps/conditional-airspace.geojson | item | borders-cta-5-ocas-conditional-airspace | name=Borders CTA 5 OCAS
+maps/conditional-airspace.geojson | item | borders-cta-5-ocas-conditional-airspace | name=Borders CTA 5 OCAS | order=-1
 maps/conditional-airspace.geojson | item | borders-cta-5-evenings-weekends-only-conditional-airspace | name=Borders CTA 5 (Evenings/Weekends Only)
-maps/conditional-airspace.geojson | item | tay-cta-tla-asnud-ocas-conditional-airspace | name=Tay CTA (TLA - ASNUD) OCAS
+maps/conditional-airspace.geojson | item | tay-cta-tla-asnud-ocas-conditional-airspace | name=Tay CTA (TLA - ASNUD) OCAS | order=-1
 maps/conditional-airspace.geojson | item | tay-cta-tla-asnud-weekends-only-conditional-airspace | name=Tay CTA (TLA - ASNUD) (Weekends Only)
-maps/conditional-airspace.geojson | item | pepze-cta-2-ocas-conditional-airspace | name=PEPZE CTA 2 OCAS
+maps/conditional-airspace.geojson | item | pepze-cta-2-ocas-conditional-airspace | name=PEPZE CTA 2 OCAS | order=-1
 maps/conditional-airspace.geojson | item | pepze-cta-2-conditional-airspace | name=PEPZE CTA 2
 maps/conditional-airspace.geojson | item | portsmouth-cta-11-13-15-active-conditional-airspace | name=Portsmouth CTA 11/13/15 Active
-maps/conditional-airspace.geojson | item | portsmouth-cta-11-13-15-inactive-conditional-airspace | name=Portsmouth CTA 11/13/15 Inactive
+maps/conditional-airspace.geojson | item | portsmouth-cta-11-13-15-inactive-conditional-airspace | name=Portsmouth CTA 11/13/15 Inactive | order=-1
 maps/conditional-airspace.geojson | cotswold-cta-fua-outline-conditional-airspace | name=Cotswold CTA FUA Outline | type=Conditional Airspace | MultiLineString | vertices=28 | hash=691bf21b2f0f | drawn={"lineStyle":{"color":[80,80,80],"width":1}}
 maps/conditional-airspace.geojson | cotswold-cta-17-ocas-conditional-airspace | name=Cotswold CTA 17 OCAS | type=Conditional Airspace | Polygon | vertices=17 | hash=ea63dbba1837 | drawn={}
 maps/conditional-airspace.geojson | cotswold-cta-fua-conditional-airspace | name=Cotswold CTA FUA | type=Conditional Airspace | MultiLineString | vertices=56 | hash=5a6499ddf9b0 | drawn={"lineStyle":{"color":[80,80,80],"width":1}}

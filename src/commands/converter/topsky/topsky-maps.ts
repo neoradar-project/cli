@@ -252,6 +252,16 @@ export function parseMaps(
       continue;
     }
 
+    if (line.keyword === "LAYER") {
+      const order = Number(line.fields[1]);
+      if (Number.isInteger(order) && order !== 0 && Math.abs(order) <= 999) {
+        currentMap.order = order;
+      } else {
+        warn(line, "LAYER needs a whole number from -999 to -1 or 1 to 999, so the map stays in layer 1");
+      }
+      continue;
+    }
+
     if (line.keyword === "FOLDER") {
       currentMap.folder = line.fields.slice(1).join(":").trim();
       continue;
@@ -412,7 +422,9 @@ export function buildMapLayers(files: MapsFile[]): MapLayersResult {
         layer = { slug: local ? LOCAL_LAYER_SLUG : layerSlug(name), name, file, version, items: [], features: [] };
         byName.set(name, layer);
       }
-      if (!layer.items.some((item) => item.uuid === uuid)) layer.items.push({ uuid, name: map.name });
+      if (!layer.items.some((item) => item.uuid === uuid)) {
+        layer.items.push({ uuid, name: map.name, ...(map.order !== undefined ? { order: map.order } : {}) });
+      }
       layer.features.push(...map.featureCollection.features);
     }
   }
