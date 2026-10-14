@@ -2,10 +2,8 @@ import fs from "fs";
 import { parseSct, parseEse, SCT, toGeoJson, ESE } from "sector-file-tools";
 import { Ora } from "ora";
 import { uuidManager } from "../../helper/uuids";
-import { multiLineString } from "@turf/helpers";
 import {
   convertColorFeaturePropertyToGeojsonProperties,
-  extractAirwaySegment,
   generateGeoJsonFilesForType,
 } from "../../utils";
 import { logSCTParsingError } from "../../helper/logger";
@@ -13,36 +11,6 @@ import { FeatureCollection, Geometry, GeoJsonProperties } from "geojson";
 import path from "path";
 
 const IGNORED_TYPES = ["low-airway", "high-airway"];
-
-const handleAirwaysUUID = (sctData: SCT, features: GeoJSON.Feature[]) => {
-  sctData.lowAirway.forEach((airway) => {
-    const lines = airway.segments.map((segment): number[][] => {
-      const segmentExtract = extractAirwaySegment(segment);
-      return segmentExtract;
-    });
-    const multiline = multiLineString(lines);
-    multiline.properties = {
-      type: "lowAirway",
-      uuid: uuidManager.getSharedUUID("lowAirway", airway.id),
-      name: airway.id,
-    };
-    features.push(multiline);
-  });
-
-  sctData.highAirway.forEach((airway) => {
-    const lines = airway.segments.map((segment): number[][] => {
-      const segmentExtract = extractAirwaySegment(segment);
-      return segmentExtract;
-    });
-    const multiline = multiLineString(lines);
-    multiline.properties = {
-      type: "highAirway",
-      uuid: uuidManager.getSharedUUID("highAirway", airway.id),
-      name: airway.id,
-    };
-    features.push(multiline);
-  });
-};
 
 export const cliParseSCTESE = async (
   spinner: Ora,
@@ -88,8 +56,6 @@ export const cliParseSCTESE = async (
     features.forEach((feature) => {
       uuidManager.addUUIDToFeature(feature);
     });
-
-    handleAirwaysUUID(parsedSCT, features);
 
     // Convert colours
     spinner.text = "Converting colours in GeoJSON features...";
@@ -235,8 +201,6 @@ export const cliParseSingleSCT = async (
     );
     return;
   }
-
-  handleAirwaysUUID(sctParsed, features);
 
   // Convert colours
   spinner.text = "Converting colours in GeoJSON features...";

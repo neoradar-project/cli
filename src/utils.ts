@@ -1,6 +1,4 @@
 import fs from "fs";
-import { Position } from "sector-file-tools";
-import { Navaid, Segment } from "sector-file-tools/dist/src/sct";
 import readline from "readline";
 import { itemsFromFeatures, writeLayerFile } from "./helper/layer-file";
 
@@ -29,21 +27,6 @@ export const fileFilesWithExtension = (directory: string, extensions: string[]):
   }
   return matchingFiles;
 };
-
-export function extractAirwaySegment(segment: Segment): number[][] {
-  let returnSegment: number[][] = [];
-  returnSegment.push(
-    "position" in segment.start
-      ? [(segment.start as Navaid).position.lonFloat, (segment.start as Navaid).position.latFloat]
-      : [(segment.start as Position).lonFloat, (segment.start as Position).latFloat]
-  );
-  returnSegment.push(
-    "position" in segment.end
-      ? [(segment.end as Navaid).position.lonFloat, (segment.end as Navaid).position.latFloat]
-      : [(segment.end as Position).lonFloat, (segment.end as Position).latFloat]
-  );
-  return returnSegment;
-}
 
 export function getFeatureName(feature: GeoJSON.Feature<any>): string | null {
   if (!feature || !feature.properties || !feature.properties.type) {
