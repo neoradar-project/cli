@@ -2,6 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.callsignEntry = exports.listEntry = exports.ALWAYS = void 0;
 exports.parseMapActive = parseMapActive;
+exports.filterConditionOf = filterConditionOf;
+exports.filtersShowWhen = filtersShowWhen;
 exports.showWhenOf = showWhenOf;
 exports.conditionOfActivation = conditionOfActivation;
 const layer_file_1 = require("../../../helper/layer-file");
@@ -11,7 +13,9 @@ const topsky_lexer_1 = require("./topsky-lexer");
 exports.ALWAYS = [];
 // TopSky's lists are regexes over whole names; a plain name and names joined by `|` are read.
 const PLAIN_NAME = /^[A-Za-z0-9_]+$/;
-function entriesOf(line, field, what) {
+// What a line that cannot be read leaves undrawn, said in its warning.
+const NEVER_SHOWS_THE_MAP = "this line never shows the map";
+function entriesOf(line, field, what, consequence) {
     const text = (field ?? "").trim();
     if (!text || text === "*")
         return [];
@@ -21,17 +25,17 @@ function entriesOf(line, field, what) {
             continue;
         const alternatives = entry.split("|").map((part) => part.trim());
         if (alternatives.some((name) => !PLAIN_NAME.test(name))) {
-            (0, topsky_lexer_1.warn)(line, `${what} entry "${entry}" is a regular expression, which a map condition does not read, so this line never shows the map`);
+            (0, topsky_lexer_1.warn)(line, `${what} entry "${entry}" is a regular expression, which a map condition does not read, so ${consequence}`);
             return null;
         }
         entries.push([...new Set(alternatives)]);
     }
     return entries;
 }
-function listsOf(line, fields, what) {
+function listsOf(line, fields, what, consequence = NEVER_SHOWS_THE_MAP) {
     const lists = [];
     for (const field of fields) {
-        const entries = entriesOf(line, field, what);
+        const entries = entriesOf(line, field, what, consequence);
         if (!entries)
             return null;
         lists.push(entries);
@@ -108,6 +112,25 @@ function parseMapActive(line, context) {
     }
     (0, topsky_lexer_1.warn)(line, `ACTIVE:${first} is not read for a map, so this line never shows the map`);
     return null;
+}
+/**
+ * A FILTER_ID or FILTER_CALLSIGN line as the condition the drawings after it are drawn under, its
+ * four lists read as ACTIVE:ID's and ACTIVE:CALLSIGN's are. [] when every list is "*", and
+ * ["unread", line] after a warning when a list cannot be read, which the client never draws.
+ */
+function filterConditionOf(line, context) {
+    const lists = listsOf(line, line.fields.slice(1, 5), line.keyword, "what follows it in the map is never drawn");
+    if (!lists)
+        return ["unread", line.raw.trim()];
+    const [yours, notYours, online, notOnline] = lists;
+    if (line.keyword === "FILTER_ID")
+        warnOfUnknownPositions(line, lists, context);
+    return and(conditionsOf({ kind: line.keyword === "FILTER_ID" ? "position" : "callsign", yours, notYours, online, notOnline }));
+}
+/** The showWhen of a drawing under an ID and a callsign filter: both when both are set, null for none. */
+function filtersShowWhen(id, callsign) {
+    const condition = and([id, callsign].filter((filter) => filter !== null));
+    return isAlways(condition) ? null : condition;
 }
 function warnOfUnknownPositions(line, lists, context) {
     if (!context.positions)

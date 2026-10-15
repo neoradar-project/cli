@@ -23,14 +23,14 @@ exports.AUTO_FOLDER = "AUTO";
  * The map conversion: every drawing a map makes (LINE, COORD, COORDLINE, COORDPOLY, TEXT, SYMBOL)
  * with the state it is drawn in (COLOR, STYLE, ZOOM, FONTSIZE, FONTSTYLE, TEXTALIGN), the
  * definitions it names (COLORDEF, LINESTYLEDEF, SYMBOLDEF) and each map's MAP, FOLDER and LAYER.
- * ACTIVE and AND_ACTIVE are the item's showWhen, FILTER_ASR (ASRDATA) the tags of what follows and
- * SCTFILEDATA the sector-file items it includes; the other filters are later steps of the roadmap.
+ * ACTIVE and AND_ACTIVE are the item's showWhen, FILTER_ASR (ASRDATA) the tags of what follows,
+ * FILTER_ID and FILTER_CALLSIGN its showWhen, and SCTFILEDATA the sector-file items it includes.
  */
 // Keywords the guide defines that a later step of the map items roadmap converts: the ACTIVE
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-    "FILTER_ID", "FILTER_ID_OFF", "FILTER_CALLSIGN", "FILTER_CALLSIGN_OFF", "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
+    "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
     "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
     "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
     "COORD_HM", "COORD_LIST",
@@ -77,6 +77,9 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
     let maxPixelsPerNm = null;
     // Set by a FILTER_ASR line: the tags every drawing after it carries, until one clears them.
     let asrTags = null;
+    // Set by FILTER_ID and FILTER_CALLSIGN lines: the conditions every drawing after one is drawn under.
+    let idFilter = null;
+    let callsignFilter = null;
     // The sector-file items SCTFILEDATA lines name, drawn whenever this map is.
     let includes = [];
     let fillColourNamed = false;
@@ -147,12 +150,16 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             style.opacity = 0;
         return Object.keys(style).length > 0 ? style : null;
     };
-    // The zoom limits and tags every drawing after ZOOM and FILTER_ASR lines carries.
-    const filterNow = () => ({
-        ...(minPixelsPerNm !== null ? { minPixelsPerNm } : {}),
-        ...(maxPixelsPerNm !== null ? { maxPixelsPerNm } : {}),
-        ...(asrTags ? { tags: asrTags } : {}),
-    });
+    // The zoom limits, tags and showWhen every drawing after ZOOM and FILTER_* lines carries.
+    const filterNow = () => {
+        const showWhen = (0, topsky_show_when_1.filtersShowWhen)(idFilter, callsignFilter);
+        return {
+            ...(minPixelsPerNm !== null ? { minPixelsPerNm } : {}),
+            ...(maxPixelsPerNm !== null ? { maxPixelsPerNm } : {}),
+            ...(asrTags ? { tags: asrTags } : {}),
+            ...(showWhen !== null ? { showWhen } : {}),
+        };
+    };
     // A line drawn now: its lineStyle when there is one to write, and its zoom limits.
     const lineDrawnNow = () => {
         const lineStyle = lineStyleNow();
@@ -240,6 +247,8 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         minPixelsPerNm = null;
         maxPixelsPerNm = null;
         asrTags = null;
+        idFilter = null;
+        callsignFilter = null;
         includes = [];
         fillColourNamed = false;
         warnedNoColour = false;
@@ -556,9 +565,24 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         // The package's own sector file is the one SCTFILEDATA reads.
         if (line.keyword === "SCTFILEPATH")
             continue;
-        if (line.keyword === "FILTER_ASR_OFF" || line.keyword === "FILTERS_OFF") {
+        if (line.keyword === "FILTER_ID" || line.keyword === "FILTER_CALLSIGN") {
+            // What is already drawn keeps the filters it was drawn under; a filter replaces only its own kind.
             flushLines();
-            asrTags = null;
+            const condition = (0, topsky_show_when_1.filterConditionOf)(line, activation);
+            if (line.keyword === "FILTER_ID")
+                idFilter = condition;
+            else
+                callsignFilter = condition;
+            continue;
+        }
+        if (line.keyword === "FILTER_ASR_OFF" || line.keyword === "FILTER_ID_OFF" || line.keyword === "FILTER_CALLSIGN_OFF" || line.keyword === "FILTERS_OFF") {
+            flushLines();
+            if (line.keyword === "FILTER_ASR_OFF" || line.keyword === "FILTERS_OFF")
+                asrTags = null;
+            if (line.keyword === "FILTER_ID_OFF" || line.keyword === "FILTERS_OFF")
+                idFilter = null;
+            if (line.keyword === "FILTER_CALLSIGN_OFF" || line.keyword === "FILTERS_OFF")
+                callsignFilter = null;
             continue;
         }
         if (LATER_KEYWORDS.has(line.keyword)) {
