@@ -240,7 +240,7 @@ export async function runTopSkyPipeline(
     switch (stage) {
       case "maps": {
         const parsed = parseMaps(entry, content, settings, names, { timezone: options.timezone, positions: options.positions }, sectorItems);
-        mapsFiles.push({ file: entry, version: versionOf(content), maps: parsed.maps, symbols: parsed.symbols });
+        mapsFiles.push({ file: entry, version: versionOf(content), maps: parsed.maps, symbols: parsed.symbols, overrides: parsed.overrides });
         mapsSummary.parsed += parsed.maps.length;
         mapsSummary.refused += parsed.refused;
         addCounts(mapsSummary.lines, parsed.lines);
@@ -315,10 +315,10 @@ export async function runTopSkyPipeline(
     result.written.push(filePath);
   }
 
-  if (mapsFiles.some((file) => file.maps.length > 0)) {
+  if (mapsFiles.some((file) => file.maps.length > 0 || (file.overrides?.length ?? 0) > 0)) {
     const built = buildMapLayers(mapsFiles);
     const sectorLayers = new SectorLayers(datasetsPath);
-    linkMapItems(built, sectorLayers);
+    linkMapItems(built, sectorLayers, mapsFiles.flatMap((file) => file.overrides ?? []));
     for (const layer of built.layers) {
       const filePath = path.join(datasetsPath, MAPS_FOLDER, `${layer.slug}.geojson`);
       writeLayerFile(filePath, {

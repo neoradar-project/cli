@@ -38,6 +38,8 @@ export interface MapsParse {
   // Every line by its keyword, and of them the ones a later map items step converts.
   lines: Record<string, number>;
   notConverted: Record<string, number>;
+  // OVERRIDE_SCT_MAP lines, which name items of any layer and are resolved once every map is built.
+  overrides: TopSkyLine[];
 }
 
 /**
@@ -51,7 +53,7 @@ export interface MapsParse {
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-  "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "COORD_PBD", "COORD_FC",
+  "OTHER_MAP_ACT", "COORD_PBD", "COORD_FC",
   "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
   "COORD_HM", "COORD_LIST",
 ]);
@@ -74,6 +76,7 @@ export function parseMaps(
     symbols: {},
     lines: {},
     notConverted: {},
+    overrides: [],
   };
 
   const local = file.toLowerCase() === LOCAL_MAPS_FILE;
@@ -480,6 +483,11 @@ export function parseMaps(
       continue;
     }
 
+    if (line.keyword === "OVERRIDE_SCT_MAP") {
+      result.overrides.push(line);
+      continue;
+    }
+
     if (SCOPE_KEYWORDS.has(line.keyword)) {
       scopeLines.push(line);
       continue;
@@ -710,6 +718,7 @@ export interface MapsFile {
   version: string | null;
   maps: TopSkyMap[];
   symbols?: Record<string, MapSymbol>;
+  overrides?: TopSkyLine[];
 }
 
 // One layer file: datasets/maps/<slug>.geojson, named as the vAcc wrote the folder.
