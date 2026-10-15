@@ -36,7 +36,8 @@ const METRES_PER_NM = 1852;
 // ActFillPattern:PreBorderStyle:PreFillColor:PreFillPattern. A colour of 0 is the guide's default:
 // Active_Map for an unfilled active border, Active_RD_Map for a filled one, Preactive_Map for a
 // pre-active one, Active_RD_Infill_Map for a fill.
-const DEFAULT_FILL_OPACITY = 0.5;
+// An AREA type nF fills at TopSky's old default percentage, 50: GDI+'s HatchStyle50Percent.
+const DEFAULT_FILL_HATCH = 12;
 // TopSky 2.6's defaults, Setup_COOPANS=0 then 1, from TopSky_Developer_Guide_Settings.xlsx.
 const LABEL_DEFAULTS = {
     Areas_Label_Name: ["1,0", "0,0"],
@@ -273,7 +274,7 @@ function looksOf(header, category, styling) {
     const numbered = /^([1-5])(F?)$/.exec(type);
     if (numbered) {
         const fill = numbered[2] ? colourOf("Active_RD_Infill_Map", header, styling) : null;
-        const fillStyle = fill ? { color: fill, opacity: DEFAULT_FILL_OPACITY } : undefined;
+        const fillStyle = fill ? { color: fill, hatch: DEFAULT_FILL_HATCH } : undefined;
         return {
             active: bordered(colourOf(`Active_Map_Type_${numbered[1]}`, header, styling), undefined, fillStyle),
             preActive: bordered(colourOf("Preactive_Map", header, styling), undefined, fillStyle),
