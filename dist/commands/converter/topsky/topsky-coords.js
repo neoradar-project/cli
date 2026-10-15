@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.parseLatLon = parseLatLon;
 exports.parseSpacedLatLon = parseSpacedLatLon;
 exports.toMercator = toMercator;
+exports.fromMercator = fromMercator;
 exports.coordinateFrom = coordinateFrom;
 exports.densifyCircle = densifyCircle;
 exports.densifyWedge = densifyWedge;
@@ -52,6 +53,10 @@ function toMercator(point) {
     if (!Number.isFinite(projected[0]) || !Number.isFinite(projected[1]))
         return null;
     return [projected[0], projected[1]];
+}
+function fromMercator(point) {
+    const [lon, lat] = (0, projection_1.toWgs84)([point[0], point[1]]);
+    return { lat, lon };
 }
 // A coordinate pair from two fields of a line, warning on the line when it cannot be read.
 function coordinateFrom(line, latIndex, lonIndex, what) {

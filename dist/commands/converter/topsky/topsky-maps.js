@@ -6,6 +6,7 @@ exports.asrTagsOf = asrTagsOf;
 exports.buildMapLayers = buildMapLayers;
 exports.versionOf = versionOf;
 const topsky_coords_1 = require("./topsky-coords");
+const topsky_map_coords_1 = require("./topsky-map-coords");
 const topsky_position_1 = require("./topsky-position");
 const topsky_map_styles_1 = require("./topsky-map-styles");
 const topsky_map_text_1 = require("./topsky-map-text");
@@ -20,23 +21,16 @@ const topsky_plugin_colours_1 = require("./topsky-plugin-colours");
 const topsky_settings_1 = require("./topsky-settings");
 // The folder TopSky itself gives an automatically activating map that names none.
 exports.AUTO_FOLDER = "AUTO";
-/**
- * The map conversion: every drawing a map makes (LINE, COORD, COORDLINE, COORDPOLY, TEXT, SYMBOL)
- * with the state it is drawn in (COLOR, STYLE, ZOOM, FONTSIZE, FONTSTYLE, TEXTALIGN), the
- * definitions it names (COLORDEF, LINESTYLEDEF, SYMBOLDEF) and each map's MAP, FOLDER and LAYER.
- * ACTIVE and AND_ACTIVE are the item's showWhen, FILTER_ASR (ASRDATA) the tags of what follows,
- * FILTER_ID and FILTER_CALLSIGN its showWhen, and SCTFILEDATA the sector-file items it includes.
- */
-// Keywords the guide defines that a later step of the map items roadmap converts: the ACTIVE
-// rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
-// counted in the run summary, and not drawn.
-const LATER_KEYWORDS = new Set([
-    "COORD_PBD", "COORD_FC",
-    "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
-    "COORD_HM", "COORD_LIST",
-]);
 // A map's visibility scope across radar screens. Every NeoRadar item is shown per view, so these write nothing.
 const SCOPE_KEYWORDS = new Set(["GLOBAL", "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC"]);
+/**
+ * The map conversion: every drawing a map makes (LINE, COORD and the COORD_* lines, COORDLINE,
+ * COORDPOLY, TEXT, SYMBOL) with the state it is drawn in (COLOR, STYLE, ZOOM, FONTSIZE, FONTSTYLE,
+ * TEXTALIGN), the definitions it names (COLORDEF, LINESTYLEDEF, SYMBOLDEF) and each map's MAP,
+ * FOLDER, LAYER and HIDDEN. ACTIVE and AND_ACTIVE are the item's showWhen, FILTER_ASR (ASRDATA) the
+ * tags of what follows, FILTER_ID and FILTER_CALLSIGN its showWhen, and SCTFILEDATA the sector-file
+ * items it includes. OTHER_MAP_ACT and OVERRIDE_SCT_MAP are kept for linkMapItems.
+ */
 function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings)(), names = () => null, activation = { timezone: "UTC" }, sectorItems = () => null) {
     const result = {
         maps: [],
@@ -44,7 +38,6 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
         symbols: {},
         lines: {},
-        notConverted: {},
         overrides: [],
     };
     const local = file.toLowerCase() === exports.LOCAL_MAPS_FILE;
@@ -142,6 +135,21 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         if (named.places > 1)
             (0, topsky_lexer_1.warn)(line, `"${token}" is at ${named.places} places in the sector file; the first is used`);
         return { at: named.at, fields: 1 };
+    };
+    // A point for a COORD_* line: a latitude and a longitude field, or one <position> field.
+    const positionAt = (line, index, fields) => {
+        if (fields === 2)
+            return (0, topsky_position_1.readLatLon)(line.fields[index], line.fields[index + 1]);
+        const token = (line.fields[index] ?? "").trim();
+        const coordinates = (0, topsky_position_1.readPositionToken)(token);
+        if (coordinates)
+            return coordinates;
+        const named = names(token);
+        if (!named)
+            return null;
+        if (named.places > 1)
+            (0, topsky_lexer_1.warn)(line, `"${token}" is at ${named.places} places in the sector file; the first is used`);
+        return (0, topsky_coords_1.fromMercator)(named.at);
     };
     // What a line drawn now carries: the colour once one is named, the width and dashes once a STYLE
     // line set them. Null when there is nothing to write.
@@ -530,6 +538,21 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             }
             continue;
         }
+        if (topsky_map_coords_1.COORD_GENERATORS.has(line.keyword)) {
+            if (!currentLineString) {
+                currentLineString = { type: "LineString", coordinates: [] };
+                currentLineStringStart = line;
+            }
+            const last = currentLineString.coordinates.at(-1);
+            for (const vertex of (0, topsky_map_coords_1.generatedVertices)(line, last ? (0, topsky_coords_1.fromMercator)(last) : null, positionAt) ?? []) {
+                const at = (0, topsky_coords_1.toMercator)(vertex);
+                if (at)
+                    currentLineString.coordinates.push(at);
+                else
+                    (0, topsky_lexer_1.warn)(line, `${line.keyword} reaches ${vertex.lat.toFixed(4)}, ${vertex.lon.toFixed(4)}, which cannot be drawn, so that vertex is left out`);
+            }
+            continue;
+        }
         if (line.keyword === "COORDLINE") {
             if (currentLineString) {
                 if (!lineColourNamed && currentLineString.coordinates.length > 0)
@@ -630,12 +653,7 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
                 callsignFilter = null;
             continue;
         }
-        if (LATER_KEYWORDS.has(line.keyword)) {
-            result.notConverted[line.keyword] = (result.notConverted[line.keyword] ?? 0) + 1;
-        }
-        else {
-            (0, topsky_lexer_1.warn)(line, `"${line.fields[0]}" is not a TopSky maps keyword, so the line is not read`);
-        }
+        (0, topsky_lexer_1.warn)(line, `"${line.fields[0]}" is not a TopSky maps keyword, so the line is not read`);
     }
     finishSymbol();
     closeMap();

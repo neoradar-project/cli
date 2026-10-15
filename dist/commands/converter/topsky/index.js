@@ -133,7 +133,6 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         refusedFolders: 0,
         refusedMaps: 0,
         lines: {},
-        notConverted: {},
         colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
     };
     const settings = wants(options, "maps") || wants(options, "areas") ? readSettings(folder, entries) : (0, topsky_settings_1.emptySettings)();
@@ -170,7 +169,6 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
                 mapsSummary.parsed += parsed.maps.length;
                 mapsSummary.refused += parsed.refused;
                 addCounts(mapsSummary.lines, parsed.lines);
-                addCounts(mapsSummary.notConverted, parsed.notConverted);
                 for (const source of Object.keys(parsed.colours)) {
                     mapsSummary.colours[source] += parsed.colours[source];
                 }
@@ -247,9 +245,6 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         const colours = mapsSummary.colours;
         spinner?.info(`Map colours: ${colours.colordef} by COLORDEF, ${colours.settings} from the settings files, ${colours.pluginDefault} plugin defaults, ${colours.unknown} unknown. Maps refused for having no FOLDER and no ACTIVE line: ${mapsSummary.refused}.`);
         spinner?.info(`Map lines read: ${countList(mapsSummary.lines)}.`);
-        if (Object.keys(mapsSummary.notConverted).length > 0) {
-            spinner?.info(`Map lines read but not converted until a later map items step: ${countList(mapsSummary.notConverted)}.`);
-        }
     }
     result.warnings = logger_1.topSkyParsingErrorCount - before;
     return result;
