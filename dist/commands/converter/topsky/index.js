@@ -185,7 +185,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
                 break;
             }
             case "areas": {
-                const parsed = (0, topsky_areas_1.parseAreas)(entry, content, options.timezone, settings.areasPreActiveS);
+                const parsed = (0, topsky_areas_1.parseAreas)(entry, content, options.timezone, settings.areasPreActiveS, settings);
                 const filePath = write(path_1.default.join(datasetsPath, topsky_areas_1.AREAS_DATASET_FILE), (0, topsky_areas_1.buildAreasDataset)(parsed, entry));
                 result.written.push(filePath);
                 result.files.push({ file: entry, stage, parsed: parsed.counts.areas, written: parsed.counts.areas });
