@@ -201,3 +201,15 @@ test("a vAcc whose settings name no AUP URL hands the server no source", async (
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the areas stage takes the pre-active time from Areas_PreActiveTime in the settings file", async () => {
+  const root = environment({ "TopSkyAreas.txt": AREAS, "TopSkySettings.txt": "Areas_PreActiveTime=1800\n" });
+  try {
+    await runTopSkyPipeline(root, { timezone: "UTC", only: ["areas"] });
+    const areas = JSON.parse(fs.readFileSync(path.join(root, "package", "datasets", "areas.geojson"), "utf8"));
+    assert.equal(areas.features[0].properties.preActiveS, 1800);
+    assert.equal(areas.items[0].uuid, "area-egd064a");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

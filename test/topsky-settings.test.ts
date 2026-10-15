@@ -42,3 +42,8 @@ test("the remote activation URL is not read: remote activation is not built", ()
 
   assert.deepEqual(Object.keys(settings).sort(), ["colours", "coopans", "unreadableColours"]);
 });
+
+test("Areas_PreActiveTime is read as seconds, and a value out of TopSky's range is not", () => {
+  assert.equal(parseSettings("TopSkySettings.txt", "Areas_PreActiveTime=1800", emptySettings()).areasPreActiveS, 1800);
+  assert.equal(parseSettings("TopSkySettings.txt", "Areas_PreActiveTime=7200", emptySettings()).areasPreActiveS, undefined);
+});

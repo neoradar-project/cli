@@ -3,7 +3,7 @@ import { isPluginMapColour } from "./topsky-plugin-colours";
 
 // What the pipeline reads from TopSkySettings.txt and TopSkySettingsLocal.txt: the colours a maps
 // file names without a COLORDEF, which set of plugin defaults applies to the rest, and where the
-// vAcc's AUP notice is published.
+// vAcc's AUP notice is published, and how long before its activation an area is pre-active.
 export interface TopSkySettings {
   // Keyed by the colour's name without its "Color_" prefix.
   colours: Record<string, number[]>;
@@ -12,11 +12,15 @@ export interface TopSkySettings {
   coopans: boolean;
   // HTTP_AUP_URL, kept only when it is http or https.
   aupUrl?: string;
+  // Areas_PreActiveTime, seconds; absent leaves TopSky's default.
+  areasPreActiveS?: number;
 }
 
 const COLOUR_PREFIX = "Color_";
 const COOPANS_SETTING = "Setup_COOPANS";
 const AUP_URL_SETTING = "HTTP_AUP_URL";
+const PRE_ACTIVE_SETTING = "Areas_PreActiveTime";
+const MAX_PRE_ACTIVE_S = 3600;
 
 export function emptySettings(): TopSkySettings {
   return { colours: {}, unreadableColours: {}, coopans: false };
@@ -71,10 +75,10 @@ export function parseSettings(file: string, content: string, settings: TopSkySet
     const equals = text.indexOf("=");
     const name = (equals < 0 ? text : text.slice(0, equals)).trim();
     const value = equals < 0 ? "" : text.slice(equals + 1).trim();
-    // Only the colours a maps file may name, the COOPANS switch and the AUP URL are read.
+    // Only the colours a maps file may name, the COOPANS switch, the AUP URL and the pre-active time are read.
     const isColour =
       name.startsWith(COLOUR_PREFIX) && isPluginMapColour(name.slice(COLOUR_PREFIX.length));
-    if (!isColour && name !== COOPANS_SETTING && name !== AUP_URL_SETTING) continue;
+    if (!isColour && name !== COOPANS_SETTING && name !== AUP_URL_SETTING && name !== PRE_ACTIVE_SETTING) continue;
 
     if (inSection) {
       warn(line, `${name} sits in a login callsign or position section, which a package build does not apply`);
@@ -88,6 +92,13 @@ export function parseSettings(file: string, content: string, settings: TopSkySet
 
     if (name === AUP_URL_SETTING) {
       readAupUrl(line, value, settings);
+      continue;
+    }
+
+    if (name === PRE_ACTIVE_SETTING) {
+      const seconds = Number(value);
+      if (/^\d+$/.test(value) && seconds <= MAX_PRE_ACTIVE_S) settings.areasPreActiveS = seconds;
+      else warn(line, `${PRE_ACTIVE_SETTING} is not whole seconds from 0 to ${MAX_PRE_ACTIVE_S}, so TopSky's default applies`);
       continue;
     }
 

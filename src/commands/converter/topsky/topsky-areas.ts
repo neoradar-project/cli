@@ -1,5 +1,6 @@
 import { ActivationRule, foldSchedules, parseActive } from "./topsky-active";
-import { conditionOfActivation } from "./topsky-show-when";
+import { conditionOfActivation, listEntry } from "./topsky-show-when";
+import { layerSlug } from "../../../helper/layer-file";
 import {
   coordinateFrom,
   densifyCircle,
@@ -35,6 +36,10 @@ const HUNDREDS = 100;
 const DEFAULT_LOWER_FT = 0;
 const DEFAULT_UPPER_FT = 999999;
 
+// TopSky's Areas_PreActiveTime default, and the range TIMES and CATEGORYDEF_TIMES take.
+export const DEFAULT_PRE_ACTIVE_S = 600;
+const MAX_PRE_ACTIVE_S = 3600;
+
 const CIRCLE_SPACING_DEGREES = 5;
 const METRES_PER_NM = 1852;
 
@@ -53,6 +58,22 @@ export interface AreasResult {
 export interface AreasDataset extends GeoJSON.FeatureCollection {
   $schema: string;
   name: string;
+  origin: { kind: "topsky-areas"; file: string };
+  items: AreaItem[];
+}
+
+// A map item per area: drawn while the area is active or pre-active.
+export interface AreaItem {
+  uuid: string;
+  name: string;
+  showWhen: unknown[];
+}
+
+// Where the pre-active time comes from, most specific first: the area's TIMES, its category's
+// CATEGORYDEF_TIMES, then Areas_PreActiveTime.
+interface PreActiveTimes {
+  byCategory: Record<string, number>;
+  setting: number;
 }
 
 function kindOf(line: TopSkyLine): AreaKind | null {
@@ -85,7 +106,22 @@ function bufferTriple(line: TopSkyLine): [number, number, number] | undefined {
   return [above, belowIfr, belowVfr];
 }
 
-function area(block: TopSkyBlock, zone: string, result: AreasResult): void {
+function preActiveSeconds(line: TopSkyLine, at: number): number | undefined {
+  const seconds = numberField(line, at, "pre-active time");
+  if (seconds === undefined) return undefined;
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > MAX_PRE_ACTIVE_S) {
+    warn(line, `pre-active time ${seconds} is not whole seconds from 0 to ${MAX_PRE_ACTIVE_S}, so it is not used`);
+    return undefined;
+  }
+  return seconds;
+}
+
+/** The map item an area is: its uuid is "area-" and the slug of its name, unique in the file. */
+export function areaUuid(name: string): string {
+  return `area-${layerSlug(name)}`;
+}
+
+function area(block: TopSkyBlock, zone: string, times: PreActiveTimes, result: AreasResult): void {
   const kind = kindOf(block.header);
   if (!kind) return;
 
@@ -103,6 +139,7 @@ function area(block: TopSkyBlock, zone: string, result: AreasResult): void {
   let boundCircle: { x: number; y: number; radiusM: number } | null = null;
   let lowerFt = DEFAULT_LOWER_FT;
   let upperFt = DEFAULT_UPPER_FT;
+  let ownPreActiveS: number | undefined;
 
   for (const line of block.lines) {
     if (INHIBIT_KEYWORDS[line.keyword]) {
@@ -116,6 +153,9 @@ function area(block: TopSkyBlock, zone: string, result: AreasResult): void {
         break;
       case "GROUP":
         // Plugin type A only; nothing in a dataset reads it.
+        break;
+      case "TIMES":
+        ownPreActiveS = preActiveSeconds(line, 1);
         break;
       case "USERTEXT":
         properties.userText = line.fields.slice(1).join(":").trim();
@@ -223,8 +263,11 @@ function area(block: TopSkyBlock, zone: string, result: AreasResult): void {
     );
   }
 
+  properties.uuid = areaUuid(name);
   properties.lowerFt = lowerFt;
   properties.upperFt = upperFt;
+  const category = typeof properties.category === "string" ? properties.category : undefined;
+  properties.preActiveS = ownPreActiveS ?? (category !== undefined ? times.byCategory[category] : undefined) ?? times.setting;
   if (inhibits.length > 0) properties.inhibits = inhibits;
   if (boundCircle) properties.circle = boundCircle;
   properties.activation = folded.rules.map(activationEntry);
@@ -258,7 +301,7 @@ function activationEntry(rule: ActivationRule): Record<string, unknown> {
   return entry;
 }
 
-export function parseAreas(file: string, content: string, zone: string): AreasResult {
+export function parseAreas(file: string, content: string, zone: string, preActiveSetting = DEFAULT_PRE_ACTIVE_S): AreasResult {
   const result: AreasResult = {
     features: [],
     counts: { areas: 0, circles: 0, withSchedules: 0, withAup: 0, foldedSchedules: 0, partialSchedules: 0 },
@@ -266,21 +309,55 @@ export function parseAreas(file: string, content: string, zone: string): AreasRe
 
   const lines = lex(file, content);
   const grouped = blocks(lines, ["AREA"]);
+  const times: PreActiveTimes = { byCategory: {}, setting: preActiveSetting };
   for (const line of grouped.preamble) {
-    // CATEGORYDEF is colours, patterns and label switches; the package's map style owns those and
-    // keys them on areaActive instead.
-    if (line.keyword !== "CATEGORYDEF") {
+    if (line.keyword === "CATEGORYDEF_TIMES") {
+      const category = (line.fields[1] ?? "").trim();
+      const seconds = preActiveSeconds(line, 2);
+      if (category && seconds !== undefined) times.byCategory[category] = seconds;
+      continue;
+    }
+    // CATEGORYDEF and CATEGORYDEF_LABEL are colours, patterns and label switches; the package's map
+    // style owns those.
+    if (line.keyword !== "CATEGORYDEF" && line.keyword !== "CATEGORYDEF_LABEL") {
       warn(line, `line before the first AREA block is dropped ("${line.keyword}")`);
     }
   }
-  for (const block of grouped.blocks) area(block, zone, result);
+  for (const block of grouped.blocks) area(block, zone, times, result);
+  suffixSharedUuids(result.features);
   return result;
 }
 
-export function buildAreasDataset(result: AreasResult): AreasDataset {
+// Two names with one slug would be one map item; the second keeps its own uuid with a suffix.
+function suffixSharedUuids(features: GeoJSON.Feature[]) {
+  const seen = new Map<string, number>();
+  for (const feature of features) {
+    const properties = feature.properties as Record<string, unknown>;
+    const uuid = properties.uuid as string;
+    const count = (seen.get(uuid) ?? 0) + 1;
+    seen.set(uuid, count);
+    if (count > 1) properties.uuid = `${uuid}-${count}`;
+  }
+}
+
+/**
+ * The areas as a map layer: an item per area, shown while it is active or pre-active, ahead of the
+ * features as every layer header is. The header and file names are the dataset's own.
+ */
+export function buildAreasDataset(result: AreasResult, file = "TopSkyAreas.txt"): AreasDataset {
   return {
     $schema: AREAS_SCHEMA,
     name: "Segregated and restricted areas converted from TopSkyAreas.txt",
+    origin: { kind: "topsky-areas", file },
+    items: result.features.map((feature) => {
+      const properties = feature.properties as Record<string, unknown>;
+      const entry = listEntry(properties.name as string);
+      return {
+        uuid: properties.uuid as string,
+        name: properties.name as string,
+        showWhen: ["OR", [["has", "activeAreas", entry], ["has", "preActiveAreas", entry]]],
+      };
+    }),
     type: "FeatureCollection",
     features: result.features,
   };

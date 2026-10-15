@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { parseAreas } from "../src/commands/converter/topsky/topsky-areas";
+import { buildAreasDataset, parseAreas } from "../src/commands/converter/topsky/topsky-areas";
 import { foldSchedules, offsetMinutes } from "../src/commands/converter/topsky/topsky-active";
 import { lex } from "../src/commands/converter/topsky/topsky-lexer";
 import { parseActive } from "../src/commands/converter/topsky/topsky-active";
@@ -257,4 +257,38 @@ test("an AUP id with spaces is read as one entry of aupAreas, its spaces undersc
   assert.deepEqual(activationOf(["ACTIVE:AUP:ATA Lakenheath North"]), [
     { when: ["has", "aupAreas", "ATA_Lakenheath_North"], aup: "ATA Lakenheath North" },
   ]);
+});
+
+const RING = ["COORD:N051.20.16.000:W007.11.15.000", "COORD:N051.16.16.000:W006.16.43.000", "COORD:N050.28.38.000:W006.00.46.000", "ACTIVE:1"];
+
+test("each area is a map item, shown while it is active or pre-active, its uuid the slug of its name", () => {
+  const dataset = buildAreasDataset(parse([...EGD064A, "AREA:1:EGD127 (Day)", ...RING]));
+
+  assert.deepEqual(dataset.origin, { kind: "topsky-areas", file: "TopSkyAreas.txt" });
+  assert.deepEqual(dataset.items, [
+    { uuid: "area-egd064a", name: "EGD064A", showWhen: ["OR", [["has", "activeAreas", "EGD064A"], ["has", "preActiveAreas", "EGD064A"]]] },
+    { uuid: "area-egd127-day", name: "EGD127 (Day)", showWhen: ["OR", [["has", "activeAreas", "EGD127_(Day)"], ["has", "preActiveAreas", "EGD127_(Day)"]]] },
+  ]);
+  assert.deepEqual(dataset.features.map((f) => f.properties!.uuid), ["area-egd064a", "area-egd127-day"]);
+  assert.ok(Object.keys(dataset).indexOf("items") < Object.keys(dataset).indexOf("features"), "the header comes before the features");
+});
+
+test("two names with one slug are two items, the second suffixed", () => {
+  const result = parse(["AREA:1:EGR(T) SNESS", ...RING, "AREA:1:EGR T SNESS", ...RING]);
+
+  assert.deepEqual(result.features.map((f) => f.properties!.uuid), ["area-egr-t-sness", "area-egr-t-sness-2"]);
+});
+
+test("the pre-active time is the area's TIMES, else its category's, else the setting, else TopSky's 600 s", () => {
+  const lines = [
+    "CATEGORYDEF:DANGER:1:1:0:0:0:0",
+    "CATEGORYDEF_TIMES:DANGER:900",
+    "AREA:T:OWN", "CATEGORY:DANGER", "TIMES:120", ...RING,
+    "AREA:T:CAT", "CATEGORY:DANGER", ...RING,
+    "AREA:T:NONE", ...RING,
+  ].join("\n");
+  const preActive = (setting?: number) => parseAreas("TopSkyAreas.txt", lines, "UTC", setting).features.map((f) => f.properties!.preActiveS);
+
+  assert.deepEqual(preActive(1800), [120, 900, 1800]);
+  assert.deepEqual(preActive(), [120, 900, 600]);
 });
