@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.listEntry = exports.ALWAYS = void 0;
+exports.callsignEntry = exports.listEntry = exports.ALWAYS = void 0;
 exports.parseMapActive = parseMapActive;
 exports.showWhenOf = showWhenOf;
 exports.conditionOfActivation = conditionOfActivation;
@@ -178,9 +178,9 @@ function conditionsOf(rule) {
         case "always":
             return [];
         case "position":
-            return controllerParts(rule, "myPosition", "onlinePositions");
+            return controllerParts(rule, "myPosition", "onlinePositions", exports.listEntry);
         case "callsign":
-            return controllerParts(rule, "myCallsign", "onlineCallsigns");
+            return controllerParts(rule, "myCallsignEntry", "onlineCallsigns", exports.callsignEntry);
         case "runways":
             return [
                 ...allOf(rule.arr, "arrivalRunways"),
@@ -205,27 +205,30 @@ function conditionsOf(rule) {
     }
 }
 // Yours and not-yours read the controller's own; online needs every entry, not-online none.
-function controllerParts(rule, own, online) {
+function controllerParts(rule, own, online, spell) {
     const parts = [];
     if (rule.yours.length > 0)
-        parts.push(oneOf(own, rule.yours.flat()));
+        parts.push(oneOf(own, rule.yours.flat(), spell));
     if (rule.notYours.length > 0)
-        parts.push(["NOT", [oneOf(own, rule.notYours.flat())]]);
-    parts.push(...allOf(rule.online, online), ...noneOf(rule.notOnline, online));
+        parts.push(["NOT", [oneOf(own, rule.notYours.flat(), spell)]]);
+    parts.push(...allOf(rule.online, online, spell), ...noneOf(rule.notOnline, online, spell));
     return parts;
 }
 // A session list is space-joined, so a name is one entry with each run of whitespace an underscore, as the client lists it.
 const listEntry = (name) => name.trim().split(/\s+/).join("_");
 exports.listEntry = listEntry;
-const has = (key, entry) => ["has", key, (0, exports.listEntry)(entry)];
-const oneOf = (key, names) => {
-    const distinct = [...new Set(names.map(exports.listEntry))];
+// TopSky compares callsigns with each run of underscores as one, as myCallsignEntry and onlineCallsigns spell them.
+const callsignEntry = (name) => (0, exports.listEntry)(name).replace(/_+/g, "_");
+exports.callsignEntry = callsignEntry;
+const has = (key, entry, spell = exports.listEntry) => ["has", key, spell(entry)];
+const oneOf = (key, names, spell) => {
+    const distinct = [...new Set(names.map(spell))];
     return distinct.length === 1 ? ["==", key, distinct[0]] : ["in", key, distinct.join(" ")];
 };
 // Every entry holds: one of its alternatives is in the list.
-const allOf = (entries, key) => entries.map((alternatives) => or(alternatives.map((name) => has(key, name))));
+const allOf = (entries, key, spell = exports.listEntry) => entries.map((alternatives) => or([...new Set(alternatives.map(spell))].map((name) => has(key, name, spell))));
 // No entry holds: none of any of its alternatives is in the list.
-const noneOf = (entries, key) => entries.length === 0 ? [] : [["NOT", [...new Set(entries.flat())].map((name) => has(key, name))]];
+const noneOf = (entries, key, spell = exports.listEntry) => entries.length === 0 ? [] : [["NOT", [...new Set(entries.flat().map(spell))].map((name) => has(key, name, spell))]];
 const isAlways = (condition) => Array.isArray(condition) && condition.length === 0;
 const and = (conditions) => {
     const parts = conditions.filter((condition) => !isAlways(condition));
