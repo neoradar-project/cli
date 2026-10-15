@@ -37,7 +37,7 @@ test("the EGD064A block converts end to end", () => {
   assert.equal(properties.kind, "tsa");
   assert.equal(properties.lowerFt, 5000);
   assert.equal(properties.upperFt, 66000);
-  assert.deepEqual(properties.activation, [{ when: ["has", "aupAreas", "EGD064A"] }]);
+  assert.deepEqual(properties.activation, [{ when: ["has", "aupAreas", "EGD064A"], aup: "EGD064A" }]);
   assert.equal((properties.label as { text: string }).text, "D064A");
 });
 

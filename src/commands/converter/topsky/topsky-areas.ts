@@ -243,9 +243,13 @@ function area(block: TopSkyBlock, zone: string, result: AreasResult): void {
   result.counts.areas++;
 }
 
-/** One rule as an activation entry: the condition it holds on, and a schedule's own limits beside it. */
+/**
+ * One rule as an activation entry: the condition it holds on, a schedule's own limits beside it,
+ * and the AUP id whose notice period supplies the limits of an AUP rule.
+ */
 function activationEntry(rule: ActivationRule): Record<string, unknown> {
   const entry: Record<string, unknown> = { when: conditionOfActivation(rule) };
+  if (rule.kind === "aup") entry.aup = rule.ref;
   if (rule.kind === "schedule") {
     if (rule.lowerFt !== undefined) entry.lowerFt = rule.lowerFt;
     if (rule.upperFt !== undefined) entry.upperFt = rule.upperFt;
