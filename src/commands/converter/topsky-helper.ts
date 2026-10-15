@@ -16,6 +16,8 @@ export interface TopSkyMap {
   includes?: string[];
   // false leaves it out of Map Edit's list: TopSky's HIDDEN.
   listed?: false;
+  // Its OTHER_MAP_ACT lines, resolved once every map is built.
+  otherMapActs?: TopSkyLine[];
   featureCollection: GeoJSON.FeatureCollection;
 }
 

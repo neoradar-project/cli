@@ -14,7 +14,7 @@ import { buildMsawDataset, MSAW_DATASET_FILE, parseMsaw } from "./topsky-msaw";
 import { buildMapLayers, MapsFile, MapsParse, parseMaps, versionOf } from "./topsky-maps";
 import { positionNamesFrom } from "./topsky-names";
 import { sectorItemsFrom } from "./topsky-includes";
-import { linkMapItems } from "./topsky-map-links";
+import { judgedOrder, linkMapItems } from "./topsky-map-links";
 import { SectorLayers } from "./topsky-sector-layers";
 import { MAPS_FOLDER, writeLayerFile } from "../../../helper/layer-file";
 import { mergeRawVideo, parseTopSkyRadars } from "./topsky-radars";
@@ -318,7 +318,7 @@ export async function runTopSkyPipeline(
   if (mapsFiles.some((file) => file.maps.length > 0 || (file.overrides?.length ?? 0) > 0)) {
     const built = buildMapLayers(mapsFiles);
     const sectorLayers = new SectorLayers(datasetsPath);
-    linkMapItems(built, sectorLayers, mapsFiles.flatMap((file) => file.overrides ?? []));
+    linkMapItems(built, sectorLayers, mapsFiles.flatMap((file) => file.overrides ?? []), judgedOrder(datasetsPath, built.layers));
     for (const layer of built.layers) {
       const filePath = path.join(datasetsPath, MAPS_FOLDER, `${layer.slug}.geojson`);
       writeLayerFile(filePath, {

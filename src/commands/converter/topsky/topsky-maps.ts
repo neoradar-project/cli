@@ -53,7 +53,7 @@ export interface MapsParse {
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-  "OTHER_MAP_ACT", "COORD_PBD", "COORD_FC",
+  "COORD_PBD", "COORD_FC",
   "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
   "COORD_HM", "COORD_LIST",
 ]);
@@ -480,6 +480,12 @@ export function parseMaps(
 
     if (line.keyword === "FOLDER") {
       currentMap.folder = line.fields.slice(1).join(":").trim();
+      continue;
+    }
+
+    if (line.keyword === "OTHER_MAP_ACT") {
+      if (currentHeader) currentMap.otherMapActs = [...(currentMap.otherMapActs ?? []), line];
+      else warn(line, "OTHER_MAP_ACT comes before any MAP line, so it activates nothing");
       continue;
     }
 
