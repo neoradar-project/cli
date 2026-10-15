@@ -144,7 +144,7 @@ insensitive (`KNOWN_FILES` in `index.ts`):
 |---|---|---|
 | `TopSkyMaps.txt`, `TopSkyMapsLocal.txt` | `topsky-maps.ts` | `datasets/maps/<slug>.geojson` per map `FOLDER`, named as written (`Release/Delegation Lines` is `maps/release-delegation-lines`); `maps/auto` for the maps with an `ACTIVE` line and no `FOLDER`; every map of `TopSkyMapsLocal.txt` in `maps/local`, named `LMAPS` |
 | `TopSkyMSAW.txt` | `topsky-msaw.ts` | `datasets/msaw.geojson` |
-| `TopSkyAreas.txt` | `topsky-areas.ts` | `datasets/areas.geojson` |
+| `TopSkyAreas.txt` | `topsky-areas.ts` | `datasets/areas.geojson`, a map layer (`origin` kind `topsky-areas` and an `items` table ahead of the features): each area an item `area-<slug>` whose `showWhen` is the area active or pre-active, `["OR", [["has", "activeAreas", entry], ["has", "preActiveAreas", entry]]]`, and its `preActiveS` from `TIMES`, else the category's `CATEGORYDEF_TIMES`, else `Areas_PreActiveTime` |
 | `TopSkySTCA.txt` | `topsky-stca.ts` | `datasets/stca-runways.json`, only when the file exists |
 | `TopSkyRadars.txt` | `topsky-radars.ts` | a `rawVideo` block on the matching station of `datasets/radars.json` |
 | `TopSkySettings.txt`, `TopSkySettingsLocal.txt` | `topsky-settings.ts` | nothing of their own; the maps stage reads its colours from them, and the areas stage `HTTP_AUP_URL`, which `convert` writes into `server-dataset.json` (a plugin-relative path is warned about and dropped; `HTTP_Areas_Remote_URL` is not read, remote activation is not built) |
@@ -208,8 +208,9 @@ one arm of an OR and the `AND_ACTIVE` lines under it are ANDed to it; `ACTIVE:1`
 by `has`, none of the not-online ones under a `NOT`), `RWY` `arrivalRunways` and
 `departureRunways`, a schedule is a `within` in UTC (a map whose every line is one schedule is
 folded into `--timezone` as the areas are), and `AUP`, `AREA`, `CALLSIGN` and `MAP` are written
-over `aupAreas`, `activeAreas`, `myCallsign` / `onlineCallsigns` and `shownItems`, which the
-client does not publish yet (M7, M8; its package check names them). A list entry that is a regular
+over `aupAreas`, `activeAreas`, `myCallsign` / `onlineCallsigns` and `shownItems`; the client
+publishes the first two (M7) and not the other three yet (M8; its package check names them). A
+name in a session list is one entry, each run of whitespace an underscore (`listEntry`). A list entry that is a regular
 expression drops its line with a warning (names joined by `|` are alternatives and are read), an
 `ID` the sector file's `[POSITIONS]` does not define is warned of and written, and a map none of
 whose lines could be read is written `["unread", lines]`, which the client never shows and reports.
