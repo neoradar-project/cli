@@ -226,7 +226,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
     if (mapsFiles.some((file) => file.maps.length > 0 || (file.overrides?.length ?? 0) > 0)) {
         const built = (0, topsky_maps_1.buildMapLayers)(mapsFiles);
         const sectorLayers = new topsky_sector_layers_1.SectorLayers(datasetsPath);
-        (0, topsky_map_links_1.linkMapItems)(built, sectorLayers, mapsFiles.flatMap((file) => file.overrides ?? []));
+        (0, topsky_map_links_1.linkMapItems)(built, sectorLayers, mapsFiles.flatMap((file) => file.overrides ?? []), (0, topsky_map_links_1.judgedOrder)(datasetsPath, built.layers));
         for (const layer of built.layers) {
             const filePath = path_1.default.join(datasetsPath, layer_file_1.MAPS_FOLDER, `${layer.slug}.geojson`);
             (0, layer_file_1.writeLayerFile)(filePath, {
