@@ -37,7 +37,10 @@ export interface ShowWhenContext {
 // TopSky's lists are regexes over whole names; a plain name and names joined by `|` are read.
 const PLAIN_NAME = /^[A-Za-z0-9_]+$/;
 
-function entriesOf(line: TopSkyLine, field: string | undefined, what: string): Entries | null {
+// What a line that cannot be read leaves undrawn, said in its warning.
+const NEVER_SHOWS_THE_MAP = "this line never shows the map";
+
+function entriesOf(line: TopSkyLine, field: string | undefined, what: string, consequence: string): Entries | null {
   const text = (field ?? "").trim();
   if (!text || text === "*") return [];
   const entries: Entries = [];
@@ -45,7 +48,7 @@ function entriesOf(line: TopSkyLine, field: string | undefined, what: string): E
     if (!entry || entry === "*") continue;
     const alternatives = entry.split("|").map((part) => part.trim());
     if (alternatives.some((name) => !PLAIN_NAME.test(name))) {
-      warn(line, `${what} entry "${entry}" is a regular expression, which a map condition does not read, so this line never shows the map`);
+      warn(line, `${what} entry "${entry}" is a regular expression, which a map condition does not read, so ${consequence}`);
       return null;
     }
     entries.push([...new Set(alternatives)]);
@@ -53,10 +56,10 @@ function entriesOf(line: TopSkyLine, field: string | undefined, what: string): E
   return entries;
 }
 
-function listsOf(line: TopSkyLine, fields: (string | undefined)[], what: string): Entries[] | null {
+function listsOf(line: TopSkyLine, fields: (string | undefined)[], what: string, consequence = NEVER_SHOWS_THE_MAP): Entries[] | null {
   const lists: Entries[] = [];
   for (const field of fields) {
-    const entries = entriesOf(line, field, what);
+    const entries = entriesOf(line, field, what, consequence);
     if (!entries) return null;
     lists.push(entries);
   }
@@ -133,6 +136,25 @@ export function parseMapActive(line: TopSkyLine, context: ShowWhenContext): MapR
   }
   warn(line, `ACTIVE:${first} is not read for a map, so this line never shows the map`);
   return null;
+}
+
+/**
+ * A FILTER_ID or FILTER_CALLSIGN line as the condition the drawings after it are drawn under, its
+ * four lists read as ACTIVE:ID's and ACTIVE:CALLSIGN's are. [] when every list is "*", and
+ * ["unread", line] after a warning when a list cannot be read, which the client never draws.
+ */
+export function filterConditionOf(line: TopSkyLine, context: ShowWhenContext): Condition {
+  const lists = listsOf(line, line.fields.slice(1, 5), line.keyword, "what follows it in the map is never drawn");
+  if (!lists) return ["unread", line.raw.trim()];
+  const [yours, notYours, online, notOnline] = lists;
+  if (line.keyword === "FILTER_ID") warnOfUnknownPositions(line, lists, context);
+  return and(conditionsOf({ kind: line.keyword === "FILTER_ID" ? "position" : "callsign", yours, notYours, online, notOnline }));
+}
+
+/** The showWhen of a drawing under an ID and a callsign filter: both when both are set, null for none. */
+export function filtersShowWhen(id: Condition | null, callsign: Condition | null): Condition | null {
+  const condition = and([id, callsign].filter((filter): filter is Condition => filter !== null));
+  return isAlways(condition) ? null : condition;
 }
 
 function warnOfUnknownPositions(line: TopSkyLine, lists: Entries[], context: ShowWhenContext) {
