@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.AREA_DISPLAY_SETTINGS = void 0;
 exports.emptySettings = emptySettings;
 exports.parseSettings = parseSettings;
 const topsky_lexer_1 = require("./topsky-lexer");
@@ -9,8 +10,19 @@ const COOPANS_SETTING = "Setup_COOPANS";
 const AUP_URL_SETTING = "HTTP_AUP_URL";
 const PRE_ACTIVE_SETTING = "Areas_PreActiveTime";
 const MAX_PRE_ACTIVE_S = 3600;
+exports.AREA_DISPLAY_SETTINGS = [
+    "Areas_Label_Font",
+    "Areas_Label_FontSize",
+    "Areas_Label_Name",
+    "Areas_Label_MapText",
+    "Areas_Label_UserText",
+    "Areas_Label_Levels",
+    "Areas_Label_Times",
+    "Areas_Label_NextPeriod",
+    "Areas_AUP_UserText",
+];
 function emptySettings() {
-    return { colours: {}, unreadableColours: {}, coopans: false };
+    return { colours: {}, unreadableColours: {}, coopans: false, areaDisplay: {} };
 }
 // The server fetches it, so a plugin-relative path (".\" or "..\") names nothing it can read.
 function readAupUrl(line, value, settings) {
@@ -59,12 +71,18 @@ function parseSettings(file, content, settings) {
         const equals = text.indexOf("=");
         const name = (equals < 0 ? text : text.slice(0, equals)).trim();
         const value = equals < 0 ? "" : text.slice(equals + 1).trim();
-        // Only the colours a maps file may name, the COOPANS switch, the AUP URL and the pre-active time are read.
+        // Only the colours a maps file may name, the COOPANS switch, the AUP URL, the pre-active time and the
+        // area label settings are read.
         const isColour = name.startsWith(COLOUR_PREFIX) && (0, topsky_plugin_colours_1.isPluginMapColour)(name.slice(COLOUR_PREFIX.length));
-        if (!isColour && name !== COOPANS_SETTING && name !== AUP_URL_SETTING && name !== PRE_ACTIVE_SETTING)
+        const isAreaDisplay = exports.AREA_DISPLAY_SETTINGS.includes(name);
+        if (!isColour && !isAreaDisplay && name !== COOPANS_SETTING && name !== AUP_URL_SETTING && name !== PRE_ACTIVE_SETTING)
             continue;
         if (inSection) {
             (0, topsky_lexer_1.warn)(line, `${name} sits in a login callsign or position section, which a package build does not apply`);
+            continue;
+        }
+        if (isAreaDisplay) {
+            settings.areaDisplay[name] = value;
             continue;
         }
         if (name === COOPANS_SETTING) {
