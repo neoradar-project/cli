@@ -65,15 +65,41 @@ test("the empty condition shared by two items is shared too", () => {
   assert.deepEqual(file.conditions, { "when-a": [] });
 });
 
-test("a second shared condition whose first user is the same item stays written in full", () => {
+test("further shared conditions first used by one item take -2, -3 in the order the file first meets them", () => {
+  const FILTER = ["has", "onlineCallsigns", "ABCD_APP"];
+  const items: LayerItem[] = [
+    { uuid: "a", name: "A" },
+    { uuid: "b", name: "B", showWhen: FILTER },
+    { uuid: "c", name: "C", showWhen: TC },
+  ];
+  // Item a's drawings use RUNWAY, then FILTER, then TC. The file meets FILTER (b's row) and TC (c's
+  // row) before any drawing, so a's are FILTER, TC, RUNWAY in that order.
+  const file = buildLayerFile({ name: "Test", origin: ORIGIN, items }, [
+    drawing("a", RUNWAY),
+    drawing("a", FILTER),
+    drawing("a", TC),
+    drawing("a", RUNWAY),
+    drawing("b"),
+    drawing("c"),
+  ]);
+
+  assert.deepEqual(file.conditions, { "when-a": FILTER, "when-a-2": TC, "when-a-3": RUNWAY });
+  assert.deepEqual(file.items.map((item) => item.showWhen ?? null), [null, "$when-a", "$when-a-2"]);
+  assert.deepEqual(file.features.map((feature) => feature.properties?.showWhen ?? null), ["$when-a-3", "$when-a", "$when-a-2", "$when-a-3", null, null]);
+});
+
+test("a suffix steps over a name another item's uuid already gives", () => {
+  const XY = ["in", "myPosition", "X Y"];
   const items: LayerItem[] = [
     { uuid: "a", name: "A", showWhen: TC },
+    { uuid: "a-2", name: "A 2", showWhen: XY },
     { uuid: "b", name: "B", showWhen: TC },
+    { uuid: "c", name: "C", showWhen: XY },
   ];
-  const file = buildLayerFile({ name: "Test", origin: ORIGIN, items }, [drawing("a", RUNWAY), drawing("a", RUNWAY), drawing("b")]);
+  const file = buildLayerFile({ name: "Test", origin: ORIGIN, items }, [drawing("a", RUNWAY), drawing("b", RUNWAY)]);
 
-  assert.deepEqual(file.conditions, { "when-a": TC });
-  assert.deepEqual(file.features.map((feature) => feature.properties?.showWhen ?? null), [RUNWAY, RUNWAY, null]);
+  assert.deepEqual(file.conditions, { "when-a": TC, "when-a-3": RUNWAY, "when-a-2": XY });
+  assert.deepEqual(Object.keys(file.conditions ?? {}), ["when-a", "when-a-3", "when-a-2"], "the table in item order");
 });
 
 test("a file with no shared condition has no conditions member", () => {

@@ -1,8 +1,6 @@
 import fs from "fs";
 import path from "path";
 
-import logger from "./logger";
-
 /**
  * The map layer file: a GeoJSON FeatureCollection whose header (name, origin, items) comes before
  * its features, because the client reads it with a streaming reader and refuses a file the other
@@ -88,9 +86,6 @@ export function itemsFromFeatures(
 export function buildLayerFile(header: LayerHeader, features: GeoJSON.Feature[]) {
   const tags = tagsOfFeatures(features);
   const shared = shareConditions(header.items, features);
-  for (const name of shared.unshared) {
-    logger.warn(`layer "${header.name}": a second shared condition would also be named ${name}, so it is written in full where it is used`);
-  }
   return {
     type: "FeatureCollection" as const,
     name: header.name,
@@ -108,19 +103,20 @@ export interface SharedConditions {
   conditions: Record<string, unknown>;
   items: LayerItem[];
   features: GeoJSON.Feature[];
-  // Names a second shared condition would also have taken; that condition stays written in full.
-  unshared: string[];
 }
 
 /**
  * Every showWhen, of an item or a drawing, whose canonical JSON occurs two or more times in the
  * file becomes one entry of the header's conditions, named when-<the uuid of the first item in the
- * table using it>, and each use becomes "$when-<uuid>". A condition used once stays where it is.
+ * table using it>, and each use becomes "$when-<uuid>". Further shared conditions first used by
+ * the same item take when-<uuid>-2, -3 and on, in the order the file first meets them, item rows
+ * before drawings. A condition used once stays where it is.
  */
 export function shareConditions(items: LayerItem[], features: GeoJSON.Feature[]): SharedConditions {
   const uses = new Map<string, { value: unknown; count: number }>();
   // The conditions each item uses, its row's first, then its drawings' in file order.
   const usedBy = new Map<string, string[]>();
+  // Insertion order is the order the file first meets each condition: item rows, then drawings.
   const count = (uuid: unknown, value: unknown) => {
     if (value === undefined || typeof value === "string") return;
     const key = canonicalJson(value);
@@ -132,21 +128,34 @@ export function shareConditions(items: LayerItem[], features: GeoJSON.Feature[])
   for (const item of items) count(item.uuid, item.showWhen);
   for (const feature of features) count(feature.properties?.uuid, feature.properties?.showWhen);
 
+  // Each shared condition under the first item in the table using it, in the order first met.
+  const byItem = new Map<string, string[]>();
+  for (const [key, use] of uses) {
+    if (use.count < 2) continue;
+    const first = items.find((item) => usedBy.get(item.uuid)?.includes(key));
+    if (first) byItem.set(first.uuid, [...(byItem.get(first.uuid) ?? []), key]);
+  }
+
+  // Every item's first takes when-<uuid> before any suffix is given, so a suffix never takes an item's own name.
   const names = new Map<string, string>();
-  const conditions: Record<string, unknown> = {};
-  const unshared: string[] = [];
-  for (const item of items) {
-    for (const key of usedBy.get(item.uuid) ?? []) {
-      if (names.has(key) || (uses.get(key)?.count ?? 0) < 2) continue;
-      const name = `when-${item.uuid}`;
-      if (name in conditions) {
-        unshared.push(name);
-        names.set(key, "");
-        continue;
-      }
-      names.set(key, name);
-      conditions[name] = uses.get(key)!.value;
+  const taken = new Set<string>();
+  for (const [uuid, keys] of byItem) {
+    names.set(keys[0], `when-${uuid}`);
+    taken.add(`when-${uuid}`);
+  }
+  for (const [uuid, keys] of byItem) {
+    let suffix = 2;
+    for (const key of keys.slice(1)) {
+      while (taken.has(`when-${uuid}-${suffix}`)) suffix++;
+      names.set(key, `when-${uuid}-${suffix}`);
+      taken.add(`when-${uuid}-${suffix}`);
     }
+  }
+
+  // The table in item order, each item's conditions in the order first met.
+  const conditions: Record<string, unknown> = {};
+  for (const item of items) {
+    for (const key of byItem.get(item.uuid) ?? []) conditions[names.get(key)!] = uses.get(key)!.value;
   }
 
   const named = (value: unknown): unknown => {
@@ -160,7 +169,6 @@ export function shareConditions(items: LayerItem[], features: GeoJSON.Feature[])
     features: features.map((feature) =>
       feature.properties?.showWhen === undefined ? feature : { ...feature, properties: { ...feature.properties, showWhen: named(feature.properties.showWhen) } }
     ),
-    unshared,
   };
 }
 
