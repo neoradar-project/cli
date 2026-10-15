@@ -50,11 +50,13 @@ export interface MapsParse {
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-  "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "GLOBAL",
-  "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
+  "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "COORD_PBD", "COORD_FC",
   "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
   "COORD_HM", "COORD_LIST",
 ]);
+
+// A map's visibility scope across radar screens. Every NeoRadar item is shown per view, so these write nothing.
+const SCOPE_KEYWORDS = new Set(["GLOBAL", "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC"]);
 
 export function parseMaps(
   file: string,
@@ -116,6 +118,7 @@ export function parseMaps(
   let fillColourNamed = false;
   let warnedNoColour = false;
   let currentLineString: GeoJSON.LineString | null = null;
+  const scopeLines: TopSkyLine[] = [];
   // The COORD that opened the pending run, for a warning when the run ends without a COORDLINE.
   let currentLineStringStart: TopSkyLine | null = null;
   let currentMultiLineString: GeoJSON.MultiLineString | null = null;
@@ -467,6 +470,11 @@ export function parseMaps(
       continue;
     }
 
+    if (SCOPE_KEYWORDS.has(line.keyword)) {
+      scopeLines.push(line);
+      continue;
+    }
+
     if (line.keyword === "HIDDEN") {
       if (currentHeader) hiddenLine = line;
       else warn(line, "HIDDEN comes before any MAP line, so it hides nothing");
@@ -641,6 +649,12 @@ export function parseMaps(
 
   finishSymbol();
   closeMap();
+  if (scopeLines.length > 0) {
+    warn(
+      scopeLines[0],
+      `${scopeLines.length} GLOBAL, SCREEN-SPECIFIC, DEFAULT_GLOBAL or DEFAULT_SCREEN-SPECIFIC lines in this file write nothing: every NeoRadar map item is shown per view`
+    );
+  }
   return result;
 }
 
