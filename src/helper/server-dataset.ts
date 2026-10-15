@@ -17,6 +17,11 @@ export interface ServerDatasetNse {
   airport: NseNavaid[];
 }
 
+// TopSkySettings' HTTP_AUP_URL, which the server polls for the vAcc.
+export interface AreaActivationSources {
+  aupUrl?: string;
+}
+
 export const SERVER_DATASET_FILENAME = "server-dataset.json";
 
 export interface ServerDatasetSpinner {
@@ -31,7 +36,12 @@ export function packagedAtcDataSha256(packageEnvironmentPath: string): string {
   return sha256Hex(fs.readFileSync(path.join(packageEnvironmentPath, PACKAGED_ATC_DATA_PATH)));
 }
 
-export function emitServerDataset(packageEnvironmentPath: string, atcData: ATCData, nse: ServerDatasetNse): string {
+export function emitServerDataset(
+  packageEnvironmentPath: string,
+  atcData: ATCData,
+  nse: ServerDatasetNse,
+  areaSources: AreaActivationSources = {}
+): string {
   const manifestPath = path.join(packageEnvironmentPath, "package", "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as PackageManifest;
 
@@ -56,6 +66,7 @@ export function emitServerDataset(packageEnvironmentPath: string, atcData: ATCDa
     generatedAt: new Date().toISOString(),
     atcDataSha256,
     nseSha256: sha256Hex(nseJson),
+    areaActivation: areaSources,
   };
 
   // Splice the pre-stringified sections in verbatim so the embedded bytes are exactly
@@ -74,10 +85,11 @@ export function runServerDatasetStep(
   packageEnvironmentPath: string,
   atcData: ATCData,
   nse: ServerDatasetNse,
-  spinner: ServerDatasetSpinner
+  spinner: ServerDatasetSpinner,
+  areaSources: AreaActivationSources = {}
 ): boolean {
   try {
-    const artifactPath = emitServerDataset(packageEnvironmentPath, atcData, nse);
+    const artifactPath = emitServerDataset(packageEnvironmentPath, atcData, nse, areaSources);
     spinner.succeed(`Server dataset artifact written to ${artifactPath}`);
     return true;
   } catch (error) {

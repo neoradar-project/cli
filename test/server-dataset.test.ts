@@ -308,3 +308,16 @@ test("procedure is artifact-alive but absent from the packaged nse.json", async 
   assert.ok(artifact.nse.procedure.length >= 1, "procedure section populated in the artifact");
   assert.ok(!("procedure" in packagedNse), "procedure reaches the client over the config channel, not the package");
 });
+
+test("the artifact carries the vAcc's AUP URL for the server to poll, and an empty object without one", async () => {
+  const { envDir, atc, nse } = await parsedEnvironment();
+  try {
+    const withSource = JSON.parse(fs.readFileSync(emitServerDataset(envDir, atc, nse, { aupUrl: "https://eaup.vatsim.pt/api/v2/areas/" }), "utf-8"));
+    assert.deepEqual(withSource.areaActivation, { aupUrl: "https://eaup.vatsim.pt/api/v2/areas/" });
+
+    const without = JSON.parse(fs.readFileSync(emitServerDataset(envDir, atc, nse), "utf-8"));
+    assert.deepEqual(without.areaActivation, {});
+  } finally {
+    fs.rmSync(envDir, { recursive: true, force: true });
+  }
+});

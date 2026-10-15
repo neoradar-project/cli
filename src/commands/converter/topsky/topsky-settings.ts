@@ -1,21 +1,45 @@
 import { lex, stripComment, TopSkyLine, warn } from "./topsky-lexer";
 import { isPluginMapColour } from "./topsky-plugin-colours";
 
-// What the maps stage reads from TopSkySettings.txt and TopSkySettingsLocal.txt: the colours a
-// maps file names without a COLORDEF, and which set of plugin defaults applies to the rest.
+// What the pipeline reads from TopSkySettings.txt and TopSkySettingsLocal.txt: the colours a maps
+// file names without a COLORDEF, which set of plugin defaults applies to the rest, and where the
+// vAcc's AUP notice is published.
 export interface TopSkySettings {
   // Keyed by the colour's name without its "Color_" prefix.
   colours: Record<string, number[]>;
   // A Color_ line whose value is not r,g,b, kept so the map that names it can say so.
   unreadableColours: Record<string, TopSkyLine>;
   coopans: boolean;
+  // HTTP_AUP_URL, kept only when it is http or https.
+  aupUrl?: string;
 }
 
 const COLOUR_PREFIX = "Color_";
 const COOPANS_SETTING = "Setup_COOPANS";
+const AUP_URL_SETTING = "HTTP_AUP_URL";
 
 export function emptySettings(): TopSkySettings {
   return { colours: {}, unreadableColours: {}, coopans: false };
+}
+
+// The server fetches it, so a plugin-relative path (".\" or "..\") names nothing it can read.
+function readAupUrl(line: TopSkyLine, value: string, settings: TopSkySettings) {
+  if (value === "") {
+    delete settings.aupUrl;
+    return;
+  }
+  let protocol = "";
+  try {
+    protocol = new URL(value).protocol;
+  } catch {
+    protocol = "";
+  }
+  if (protocol !== "http:" && protocol !== "https:") {
+    warn(line, `${AUP_URL_SETTING} is not an http or https URL, which the server cannot fetch, so no AUP notice is read`);
+    delete settings.aupUrl;
+    return;
+  }
+  settings.aupUrl = value;
 }
 
 function readColour(value: string): number[] | null {
@@ -47,10 +71,10 @@ export function parseSettings(file: string, content: string, settings: TopSkySet
     const equals = text.indexOf("=");
     const name = (equals < 0 ? text : text.slice(0, equals)).trim();
     const value = equals < 0 ? "" : text.slice(equals + 1).trim();
-    // Only the colours a maps file may name are of interest here.
+    // Only the colours a maps file may name, the COOPANS switch and the AUP URL are read.
     const isColour =
       name.startsWith(COLOUR_PREFIX) && isPluginMapColour(name.slice(COLOUR_PREFIX.length));
-    if (!isColour && name !== COOPANS_SETTING) continue;
+    if (!isColour && name !== COOPANS_SETTING && name !== AUP_URL_SETTING) continue;
 
     if (inSection) {
       warn(line, `${name} sits in a login callsign or position section, which a package build does not apply`);
@@ -59,6 +83,11 @@ export function parseSettings(file: string, content: string, settings: TopSkySet
 
     if (name === COOPANS_SETTING) {
       settings.coopans = value === "1";
+      continue;
+    }
+
+    if (name === AUP_URL_SETTING) {
+      readAupUrl(line, value, settings);
       continue;
     }
 

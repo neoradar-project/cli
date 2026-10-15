@@ -178,3 +178,26 @@ test("--only refuses a stage name it does not know rather than running the lot",
   assert.equal(parseStages(undefined), undefined);
   assert.throws(() => parseStages("msaw,zones"), /zones/);
 });
+
+test("the areas stage hands the server the vAcc's AUP URL from the settings file", async () => {
+  const root = environment({
+    "TopSkyAreas.txt": AREAS,
+    "TopSkySettings.txt": "HTTP_AUP_URL=https://eaup.vatsim.pt/api/v2/areas/\n",
+  });
+  try {
+    const result = await runTopSkyPipeline(root, { timezone: "UTC", only: ["areas"] });
+    assert.deepEqual(result.areaSources, { aupUrl: "https://eaup.vatsim.pt/api/v2/areas/" });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a vAcc whose settings name no AUP URL hands the server no source", async () => {
+  const root = environment({ "TopSkyAreas.txt": AREAS });
+  try {
+    const result = await runTopSkyPipeline(root, { timezone: "UTC" });
+    assert.deepEqual(result.areaSources, {});
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

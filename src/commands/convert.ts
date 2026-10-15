@@ -5,7 +5,7 @@ import ora from "ora";
 import { cliParseSCTESE, cliParseSingleSCT } from "./converter/sct";
 import { indexer } from "./indexer";
 import { EseParseResult, eseParser } from "./converter/ese";
-import { runServerDatasetStep } from "../helper/server-dataset";
+import { AreaActivationSources, runServerDatasetStep } from "../helper/server-dataset";
 import { parseConfig } from "../helper/config";
 import { eseParsingErrorCount, sctParsingErrorCount } from "../helper/logger";
 import { atcData } from "./converter/atc-data-parser";
@@ -261,7 +261,7 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
 
   // After the ESE step, which writes radars.json for the raw video merge, and before the
   // indexer, which picks the new datasets up as map layers.
-  await convertTopSkyFolder(packagePath, timezone, eseResult ? new Set(eseResult.parsedEse.position.map((position) => position.identifier)) : undefined);
+  const areaSources = await convertTopSkyFolder(packagePath, timezone, eseResult ? new Set(eseResult.parsedEse.position.map((position) => position.identifier)) : undefined);
   if (!skipProfiles) {
     await convertASRFolder(packagePath);
   }
@@ -284,7 +284,8 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
         fix: eseResult.navaidsByType.fix,
         airport: eseResult.navaidsByType.airport,
       },
-      artifactSpinner
+      artifactSpinner,
+      areaSources
     );
     if (!written) return;
   }
@@ -292,7 +293,8 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
   console.log(`Conversion completed for package environment at path: ${packagePath}`);
 };
 
-const convertTopSkyFolder = async (packagePath: string, timezone?: string, positions?: ReadonlySet<string>) => {
+// The vAcc's area activation sources, empty when there is no areas file to activate.
+const convertTopSkyFolder = async (packagePath: string, timezone?: string, positions?: ReadonlySet<string>): Promise<AreaActivationSources> => {
   const spinner = ora("Finding TopSky data files...").start();
   const result = await runTopSkyPipeline(packagePath, {
     timezone: timezone || defaultTimezone(),
@@ -302,14 +304,15 @@ const convertTopSkyFolder = async (packagePath: string, timezone?: string, posit
 
   if (result.refused) {
     process.exitCode = 1;
-    return;
+    return {};
   }
-  if (!result.ran) return;
+  if (!result.ran) return {};
 
   if (result.warnings > 0) {
     spinner.warn(`TopSky conversion completed with ${result.warnings} warnings. Check neoradar-cli.log for details.`);
   }
   spinner.succeed(`TopSky conversion wrote ${result.written.length} dataset file(s).`);
+  return result.areaSources ?? {};
 };
 
 export const convertSingleSCT = async (sctFilePath: string, layerName: string) => {

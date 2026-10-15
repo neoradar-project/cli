@@ -17,6 +17,7 @@ import { sectorItemsFrom } from "./topsky-includes";
 import { MAPS_FOLDER, writeLayerFile } from "../../../helper/layer-file";
 import { mergeRawVideo, parseTopSkyRadars } from "./topsky-radars";
 import { emptySettings, parseSettings, TopSkySettings } from "./topsky-settings";
+import { AreaActivationSources } from "../../../helper/server-dataset";
 import {
   buildStcaRunwaysDataset,
   parseStcaRunways,
@@ -35,7 +36,7 @@ export type TopSkyStage = (typeof TOPSKY_STAGES)[number];
 const REFUSED_FILE = "topskyareasmanualact.txt";
 
 // The settings files, in the order the plugin loads them. The maps stage reads its colours from
-// them; they are no stage of their own.
+// them and the areas stage its AUP URL; they are no stage of their own.
 const SETTINGS_FILES = ["topskysettings.txt", "topskysettingslocal.txt"];
 
 // Files the pipeline knows. Anything else in the folder is warned about once and left alone; the
@@ -67,6 +68,8 @@ export interface TopSkyPipelineResult {
   warnings: number;
   // Set when the maps stage ran over at least one maps file.
   maps?: TopSkyMapsSummary;
+  // Set when the areas stage ran: where the vAcc's AUP notice is published, for the server.
+  areaSources?: AreaActivationSources;
 }
 
 export interface TopSkyMapsSummary {
@@ -140,6 +143,10 @@ function readRadars(datasetsPath: string): RadarsDataset | null {
   }
 }
 
+function areaSourcesOf(settings: TopSkySettings): AreaActivationSources {
+  return settings.aupUrl ? { aupUrl: settings.aupUrl } : {};
+}
+
 // Both settings files when present, the local one last so it overrides.
 function readSettings(folder: string, entries: string[]): TopSkySettings {
   const settings = emptySettings();
@@ -198,7 +205,7 @@ export async function runTopSkyPipeline(
     notConverted: {},
     colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
   };
-  const settings = wants(options, "maps") ? readSettings(folder, entries) : emptySettings();
+  const settings = wants(options, "maps") || wants(options, "areas") ? readSettings(folder, entries) : emptySettings();
   let radarSection: RadarSection | null = null;
   const radarsDataset = readRadars(datasetsPath);
   // A map position written as a name is looked up in the sector-file datasets already written.
@@ -258,6 +265,7 @@ export async function runTopSkyPipeline(
         const filePath = write(path.join(datasetsPath, AREAS_DATASET_FILE), buildAreasDataset(parsed));
         result.written.push(filePath);
         result.files.push({ file: entry, stage, parsed: parsed.counts.areas, written: parsed.counts.areas });
+        result.areaSources = areaSourcesOf(settings);
         spinner?.info(
           `Areas: ${parsed.counts.areas} areas, ${parsed.counts.circles} circles, ${parsed.counts.withAup} on the AUP feed, ${parsed.counts.withSchedules} scheduled, ${parsed.counts.foldedSchedules} schedules folded into ${options.timezone}, ${parsed.counts.partialSchedules} left as UTC.`
         );
