@@ -1,4 +1,4 @@
-import { TopSkyLine, warn } from "./topsky-lexer";
+import { lex, TopSkyLine, warn } from "./topsky-lexer";
 
 /**
  * A TopSky SYMBOLDEF as a symbol in the element vocabulary of `systems/shapes.json`: logical
@@ -15,6 +15,43 @@ export interface MapSymbol {
 }
 
 export const SYMBOL_ELEMENT_KEYWORDS = ["MOVETO", "LINETO", "SETPIXEL", "ARC", "FILLARC", "POLYGON"];
+
+// TopSkySymbols.txt takes two element lines more than a maps file's SYMBOLDEF.
+const TOPSKY_SYMBOL_ELEMENT_KEYWORDS = [...SYMBOL_ELEMENT_KEYWORDS, "ELLIPSE", "FILLRECT"];
+
+// The plugin's own symbol types, which a map's SYMBOL line may name and TopSkySymbols.txt redraws.
+export const TOPSKY_SYMBOL_TYPES = new Set([
+  "PRIMARY", "PRIMARY_DIV", "NODAPS", "NODAPS_DIV", "NODAPS_SPI", "DAPS", "DAPS_DIV", "DAPS_SPI", "ADSB",
+  "ADSB_DIV", "ADSB_SPI", "UNCONTROLLED", "COASTED", "FPASD_UNCONTROLLED", "FPASD_CONTROLLED", "HISTORY",
+  "AIRPORT", "HOTSPOT", "FIX", "NDB", "VOR", "MARKER", "LEADER",
+]);
+
+/** TopSkySymbols.txt: each SYMBOL:Type and its element lines as a shape, keyed by the type in capitals. */
+export function parseTopSkySymbols(file: string, content: string): Record<string, MapSymbol> {
+  const symbols: Record<string, MapSymbol> = {};
+  let symbol: SymbolBuilder | null = null;
+  const finish = () => {
+    if (symbol) symbols[symbol.name.toUpperCase()] = symbol.finish();
+    symbol = null;
+  };
+  for (const line of lex(file, content)) {
+    if (line.keyword === "SYMBOL") {
+      finish();
+      const type = (line.fields[1] ?? "").trim().toUpperCase();
+      if (TOPSKY_SYMBOL_TYPES.has(type)) symbol = new SymbolBuilder(line);
+      else warn(line, `"${line.fields[1] ?? ""}" is not one of TopSky's symbol types, so its definition is not used`);
+      continue;
+    }
+    if (!TOPSKY_SYMBOL_ELEMENT_KEYWORDS.includes(line.keyword)) {
+      warn(line, `"${line.fields[0]}" is not a TopSkySymbols.txt keyword, so the line is not read`);
+      continue;
+    }
+    if (symbol) symbol.add(line);
+    else warn(line, `${line.keyword} is outside a SYMBOL definition, so it draws nothing`);
+  }
+  finish();
+  return symbols;
+}
 
 // The step, in degrees, of an arc the shapes vocabulary cannot hold, drawn as line segments.
 const ARC_STEP_DEGREES = 10;
@@ -49,6 +86,23 @@ export class SymbolBuilder {
       case "ARC":
       case "FILLARC":
         return this.arc(line, numbers, line.keyword === "FILLARC");
+      case "ELLIPSE":
+        if (numbers.length !== 3 && numbers.length !== 4) {
+          warn(line, "ELLIPSE needs X:Y:Radius or X:Y:RadiusX:RadiusY");
+          return false;
+        }
+        return this.arc(line, [...numbers, 0, 360], true);
+      case "FILLRECT": {
+        if (!this.expect(line, numbers, 4)) return false;
+        const [left, top, right, bottom] = numbers;
+        if (right <= left || bottom <= top) {
+          warn(line, "FILLRECT needs its right edge right of its left and its bottom below its top");
+          return false;
+        }
+        this.endRun();
+        this.elements.push({ rect: { center: [(left + right) / 2, (top + bottom) / 2], size: [right - left, bottom - top] }, fill: true });
+        return true;
+      }
       case "POLYGON":
         if (numbers.length < 6 || numbers.length % 2 !== 0) {
           warn(line, "POLYGON needs at least three X:Y pairs");

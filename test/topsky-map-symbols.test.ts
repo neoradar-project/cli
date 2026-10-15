@@ -91,11 +91,11 @@ test("a layer's header carries only the symbols its points name", async () => {
 });
 
 test("a SYMBOL naming no SYMBOLDEF keeps the name and warns that it draws only from the package's shapes", async () => {
-  const run = await runMaps([...COLOURS, "MAP:Shapes", "FOLDER:Fixes", "COLOR:Grey", "SYMBOL:Airport:N051.40.00.000:W001.30.00.000"]);
+  const run = await runMaps([...COLOURS, "MAP:Shapes", "FOLDER:Fixes", "COLOR:Grey", "SYMBOL:Heliport:N051.40.00.000:W001.30.00.000"]);
 
-  assert.equal(run.layers["maps/fixes.geojson"].features[0].properties?.symbol, "Airport");
+  assert.equal(run.layers["maps/fixes.geojson"].features[0].properties?.symbol, "Heliport");
   assert.equal(run.layers["maps/fixes.geojson"].symbols, undefined);
-  assert.ok(run.warnings.some((warning) => /symbol "Airport" is no SYMBOLDEF in this file/.test(warning)), run.warnings.join("\n"));
+  assert.ok(run.warnings.some((warning) => /symbol "Heliport" is no SYMBOLDEF in this file/.test(warning)), run.warnings.join("\n"));
 });
 
 test("a partial ARC is a circle from up, clockwise; an elliptical one is a line; SETPIXEL and POLYGON fill", async () => {

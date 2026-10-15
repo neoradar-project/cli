@@ -19,6 +19,7 @@ import { SectorLayers } from "./topsky-sector-layers";
 import { MAPS_FOLDER, writeLayerFile } from "../../../helper/layer-file";
 import { mergeRawVideo, parseTopSkyRadars } from "./topsky-radars";
 import { emptySettings, parseSettings, TopSkySettings } from "./topsky-settings";
+import { MapSymbol, parseTopSkySymbols } from "./topsky-symbols";
 import { AreaActivationSources } from "../../../helper/server-dataset";
 import {
   buildStcaRunwaysDataset,
@@ -53,6 +54,7 @@ const KNOWN_FILES: Record<string, TopSkyStage | null> = {
   "topskyairspace.txt": null,
   "topskysettings.txt": null,
   "topskysettingslocal.txt": null,
+  "topskysymbols.txt": null,
 };
 
 export interface TopSkyFileCount {
@@ -148,6 +150,14 @@ function areaSourcesOf(settings: TopSkySettings): AreaActivationSources {
   return settings.aupUrl ? { aupUrl: settings.aupUrl } : {};
 }
 
+// The vAcc's drawings of TopSky's own symbol types, which a map's SYMBOL line may name.
+const SYMBOLS_FILE = "topskysymbols.txt";
+
+function readTopSkySymbols(folder: string, entries: string[]): Record<string, MapSymbol> {
+  const entry = entries.find((candidate) => candidate.toLowerCase() === SYMBOLS_FILE);
+  return entry ? parseTopSkySymbols(entry, fs.readFileSync(path.join(folder, entry), "utf8")) : {};
+}
+
 // Both settings files when present, the local one last so it overrides.
 function readSettings(folder: string, entries: string[]): TopSkySettings {
   const settings = emptySettings();
@@ -211,6 +221,7 @@ export async function runTopSkyPipeline(
   // A map position written as a name is looked up in the sector-file datasets already written.
   const names = positionNamesFrom(datasetsPath);
   const sectorItems = sectorItemsFrom(datasetsPath);
+  const topSkySymbols = wants(options, "maps") ? readTopSkySymbols(folder, entries) : {};
 
   for (const entry of entries) {
     const lower = entry.toLowerCase();
@@ -237,7 +248,7 @@ export async function runTopSkyPipeline(
     const content = fs.readFileSync(path.join(folder, entry), "utf8");
     switch (stage) {
       case "maps": {
-        const parsed = parseMaps(entry, content, settings, names, { timezone: options.timezone, positions: options.positions }, sectorItems);
+        const parsed = parseMaps(entry, content, settings, names, { timezone: options.timezone, positions: options.positions }, sectorItems, topSkySymbols);
         mapsFiles.push({ file: entry, version: versionOf(content), maps: parsed.maps, symbols: parsed.symbols, overrides: parsed.overrides });
         mapsSummary.parsed += parsed.maps.length;
         mapsSummary.refused += parsed.refused;

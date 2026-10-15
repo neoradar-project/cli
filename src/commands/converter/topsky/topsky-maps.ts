@@ -4,7 +4,7 @@ import { PositionNames } from "./topsky-names";
 import { readLatLon, readPositionToken } from "./topsky-position";
 import { LineStyle, parseFillPattern, parseLineStyleDef, parseStyle, SOLID } from "./topsky-map-styles";
 import { FontSize, FontStyle, parseFontSize, parseFontStyle, parseOffset, parseTextAlign, TextAlign } from "./topsky-map-text";
-import { MapSymbol, SYMBOL_ELEMENT_KEYWORDS, SymbolBuilder } from "./topsky-symbols";
+import { MapSymbol, SYMBOL_ELEMENT_KEYWORDS, SymbolBuilder, TOPSKY_SYMBOL_TYPES } from "./topsky-symbols";
 import { SectorItems } from "./topsky-includes";
 import { folderKey, SECTOR_FOLDERS, SPECIAL_FOLDERS } from "./topsky-sector-layers";
 import { Condition, filterConditionOf, filtersShowWhen, parseMapActive, ShowWhenArm, ShowWhenContext, showWhenOf } from "./topsky-show-when";
@@ -59,7 +59,9 @@ export function parseMaps(
   settings: TopSkySettings = emptySettings(),
   names: PositionNames = () => null,
   activation: ShowWhenContext = { timezone: "UTC" },
-  sectorItems: SectorItems = () => null
+  sectorItems: SectorItems = () => null,
+  // TopSkySymbols.txt's drawings of the plugin's own symbol types, by the type in capitals.
+  topSkySymbols: Record<string, MapSymbol> = {}
 ): MapsParse {
   const result: MapsParse = {
     maps: [],
@@ -321,6 +323,24 @@ export function parseMaps(
     warnedNoColour = false;
   };
 
+  // A TopSky symbol type the package's TopSkySymbols.txt draws, written into the file's symbols; else undefined after a warning.
+  const topSkySymbolOf = (line: TopSkyLine, written: string): string | undefined => {
+    const type = written.toUpperCase();
+    if (!TOPSKY_SYMBOL_TYPES.has(type)) {
+      warn(line, `symbol "${written}" is no SYMBOLDEF in this file, so it draws only if the package's shapes.json defines it`);
+      return undefined;
+    }
+    if (!topSkySymbols[type]) {
+      warn(
+        line,
+        `symbol "${written}" is a TopSky symbol type, which the package's TopSkySymbols.txt does not draw and whose default drawing the guide does not give, so it draws only if the package's shapes.json defines it`
+      );
+      return undefined;
+    }
+    result.symbols[type] = topSkySymbols[type];
+    return type;
+  };
+
   const finishSymbol = () => {
     if (!symbol) return;
     if (symbol.name) {
@@ -366,8 +386,7 @@ export function parseMaps(
       if (after === 1) warn(line, "SYMBOL has a label and no offsets, so the label is drawn at the symbol");
       const offset = after === 3 ? parseOffset(line, labelIndex + 1) : null;
       if (offset === undefined) continue;
-      const defined = symbolNames.get(written.toLowerCase());
-      if (!defined) warn(line, `symbol "${written}" is no SYMBOLDEF in this file, so it draws only if the package's shapes.json defines it`);
+      const defined = symbolNames.get(written.toLowerCase()) ?? topSkySymbolOf(line, written);
       if (!lineColourNamed) warnNoColourOnce(line);
       const text = line.fields[labelIndex] ?? "";
       pushPoint(at.at, {
