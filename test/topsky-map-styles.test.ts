@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { parseMaps } from "../src/commands/converter/topsky/topsky-maps";
+import { parseFillPattern } from "../src/commands/converter/topsky/topsky-map-styles";
 import { lineStyles, runMaps } from "./topsky-map-run";
 
 // STYLE and LINESTYLEDEF, pinned on lines of the UK vAcc's TopSkyMaps.txt. The built-in dash
@@ -137,9 +138,17 @@ test("a COORDPOLY carries its edge as its own lineStyle and its fill pattern on 
     lineStyle: { color: [80, 80, 80], width: 2, dashArray: [3, 3] },
     fillStyle: { color: [0, 0, 200] },
   });
-  assert.deepEqual((await fill("25"))?.fillStyle, { color: [0, 0, 200], opacity: 0.25 });
+  assert.deepEqual((await fill("25"))?.fillStyle, { color: [0, 0, 200], hatch: 9 }, "25 is GDI+'s HatchStyle25Percent");
   assert.equal((await fill("0"))?.fillStyle, undefined, "pattern 0 is an outline with no fill");
   assert.deepEqual((await fill("E6"))?.fillStyle, { color: [0, 0, 200], hatch: 6 });
+});
+
+// The guide: "the numeric values for the FillPattern are just shortcuts to the percentage hatch styles".
+test("every percentage a fill pattern takes below 100 is GDI+'s percent hatch of that number", () => {
+  const percents = [5, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90];
+  const hatches = percents.map((percent) => parseFillPattern({ file: "f", lineNumber: 1, raw: `COORDPOLY:${percent}`, keyword: "COORDPOLY", fields: ["COORDPOLY", String(percent)], comment: "" }));
+
+  assert.deepEqual(hatches, [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((hatch) => ({ hatch })));
 });
 
 test("COLOR's third name is the fill's background colour", async () => {

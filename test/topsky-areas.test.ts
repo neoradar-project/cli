@@ -330,11 +330,11 @@ test("an area colour the settings do not set is the plugin's default", () => {
   assert.deepEqual(display.preActive, { lineStyle: { color: [116, 115, 112] } });
 });
 
-test("an AREA:2F area is filled half-opaque in Active_RD_Infill_Map in both states", () => {
+test("an AREA:2F area is filled with the 50 percent hatch, TopSky's old default, in Active_RD_Infill_Map in both states", () => {
   const display = displayed(typed("2F"), settingsWith({ Active_Map_Type_2: [80, 80, 80], Active_RD_Infill_Map: [90, 90, 90], Preactive_Map: [1, 2, 3] }));
 
-  assert.deepEqual(display.active, { lineStyle: { color: [80, 80, 80] }, fillStyle: { color: [90, 90, 90], opacity: 0.5 } });
-  assert.deepEqual(display.preActive, { lineStyle: { color: [1, 2, 3] }, fillStyle: { color: [90, 90, 90], opacity: 0.5 } });
+  assert.deepEqual(display.active, { lineStyle: { color: [80, 80, 80] }, fillStyle: { color: [90, 90, 90], hatch: 12 } });
+  assert.deepEqual(display.preActive, { lineStyle: { color: [1, 2, 3] }, fillStyle: { color: [90, 90, 90], hatch: 12 } });
 });
 
 test("an AREA:T area takes its category's active and pre-active border, width, fill colour and pattern", () => {
@@ -345,7 +345,7 @@ test("an AREA:T area takes its category's active and pre-active border, width, f
     Active_RD_Infill_Map: [90, 90, 90],
   }));
 
-  assert.deepEqual(display.active, { lineStyle: { color: [28, 28, 28], width: 2 }, fillStyle: { color: [120, 120, 120], opacity: 0.25 } });
+  assert.deepEqual(display.active, { lineStyle: { color: [28, 28, 28], width: 2 }, fillStyle: { color: [120, 120, 120], hatch: 9 } });
   assert.deepEqual(display.preActive, { lineStyle: { color: [140, 140, 140] }, fillStyle: { color: [90, 90, 90], hatch: 6 } });
 });
 
