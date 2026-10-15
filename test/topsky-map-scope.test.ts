@@ -26,5 +26,4 @@ test("the four scope lines write nothing, are counted, and are warned of once pe
     { GLOBAL: parsed.lines.GLOBAL, "SCREEN-SPECIFIC": parsed.lines["SCREEN-SPECIFIC"], DEFAULT_GLOBAL: parsed.lines.DEFAULT_GLOBAL, "DEFAULT_SCREEN-SPECIFIC": parsed.lines["DEFAULT_SCREEN-SPECIFIC"] },
     { GLOBAL: 1, "SCREEN-SPECIFIC": 1, DEFAULT_GLOBAL: 1, "DEFAULT_SCREEN-SPECIFIC": 1 }
   );
-  assert.deepEqual(parsed.notConverted, {});
 });

@@ -1,4 +1,4 @@
-import { toMercator as turfToMercator } from "@turf/projection";
+import { toMercator as turfToMercator, toWgs84 } from "@turf/projection";
 import { geoHelper } from "../../../helper/geo-helper";
 import { TopSkyLine, warn } from "./topsky-lexer";
 
@@ -49,6 +49,11 @@ export function toMercator(point: LatLon): Mercator | null {
   const projected = turfToMercator([point.lon, point.lat]) as [number, number];
   if (!Number.isFinite(projected[0]) || !Number.isFinite(projected[1])) return null;
   return [projected[0], projected[1]];
+}
+
+export function fromMercator(point: Mercator): LatLon {
+  const [lon, lat] = toWgs84([point[0], point[1]]) as [number, number];
+  return { lat, lon };
 }
 
 // A coordinate pair from two fields of a line, warning on the line when it cannot be read.
