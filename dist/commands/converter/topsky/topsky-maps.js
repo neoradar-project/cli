@@ -30,11 +30,12 @@ exports.AUTO_FOLDER = "AUTO";
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-    "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "GLOBAL",
-    "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
+    "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "COORD_PBD", "COORD_FC",
     "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
     "COORD_HM", "COORD_LIST",
 ]);
+// A map's visibility scope across radar screens. Every NeoRadar item is shown per view, so these write nothing.
+const SCOPE_KEYWORDS = new Set(["GLOBAL", "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC"]);
 function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings)(), names = () => null, activation = { timezone: "UTC" }, sectorItems = () => null) {
     const result = {
         maps: [],
@@ -87,6 +88,7 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
     let fillColourNamed = false;
     let warnedNoColour = false;
     let currentLineString = null;
+    const scopeLines = [];
     // The COORD that opened the pending run, for a warning when the run ends without a COORDLINE.
     let currentLineStringStart = null;
     let currentMultiLineString = null;
@@ -432,6 +434,10 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             currentMap.folder = line.fields.slice(1).join(":").trim();
             continue;
         }
+        if (SCOPE_KEYWORDS.has(line.keyword)) {
+            scopeLines.push(line);
+            continue;
+        }
         if (line.keyword === "HIDDEN") {
             if (currentHeader)
                 hiddenLine = line;
@@ -610,6 +616,9 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
     }
     finishSymbol();
     closeMap();
+    if (scopeLines.length > 0) {
+        (0, topsky_lexer_1.warn)(scopeLines[0], `${scopeLines.length} GLOBAL, SCREEN-SPECIFIC, DEFAULT_GLOBAL or DEFAULT_SCREEN-SPECIFIC lines in this file write nothing: every NeoRadar map item is shown per view`);
+    }
     return result;
 }
 // One SCTFILEDATA line's items, "Type" for every item of that type; none, after a warning naming why.
