@@ -147,7 +147,7 @@ insensitive (`KNOWN_FILES` in `index.ts`):
 | `TopSkyAreas.txt` | `topsky-areas.ts` | `datasets/areas.geojson` |
 | `TopSkySTCA.txt` | `topsky-stca.ts` | `datasets/stca-runways.json`, only when the file exists |
 | `TopSkyRadars.txt` | `topsky-radars.ts` | a `rawVideo` block on the matching station of `datasets/radars.json` |
-| `TopSkySettings.txt`, `TopSkySettingsLocal.txt` | `topsky-settings.ts` | nothing of their own; the maps stage reads its colours from them |
+| `TopSkySettings.txt`, `TopSkySettingsLocal.txt` | `topsky-settings.ts` | nothing of their own; the maps stage reads its colours from them, and the areas stage `HTTP_AUP_URL`, which `convert` writes into `server-dataset.json` (a plugin-relative path is warned about and dropped; `HTTP_Areas_Remote_URL` is not read, remote activation is not built) |
 | `TopSkyAirspace.txt` | none | nothing; recognised and skipped |
 | `TopSkyAreasManualAct.txt` | none | REFUSES the stage and sets exit code 1 |
 | any other `.txt` | none | one warning naming it |
@@ -271,7 +271,10 @@ without TopSky gets none of these datasets, and the client's explainers say so (
 
 `src/helper/server-dataset.ts` emits the raw-importer-inputs artifact the panel stages:
 envelope `{format: "neoradar-server-dataset", formatVersion: 1, namespace,
-packageVersion, generator, generatedAt, atcDataSha256, nseSha256, atcData, nse}` where
+packageVersion, generator, generatedAt, atcDataSha256, nseSha256, areaActivation, atcData, nse}` where
+`areaActivation` is `{ aupUrl }` from `TopSkySettings.txt` `HTTP_AUP_URL` (`{}` without one; the server
+polls it and relays the vAcc's airspace use plan to its sessions, and its upload refuses a URL that
+is not absolute http or https) and
 `nse` carries the six server sections (`position`, `procedure`, `vor`, `ndb`, `fix`,
 `airport`; the navaid sections stripped from the packaged nse.json live on here). The
 sha256 fields are computed over the pre-stringified section JSON and those exact bytes
