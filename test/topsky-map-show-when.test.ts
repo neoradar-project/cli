@@ -123,3 +123,19 @@ test("AND_ACTIVE before any ACTIVE line of its map is not read, and says so", as
   assert.equal(showWhen, undefined);
   assert.ok(warnings.some((warning) => /AND_ACTIVE comes before any ACTIVE line/.test(warning)), warnings.join("\n"));
 });
+
+// ACTIVE:CALLSIGN is zero-use in the UK; the lines follow the guide's ABCD_TWR example.
+test("ACTIVE:CALLSIGN reads myCallsignEntry and the online callsigns, each run of underscores one", async () => {
+  const { showWhen } = await showWhenOf(["ACTIVE:CALLSIGN:ABCD__TWR:*:ABCD_APP:ABCD___GND"]);
+
+  assert.deepEqual(showWhen, [
+    "AND",
+    [["==", "myCallsignEntry", "ABCD_TWR"], ["has", "onlineCallsigns", "ABCD_APP"], ["NOT", [["has", "onlineCallsigns", "ABCD_GND"]]]],
+  ]);
+});
+
+test("ACTIVE:CALLSIGN names spelled apart only by underscores are one entry", async () => {
+  const { showWhen } = await showWhenOf(["ACTIVE:CALLSIGN:ABCD_TWR,ABCD__TWR,ABCD_GND:*:*:*"]);
+
+  assert.deepEqual(showWhen, ["in", "myCallsignEntry", "ABCD_TWR ABCD_GND"]);
+});

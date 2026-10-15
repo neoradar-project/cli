@@ -205,9 +205,9 @@ function conditionsOf(rule: MapRule): Condition[] {
     case "always":
       return [];
     case "position":
-      return controllerParts(rule, "myPosition", "onlinePositions");
+      return controllerParts(rule, "myPosition", "onlinePositions", listEntry);
     case "callsign":
-      return controllerParts(rule, "myCallsign", "onlineCallsigns");
+      return controllerParts(rule, "myCallsignEntry", "onlineCallsigns", callsignEntry);
     case "runways":
       return [
         ...allOf(rule.arr, "arrivalRunways"),
@@ -235,31 +235,39 @@ function conditionsOf(rule: MapRule): Condition[] {
 function controllerParts(
   rule: { yours: Entries; notYours: Entries; online: Entries; notOnline: Entries },
   own: string,
-  online: string
+  online: string,
+  spell: Spelling
 ): Condition[] {
   const parts: Condition[] = [];
-  if (rule.yours.length > 0) parts.push(oneOf(own, rule.yours.flat()));
-  if (rule.notYours.length > 0) parts.push(["NOT", [oneOf(own, rule.notYours.flat())]]);
-  parts.push(...allOf(rule.online, online), ...noneOf(rule.notOnline, online));
+  if (rule.yours.length > 0) parts.push(oneOf(own, rule.yours.flat(), spell));
+  if (rule.notYours.length > 0) parts.push(["NOT", [oneOf(own, rule.notYours.flat(), spell)]]);
+  parts.push(...allOf(rule.online, online, spell), ...noneOf(rule.notOnline, online, spell));
   return parts;
 }
 
+// How a name is written as one entry of a session list.
+type Spelling = (name: string) => string;
+
 // A session list is space-joined, so a name is one entry with each run of whitespace an underscore, as the client lists it.
-export const listEntry = (name: string): string => name.trim().split(/\s+/).join("_");
+export const listEntry: Spelling = (name) => name.trim().split(/\s+/).join("_");
 
-const has = (key: string, entry: string): Condition => ["has", key, listEntry(entry)];
+// TopSky compares callsigns with each run of underscores as one, as myCallsignEntry and onlineCallsigns spell them.
+export const callsignEntry: Spelling = (name) => listEntry(name).replace(/_+/g, "_");
 
-const oneOf = (key: string, names: string[]): Condition => {
-  const distinct = [...new Set(names.map(listEntry))];
+const has = (key: string, entry: string, spell: Spelling = listEntry): Condition => ["has", key, spell(entry)];
+
+const oneOf = (key: string, names: string[], spell: Spelling): Condition => {
+  const distinct = [...new Set(names.map(spell))];
   return distinct.length === 1 ? ["==", key, distinct[0]] : ["in", key, distinct.join(" ")];
 };
 
 // Every entry holds: one of its alternatives is in the list.
-const allOf = (entries: Entries, key: string): Condition[] => entries.map((alternatives) => or(alternatives.map((name) => has(key, name))));
+const allOf = (entries: Entries, key: string, spell: Spelling = listEntry): Condition[] =>
+  entries.map((alternatives) => or([...new Set(alternatives.map(spell))].map((name) => has(key, name, spell))));
 
 // No entry holds: none of any of its alternatives is in the list.
-const noneOf = (entries: Entries, key: string): Condition[] =>
-  entries.length === 0 ? [] : [["NOT", [...new Set(entries.flat())].map((name) => has(key, name))]];
+const noneOf = (entries: Entries, key: string, spell: Spelling = listEntry): Condition[] =>
+  entries.length === 0 ? [] : [["NOT", [...new Set(entries.flat().map(spell))].map((name) => has(key, name, spell))]];
 
 const isAlways = (condition: Condition): boolean => Array.isArray(condition) && condition.length === 0;
 
