@@ -31,7 +31,7 @@ exports.AUTO_FOLDER = "AUTO";
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-    "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "COORD_PBD", "COORD_FC",
+    "OTHER_MAP_ACT", "COORD_PBD", "COORD_FC",
     "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
     "COORD_HM", "COORD_LIST",
 ]);
@@ -45,6 +45,7 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         symbols: {},
         lines: {},
         notConverted: {},
+        overrides: [],
     };
     const local = file.toLowerCase() === exports.LOCAL_MAPS_FILE;
     const colourDefs = new Map();
@@ -443,6 +444,10 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         }
         if (line.keyword === "FOLDER") {
             currentMap.folder = line.fields.slice(1).join(":").trim();
+            continue;
+        }
+        if (line.keyword === "OVERRIDE_SCT_MAP") {
+            result.overrides.push(line);
             continue;
         }
         if (SCOPE_KEYWORDS.has(line.keyword)) {

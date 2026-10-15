@@ -166,7 +166,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         switch (stage) {
             case "maps": {
                 const parsed = (0, topsky_maps_1.parseMaps)(entry, content, settings, names, { timezone: options.timezone, positions: options.positions }, sectorItems);
-                mapsFiles.push({ file: entry, version: (0, topsky_maps_1.versionOf)(content), maps: parsed.maps, symbols: parsed.symbols });
+                mapsFiles.push({ file: entry, version: (0, topsky_maps_1.versionOf)(content), maps: parsed.maps, symbols: parsed.symbols, overrides: parsed.overrides });
                 mapsSummary.parsed += parsed.maps.length;
                 mapsSummary.refused += parsed.refused;
                 addCounts(mapsSummary.lines, parsed.lines);
@@ -223,10 +223,10 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         const filePath = write(path_1.default.join(datasetsPath, radars_1.RADARS_DATASET_FILE), (0, radars_1.buildRadarsDataset)(radarSection));
         result.written.push(filePath);
     }
-    if (mapsFiles.some((file) => file.maps.length > 0)) {
+    if (mapsFiles.some((file) => file.maps.length > 0 || (file.overrides?.length ?? 0) > 0)) {
         const built = (0, topsky_maps_1.buildMapLayers)(mapsFiles);
         const sectorLayers = new topsky_sector_layers_1.SectorLayers(datasetsPath);
-        (0, topsky_map_links_1.linkMapItems)(built, sectorLayers);
+        (0, topsky_map_links_1.linkMapItems)(built, sectorLayers, mapsFiles.flatMap((file) => file.overrides ?? []));
         for (const layer of built.layers) {
             const filePath = path_1.default.join(datasetsPath, layer_file_1.MAPS_FOLDER, `${layer.slug}.geojson`);
             (0, layer_file_1.writeLayerFile)(filePath, {
