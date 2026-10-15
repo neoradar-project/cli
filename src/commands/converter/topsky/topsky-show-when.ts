@@ -244,10 +244,13 @@ function controllerParts(
   return parts;
 }
 
-const has = (key: string, entry: string): Condition => ["has", key, entry];
+// A session list is space-joined, so a name is one entry with each run of whitespace an underscore, as the client lists it.
+export const listEntry = (name: string): string => name.trim().split(/\s+/).join("_");
+
+const has = (key: string, entry: string): Condition => ["has", key, listEntry(entry)];
 
 const oneOf = (key: string, names: string[]): Condition => {
-  const distinct = [...new Set(names)];
+  const distinct = [...new Set(names.map(listEntry))];
   return distinct.length === 1 ? ["==", key, distinct[0]] : ["in", key, distinct.join(" ")];
 };
 

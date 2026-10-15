@@ -251,3 +251,10 @@ test("a schedule's own limits and text ride beside its condition", () => {
   assert.deepEqual(entry.when, ["within", "UTC", { from: "0101", to: "1231", days: "12345", start: "07:30", end: "16:30" }]);
   assert.deepEqual([entry.lowerFt, entry.upperFt, entry.userText], [1500, 4500, "Glider site"]);
 });
+
+// A session list is space-joined, so the entry for a name with spaces has them underscored, as the client lists it.
+test("an AUP id with spaces is read as one entry of aupAreas, its spaces underscored", () => {
+  assert.deepEqual(activationOf(["ACTIVE:AUP:ATA Lakenheath North"]), [
+    { when: ["has", "aupAreas", "ATA_Lakenheath_North"], aup: "ATA Lakenheath North" },
+  ]);
+});
