@@ -16,6 +16,7 @@ async function drawnIn(lines: string[], options: { positions?: ReadonlySet<strin
   const layer = run.layers["maps/test.geojson"];
   assert.ok(layer, run.warnings.join("\n"));
   return {
+    conditions: layer.conditions,
     showWhen: layer.features.map((feature) => feature.properties?.showWhen ?? null),
     geometry: layer.features.map((feature) => feature.geometry.type),
     item: layer.items?.[0],
@@ -24,10 +25,11 @@ async function drawnIn(lines: string[], options: { positions?: ReadonlySet<strin
 }
 
 test("FILTER_ID is the showWhen of every drawing after it, read as ACTIVE:ID is", async () => {
-  const { showWhen, item } = await drawnIn([...TEST_MAP, "FILTER_ID:TC,TCS:*:*:TCSE", LINE_A, TEXT]);
+  const { showWhen, item, conditions } = await drawnIn([...TEST_MAP, "FILTER_ID:TC,TCS:*:*:TCSE", LINE_A, TEXT]);
 
-  const filter = ["AND", [["in", "myPosition", "TC TCS"], ["NOT", [["has", "onlinePositions", "TCSE"]]]]];
-  assert.deepEqual(showWhen, [filter, filter]);
+  // Two drawings under one filter share it through the header's conditions.
+  assert.deepEqual(conditions, { "when-test-test": ["AND", [["in", "myPosition", "TC TCS"], ["NOT", [["has", "onlinePositions", "TCSE"]]]]] });
+  assert.deepEqual(showWhen, ["$when-test-test", "$when-test-test"]);
   assert.equal(item?.showWhen, undefined, "a filter shows no item by itself");
 });
 

@@ -130,9 +130,13 @@ async function produce(): Promise<string> {
         name?: string;
         origin?: { kind: string; file?: string; version?: string };
         items?: ({ uuid: string; name: string } & Record<string, unknown>)[];
+        conditions?: Record<string, unknown>;
       };
       const origin = layer.origin ? [layer.origin.kind, layer.origin.file, layer.origin.version].filter(Boolean).join(",") : "none";
       rows.push([file, "header", `name=${layer.name}`, `origin=${origin}`, `items=${layer.items?.length ?? "none"}`, `keys=${Object.keys(layer).join(",")}`].join(" | "));
+      for (const [name, condition] of Object.entries(layer.conditions ?? {})) {
+        rows.push([file, "condition", name, JSON.stringify(condition)].join(" | "));
+      }
       for (const item of layer.items ?? []) {
         const rest = Object.entries(item)
           .filter(([key]) => key !== "uuid")

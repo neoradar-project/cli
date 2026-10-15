@@ -14,6 +14,7 @@ export interface MapLayerFile {
   origin?: { kind: string; file?: string; version?: string };
   symbols?: Record<string, { strokeWidth?: number; elements: Record<string, unknown>[] }>;
   tags?: string[];
+  conditions?: Record<string, unknown>;
   items?: ({ uuid: string; name: string } & Record<string, unknown>)[];
   features: GeoJSON.Feature[];
 }

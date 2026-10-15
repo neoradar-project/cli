@@ -1,6 +1,8 @@
 import fs from "fs";
 import path from "path";
 
+import logger from "./logger";
+
 /**
  * The map layer file: a GeoJSON FeatureCollection whose header (name, origin, items) comes before
  * its features, because the client reads it with a streaming reader and refuses a file the other
@@ -85,15 +87,97 @@ export function itemsFromFeatures(
 // Key order is the file order: the header members, then features.
 export function buildLayerFile(header: LayerHeader, features: GeoJSON.Feature[]) {
   const tags = tagsOfFeatures(features);
+  const shared = shareConditions(header.items, features);
+  for (const name of shared.unshared) {
+    logger.warn(`layer "${header.name}": a second shared condition would also be named ${name}, so it is written in full where it is used`);
+  }
   return {
     type: "FeatureCollection" as const,
     name: header.name,
     origin: header.origin,
     ...(header.symbols ? { symbols: header.symbols } : {}),
     ...(tags.length > 0 ? { tags } : {}),
-    items: header.items,
-    features,
+    ...(Object.keys(shared.conditions).length > 0 ? { conditions: shared.conditions } : {}),
+    items: shared.items,
+    features: shared.features,
   };
+}
+
+export interface SharedConditions {
+  // Each condition used two or more times, by its name.
+  conditions: Record<string, unknown>;
+  items: LayerItem[];
+  features: GeoJSON.Feature[];
+  // Names a second shared condition would also have taken; that condition stays written in full.
+  unshared: string[];
+}
+
+/**
+ * Every showWhen, of an item or a drawing, whose canonical JSON occurs two or more times in the
+ * file becomes one entry of the header's conditions, named when-<the uuid of the first item in the
+ * table using it>, and each use becomes "$when-<uuid>". A condition used once stays where it is.
+ */
+export function shareConditions(items: LayerItem[], features: GeoJSON.Feature[]): SharedConditions {
+  const uses = new Map<string, { value: unknown; count: number }>();
+  // The conditions each item uses, its row's first, then its drawings' in file order.
+  const usedBy = new Map<string, string[]>();
+  const count = (uuid: unknown, value: unknown) => {
+    if (value === undefined || typeof value === "string") return;
+    const key = canonicalJson(value);
+    uses.set(key, { value, count: (uses.get(key)?.count ?? 0) + 1 });
+    if (typeof uuid !== "string") return;
+    const keys = usedBy.get(uuid) ?? [];
+    if (!keys.includes(key)) usedBy.set(uuid, [...keys, key]);
+  };
+  for (const item of items) count(item.uuid, item.showWhen);
+  for (const feature of features) count(feature.properties?.uuid, feature.properties?.showWhen);
+
+  const names = new Map<string, string>();
+  const conditions: Record<string, unknown> = {};
+  const unshared: string[] = [];
+  for (const item of items) {
+    for (const key of usedBy.get(item.uuid) ?? []) {
+      if (names.has(key) || (uses.get(key)?.count ?? 0) < 2) continue;
+      const name = `when-${item.uuid}`;
+      if (name in conditions) {
+        unshared.push(name);
+        names.set(key, "");
+        continue;
+      }
+      names.set(key, name);
+      conditions[name] = uses.get(key)!.value;
+    }
+  }
+
+  const named = (value: unknown): unknown => {
+    if (value === undefined || typeof value === "string") return value;
+    const name = names.get(canonicalJson(value));
+    return name ? `$${name}` : value;
+  };
+  return {
+    conditions,
+    items: items.map((item) => (item.showWhen === undefined ? item : { ...item, showWhen: named(item.showWhen) })),
+    features: features.map((feature) =>
+      feature.properties?.showWhen === undefined ? feature : { ...feature, properties: { ...feature.properties, showWhen: named(feature.properties.showWhen) } }
+    ),
+    unshared,
+  };
+}
+
+// JSON with every object's keys sorted, so two conditions written alike compare equal.
+function canonicalJson(value: unknown): string {
+  const sorted = (inner: unknown): unknown => {
+    if (Array.isArray(inner)) return inner.map(sorted);
+    if (inner && typeof inner === "object") {
+      return Object.fromEntries(
+        Object.entries(inner as Record<string, unknown>)
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+          .map(([key, nested]) => [key, sorted(nested)])
+      );
+    }
+    return inner;
+  };
+  return JSON.stringify(sorted(value));
 }
 
 export function writeLayerFile(filePath: string, header: LayerHeader, features: GeoJSON.Feature[]): void {
