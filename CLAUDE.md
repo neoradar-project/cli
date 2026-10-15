@@ -283,9 +283,10 @@ with a warning naming them. `test/layer-file.test.ts`, `test/topsky-map-layers.t
 **A condition shared in one file is written once** (`shareConditions`): every `showWhen`, of an item
 or a drawing, whose canonical JSON (object keys sorted) occurs two or more times in the file goes into
 the header's `conditions`, after `tags` and before `items`, named `when-<uuid of the first item in
-the table using it>`, and each use becomes `"$when-<uuid>"`; one used once stays inline. A second
-shared condition whose first user already names one stays inline with a warning, because the name
-rule gives the two one name. The UK file shares 83, 73 of them in `maps/extended-centrelines`.
+the table using it>`, and each use becomes `"$when-<uuid>"`; one used once stays inline. Further
+shared conditions first used by the same item take `when-<uuid>-2`, `-3` and on, in the order the
+file first meets them (item rows before drawings, file order); every item's own `when-<uuid>` is
+given first and a suffix steps over a name another item's uuid gives. The UK file shares 83, 73 of them in `maps/extended-centrelines`.
 
 `test/topsky-uk-maps-characterisation.test.ts` freezes one row per feature the UK file produces
 (`test/fixtures/topsky-uk-maps-characterisation.txt`, skipped without `@sectorsrc`). A change to
