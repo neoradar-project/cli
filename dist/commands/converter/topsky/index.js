@@ -21,6 +21,7 @@ const topsky_sector_layers_1 = require("./topsky-sector-layers");
 const layer_file_1 = require("../../../helper/layer-file");
 const topsky_radars_1 = require("./topsky-radars");
 const topsky_settings_1 = require("./topsky-settings");
+const topsky_symbols_1 = require("./topsky-symbols");
 const topsky_stca_1 = require("./topsky-stca");
 exports.TOPSKY_FOLDER = "topsky";
 // The pipeline stages, which are also the values --only takes.
@@ -44,6 +45,7 @@ const KNOWN_FILES = {
     "topskyairspace.txt": null,
     "topskysettings.txt": null,
     "topskysettingslocal.txt": null,
+    "topskysymbols.txt": null,
 };
 function defaultTimezone() {
     try {
@@ -86,6 +88,12 @@ function readRadars(datasetsPath) {
 }
 function areaSourcesOf(settings) {
     return settings.aupUrl ? { aupUrl: settings.aupUrl } : {};
+}
+// The vAcc's drawings of TopSky's own symbol types, which a map's SYMBOL line may name.
+const SYMBOLS_FILE = "topskysymbols.txt";
+function readTopSkySymbols(folder, entries) {
+    const entry = entries.find((candidate) => candidate.toLowerCase() === SYMBOLS_FILE);
+    return entry ? (0, topsky_symbols_1.parseTopSkySymbols)(entry, fs_1.default.readFileSync(path_1.default.join(folder, entry), "utf8")) : {};
 }
 // Both settings files when present, the local one last so it overrides.
 function readSettings(folder, entries) {
@@ -141,6 +149,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
     // A map position written as a name is looked up in the sector-file datasets already written.
     const names = (0, topsky_names_1.positionNamesFrom)(datasetsPath);
     const sectorItems = (0, topsky_includes_1.sectorItemsFrom)(datasetsPath);
+    const topSkySymbols = wants(options, "maps") ? readTopSkySymbols(folder, entries) : {};
     for (const entry of entries) {
         const lower = entry.toLowerCase();
         if (!(lower in KNOWN_FILES)) {
@@ -164,7 +173,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         const content = fs_1.default.readFileSync(path_1.default.join(folder, entry), "utf8");
         switch (stage) {
             case "maps": {
-                const parsed = (0, topsky_maps_1.parseMaps)(entry, content, settings, names, { timezone: options.timezone, positions: options.positions }, sectorItems);
+                const parsed = (0, topsky_maps_1.parseMaps)(entry, content, settings, names, { timezone: options.timezone, positions: options.positions }, sectorItems, topSkySymbols);
                 mapsFiles.push({ file: entry, version: (0, topsky_maps_1.versionOf)(content), maps: parsed.maps, symbols: parsed.symbols, overrides: parsed.overrides });
                 mapsSummary.parsed += parsed.maps.length;
                 mapsSummary.refused += parsed.refused;

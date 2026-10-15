@@ -31,7 +31,9 @@ const SCOPE_KEYWORDS = new Set(["GLOBAL", "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "
  * tags of what follows, FILTER_ID and FILTER_CALLSIGN its showWhen, and SCTFILEDATA the sector-file
  * items it includes. OTHER_MAP_ACT and OVERRIDE_SCT_MAP are kept for linkMapItems.
  */
-function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings)(), names = () => null, activation = { timezone: "UTC" }, sectorItems = () => null) {
+function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings)(), names = () => null, activation = { timezone: "UTC" }, sectorItems = () => null, 
+// TopSkySymbols.txt's drawings of the plugin's own symbol types, by the type in capitals.
+topSkySymbols = {}) {
     const result = {
         maps: [],
         refused: 0,
@@ -283,6 +285,20 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         fillColourNamed = false;
         warnedNoColour = false;
     };
+    // A TopSky symbol type the package's TopSkySymbols.txt draws, written into the file's symbols; else undefined after a warning.
+    const topSkySymbolOf = (line, written) => {
+        const type = written.toUpperCase();
+        if (!topsky_symbols_1.TOPSKY_SYMBOL_TYPES.has(type)) {
+            (0, topsky_lexer_1.warn)(line, `symbol "${written}" is no SYMBOLDEF in this file, so it draws only if the package's shapes.json defines it`);
+            return undefined;
+        }
+        if (!topSkySymbols[type]) {
+            (0, topsky_lexer_1.warn)(line, `symbol "${written}" is a TopSky symbol type, which the package's TopSkySymbols.txt does not draw and whose default drawing the guide does not give, so it draws only if the package's shapes.json defines it`);
+            return undefined;
+        }
+        result.symbols[type] = topSkySymbols[type];
+        return type;
+    };
     const finishSymbol = () => {
         if (!symbol)
             return;
@@ -331,9 +347,7 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             const offset = after === 3 ? (0, topsky_map_text_1.parseOffset)(line, labelIndex + 1) : null;
             if (offset === undefined)
                 continue;
-            const defined = symbolNames.get(written.toLowerCase());
-            if (!defined)
-                (0, topsky_lexer_1.warn)(line, `symbol "${written}" is no SYMBOLDEF in this file, so it draws only if the package's shapes.json defines it`);
+            const defined = symbolNames.get(written.toLowerCase()) ?? topSkySymbolOf(line, written);
             if (!lineColourNamed)
                 warnNoColourOnce(line);
             const text = line.fields[labelIndex] ?? "";
