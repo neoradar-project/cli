@@ -16,6 +16,8 @@ const topsky_msaw_1 = require("./topsky-msaw");
 const topsky_maps_1 = require("./topsky-maps");
 const topsky_names_1 = require("./topsky-names");
 const topsky_includes_1 = require("./topsky-includes");
+const topsky_map_links_1 = require("./topsky-map-links");
+const topsky_sector_layers_1 = require("./topsky-sector-layers");
 const layer_file_1 = require("../../../helper/layer-file");
 const topsky_radars_1 = require("./topsky-radars");
 const topsky_settings_1 = require("./topsky-settings");
@@ -223,6 +225,8 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
     }
     if (mapsFiles.some((file) => file.maps.length > 0)) {
         const built = (0, topsky_maps_1.buildMapLayers)(mapsFiles);
+        const sectorLayers = new topsky_sector_layers_1.SectorLayers(datasetsPath);
+        (0, topsky_map_links_1.linkMapItems)(built, sectorLayers);
         for (const layer of built.layers) {
             const filePath = path_1.default.join(datasetsPath, layer_file_1.MAPS_FOLDER, `${layer.slug}.geojson`);
             (0, layer_file_1.writeLayerFile)(filePath, {
@@ -233,6 +237,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
             }, layer.features);
             result.written.push(filePath);
         }
+        result.written.push(...sectorLayers.write());
         mapsSummary.folders = built.layers.length;
         mapsSummary.refusedFolders = built.refusedFolders.length;
         mapsSummary.refusedMaps = built.refusedMaps.length;
@@ -258,6 +263,7 @@ function topSkyOutputNames() {
         `datasets/${topsky_stca_1.STCA_RUNWAYS_DATASET_FILE}`,
         `the rawVideo blocks in datasets/${radars_1.RADARS_DATASET_FILE}`,
         `one datasets/${layer_file_1.MAPS_FOLDER}/<folder>.geojson per TopSky map folder`,
+        "the includes and listed of the sector-file items a TopSky map names, in their datasets/<layer>.geojson",
     ];
 }
 //# sourceMappingURL=index.js.map

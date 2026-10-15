@@ -3,7 +3,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.SCT_LABEL_GROUP = void 0;
 exports.sectorItemsFrom = sectorItemsFrom;
+exports.itemNameOf = itemNameOf;
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const layer_file_1 = require("../../../helper/layer-file");
@@ -21,7 +23,7 @@ const LAYER_OF_TYPE = {
     FREETEXT: "label",
 };
 // The free-text group EuroScope lists the sector file's [LABELS] under: each of its texts is an item.
-const SCT_LABEL_GROUP = "SCT2";
+exports.SCT_LABEL_GROUP = "SCT2";
 function sectorItemsFrom(datasetsPath) {
     const read = new Map();
     const itemsOf = (layer) => {
@@ -50,6 +52,6 @@ function itemNameOf(layer, name) {
     if (split < 0)
         return name.trim();
     const group = name.slice(0, split).trim();
-    return group.toUpperCase() === SCT_LABEL_GROUP ? name.slice(split + 1).trim() : group;
+    return group.toUpperCase() === exports.SCT_LABEL_GROUP ? name.slice(split + 1).trim() : group;
 }
 //# sourceMappingURL=topsky-includes.js.map
