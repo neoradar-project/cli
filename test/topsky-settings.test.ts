@@ -40,7 +40,15 @@ test("an AUP URL in a login callsign section is not applied to the package", () 
 test("the remote activation URL is not read: remote activation is not built", () => {
   const settings = parseSettings("TopSkySettings.txt", "HTTP_Areas_Remote_URL=https://lara-backend.lusep.fi/topsky/egxx.txt", emptySettings());
 
-  assert.deepEqual(Object.keys(settings).sort(), ["colours", "coopans", "unreadableColours"]);
+  assert.deepEqual(Object.keys(settings).sort(), ["areaDisplay", "colours", "coopans", "unreadableColours"]);
+  assert.deepEqual(settings.areaDisplay, {});
+});
+
+test("the area label settings and Areas_AUP_UserText are kept as written for the areas stage", () => {
+  const content = ["Areas_Label_Font=Arial", "Areas_Label_FontSize=9", "Areas_Label_UserText=2,1", "Areas_AUP_UserText=eAUP"].join("\n");
+  const settings = parseSettings("TopSkySettings.txt", content, emptySettings());
+
+  assert.deepEqual(settings.areaDisplay, { Areas_Label_Font: "Arial", Areas_Label_FontSize: "9", Areas_Label_UserText: "2,1", Areas_AUP_UserText: "eAUP" });
 });
 
 test("Areas_PreActiveTime is read as seconds, and a value out of TopSky's range is not", () => {

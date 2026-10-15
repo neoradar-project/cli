@@ -56,12 +56,14 @@ export interface AreasResult {
     foldedSchedules: number;
     partialSchedules: number;
   };
+  display: AreasDisplay;
 }
 
 export interface AreasDataset extends GeoJSON.FeatureCollection {
   $schema: string;
   name: string;
   origin: { kind: "topsky-areas"; file: string };
+  display: AreasDisplay;
   items: AreaItem[];
 }
 
@@ -72,10 +74,12 @@ export interface AreaItem {
   showWhen: unknown[];
 }
 
-// The look of an active area, from its type: 1 to 5 an unfilled border in Active_Map_Type_N, 1F to
-// 5F the same border over a fill, T its category's CATEGORYDEF:Name:ActBorderStyle:ActFillColor:ActFillPattern.
-// A colour of 0 is the guide's default: Active_Map for an unfilled border, Active_RD_Map for a
-// filled one, Active_RD_Infill_Map at 50% for the fill.
+// How an area is drawn while active and while pre-active, from its type: 1 to 5 an unfilled border,
+// Active_Map_Type_N while active and Preactive_Map while pre-active, 1F to 5F the same borders over
+// Active_RD_Infill_Map at 50%, T its category's CATEGORYDEF:Name:ActBorderStyle:ActFillColor:
+// ActFillPattern:PreBorderStyle:PreFillColor:PreFillPattern. A colour of 0 is the guide's default:
+// Active_Map for an unfilled active border, Active_RD_Map for a filled one, Preactive_Map for a
+// pre-active one, Active_RD_Infill_Map for a fill.
 const DEFAULT_FILL_OPACITY = 0.5;
 
 interface AreaLook {
@@ -83,8 +87,43 @@ interface AreaLook {
   fillStyle?: { color: number[]; opacity?: number; hatch?: number };
 }
 
+// What the reduced area label shows, TopSky's Areas_Label_* "enabled,reduced" pairs read as shown or
+// not. userText is the style while shown (1 the data file's, 2 also a period's, 3 also a NOTAM id), else 0.
+export interface AreaLabelItems {
+  name: boolean;
+  mapText: boolean;
+  userText: number;
+  levels: boolean;
+  times: boolean;
+  next: boolean;
+}
+
+// The labels' font and colours, and the user text an AUP period carries when the notice gives none.
+export interface AreasDisplay {
+  font: string;
+  fontSize: number;
+  activeText?: number[];
+  preActiveText?: number[];
+  aupUserText: string;
+}
+
+// TopSky 2.6's defaults, Setup_COOPANS=0 then 1, from TopSky_Developer_Guide_Settings.xlsx.
+const LABEL_DEFAULTS: Record<string, [string, string]> = {
+  Areas_Label_Name: ["1,0", "0,0"],
+  Areas_Label_MapText: ["1,1", "1,0"],
+  Areas_Label_UserText: ["0,0", "1,1"],
+  Areas_Label_Levels: ["1,1", "1,1"],
+  Areas_Label_Times: ["0,0", "1,0"],
+  Areas_Label_NextPeriod: ["0,0", "1,1"],
+};
+const DEFAULT_LABEL_FONT = "EuroScope";
+const DEFAULT_LABEL_FONT_SIZE = 10;
+const DEFAULT_AUP_USER_TEXT = "AUP";
+
 interface AreaStyling {
   categories: Record<string, TopSkyLine>;
+  labels: Record<string, TopSkyLine>;
+  labelItems: AreaLabelItems;
   settings: TopSkySettings;
   warned: Set<string>;
 }
@@ -288,11 +327,12 @@ function area(block: TopSkyBlock, zone: string, times: PreActiveTimes, styling: 
   properties.upperFt = upperFt;
   const category = typeof properties.category === "string" ? properties.category : undefined;
   properties.preActiveS = ownPreActiveS ?? (category !== undefined ? times.byCategory[category] : undefined) ?? times.setting;
-  const look = lookOf(block.header, category, styling);
-  if (look) {
-    properties.lineStyle = look.lineStyle;
-    if (look.fillStyle) properties.fillStyle = look.fillStyle;
-  }
+  const looks = looksOf(block.header, category, styling);
+  properties.display = {
+    ...(looks.active ? { active: looks.active } : {}),
+    ...(looks.preActive ? { preActive: looks.preActive } : {}),
+    label: labelItemsOf(category, styling),
+  };
   if (inhibits.length > 0) properties.inhibits = inhibits;
   if (boundCircle) properties.circle = boundCircle;
   properties.activation = folded.rules.map(activationEntry);
@@ -311,35 +351,104 @@ function area(block: TopSkyBlock, zone: string, times: PreActiveTimes, styling: 
   result.counts.areas++;
 }
 
-function lookOf(header: TopSkyLine, category: string | undefined, styling: AreaStyling): AreaLook | null {
+function looksOf(
+  header: TopSkyLine,
+  category: string | undefined,
+  styling: AreaStyling
+): { active: AreaLook | null; preActive: AreaLook | null } {
   const type = (header.fields[1] ?? "").trim().toUpperCase();
   const numbered = /^([1-5])(F?)$/.exec(type);
   if (numbered) {
-    const border = colourOf(`Active_Map_Type_${numbered[1]}`, header, styling);
-    if (!border) return null;
-    if (!numbered[2]) return { lineStyle: { color: border } };
-    const fill = colourOf("Active_RD_Infill_Map", header, styling);
-    return fill ? { lineStyle: { color: border }, fillStyle: { color: fill, opacity: DEFAULT_FILL_OPACITY } } : { lineStyle: { color: border } };
+    const fill = numbered[2] ? colourOf("Active_RD_Infill_Map", header, styling) : null;
+    const fillStyle = fill ? { color: fill, opacity: DEFAULT_FILL_OPACITY } : undefined;
+    return {
+      active: bordered(colourOf(`Active_Map_Type_${numbered[1]}`, header, styling), undefined, fillStyle),
+      preActive: bordered(colourOf("Preactive_Map", header, styling), undefined, fillStyle),
+    };
   }
-  if (type !== "T") return null;
+  if (type !== "T") return { active: null, preActive: null };
 
   const definition = category !== undefined ? styling.categories[category] : undefined;
   if (!definition) {
-    const border = colourOf("Active_Map", header, styling);
-    return border ? { lineStyle: { color: border } } : null;
+    return {
+      active: bordered(colourOf("Active_Map", header, styling)),
+      preActive: bordered(colourOf("Preactive_Map", header, styling)),
+    };
   }
+  const activeFilled = definition.fields[4] !== undefined && parseFillPattern(definition, 4) !== null;
+  return {
+    active: categoryLook(definition, 2, activeFilled ? "Active_RD_Map" : "Active_Map", styling),
+    preActive: categoryLook(definition, 5, "Preactive_Map", styling),
+  };
+}
 
-  const pattern = parseFillPattern(definition, 4);
-  const [borderCode, widthText] = (definition.fields[2] ?? "0").trim().split("/");
-  const border = colourOf(codedColour(borderCode, pattern ? "Active_RD_Map" : "Active_Map"), definition, styling);
-  if (!border) return null;
-  const lineStyle: AreaLook["lineStyle"] = { color: border };
+// A CATEGORYDEF state: its border style at field `at`, then its fill colour and fill pattern.
+function categoryLook(definition: TopSkyLine, at: number, defaultBorder: string, styling: AreaStyling): AreaLook | null {
+  const pattern = definition.fields[at + 2] === undefined ? null : parseFillPattern(definition, at + 2);
+  const [borderCode, widthText] = (definition.fields[at] ?? "0").trim().split("/");
+  const border = colourOf(codedColour(borderCode, defaultBorder), definition, styling);
   const width = Number(widthText);
-  if (widthText !== undefined && width > 0) lineStyle.width = width;
-  if (!pattern) return { lineStyle };
+  const fill = pattern ? colourOf(codedColour(definition.fields[at + 1], "Active_RD_Infill_Map"), definition, styling) : null;
+  return bordered(border, widthText !== undefined && width > 0 ? width : undefined, fill && pattern ? { color: fill, ...pattern } : undefined);
+}
 
-  const fill = colourOf(codedColour(definition.fields[3], "Active_RD_Infill_Map"), definition, styling);
-  return fill ? { lineStyle, fillStyle: { color: fill, ...pattern } } : { lineStyle };
+function bordered(border: number[] | null, width?: number, fillStyle?: AreaLook["fillStyle"]): AreaLook | null {
+  if (!border) return null;
+  const look: AreaLook = { lineStyle: width === undefined ? { color: border } : { color: border, width } };
+  if (fillStyle) look.fillStyle = fillStyle;
+  return look;
+}
+
+// The settings' reduced label, as a category's CATEGORYDEF_LABEL:Name:LabelName:LabelMapText:
+// LabelUserText:LabelLevels:LabelTimes:LabelNext overrides it.
+function labelItemsOf(category: string | undefined, styling: AreaStyling): AreaLabelItems {
+  const override = category !== undefined ? styling.labels[category] : undefined;
+  if (!override) return { ...styling.labelItems };
+  const on = (index: number) => (override.fields[index] ?? "").trim() === "1";
+  return {
+    name: on(2),
+    mapText: on(3),
+    userText: on(4) ? Math.max(styling.labelItems.userText, 1) : 0,
+    levels: on(5),
+    times: on(6),
+    next: on(7),
+  };
+}
+
+function settingsLabelItems(settings: TopSkySettings): AreaLabelItems {
+  const pair = (name: string): [number, number] => {
+    const raw = settings.areaDisplay[name] ?? LABEL_DEFAULTS[name][settings.coopans ? 1 : 0];
+    const [first, second] = raw.split(",").map((part) => Number(part.trim()));
+    return [Number.isFinite(first) ? first : 0, Number.isFinite(second) ? second : 0];
+  };
+  const shown = (name: string) => {
+    const [enabled, reduced] = pair(name);
+    return enabled > 0 && reduced > 0;
+  };
+  const [style, reduced] = pair("Areas_Label_UserText");
+  return {
+    name: shown("Areas_Label_Name"),
+    mapText: shown("Areas_Label_MapText"),
+    userText: reduced > 0 ? style : 0,
+    levels: shown("Areas_Label_Levels"),
+    times: shown("Areas_Label_Times"),
+    next: shown("Areas_Label_NextPeriod"),
+  };
+}
+
+function displayOf(styling: AreaStyling): AreasDisplay {
+  const settings = styling.settings.areaDisplay;
+  const size = Number(settings.Areas_Label_FontSize);
+  const display: AreasDisplay = {
+    font: settings.Areas_Label_Font?.trim() || DEFAULT_LABEL_FONT,
+    fontSize: Number.isFinite(size) && size >= 1 && size <= 99 ? size : DEFAULT_LABEL_FONT_SIZE,
+    aupUserText: settings.Areas_AUP_UserText ?? DEFAULT_AUP_USER_TEXT,
+  };
+  const activeText = colourOf("Active_Text_Map", null, styling);
+  const preActiveText = colourOf("Preactive_Text_Map", null, styling);
+  if (activeText) display.activeText = activeText;
+  if (preActiveText) display.preActiveText = preActiveText;
+  return display;
 }
 
 // A CATEGORYDEF colour field: 0 the default named, 1 to 20 Active_Map_Type_N.
@@ -349,10 +458,10 @@ function codedColour(code: string | undefined, fallback: string): string {
 }
 
 // A plugin colour from the settings files, else the plugin's own default.
-function colourOf(name: string, line: TopSkyLine, styling: AreaStyling): number[] | null {
+function colourOf(name: string, line: TopSkyLine | null, styling: AreaStyling): number[] | null {
   const colour = styling.settings.colours[name] ?? pluginDefaultColour(name, styling.settings.coopans);
   if (colour) return [...colour];
-  if (!styling.warned.has(name)) {
+  if (line && !styling.warned.has(name)) {
     styling.warned.add(name);
     warn(line, `colour "${name}" is set by no settings file and has no plugin default, so its areas are drawn in no colour`);
   }
@@ -381,15 +490,16 @@ export function parseAreas(
   preActiveSetting = DEFAULT_PRE_ACTIVE_S,
   settings: TopSkySettings = emptySettings()
 ): AreasResult {
+  const styling: AreaStyling = { categories: {}, labels: {}, labelItems: settingsLabelItems(settings), settings, warned: new Set() };
   const result: AreasResult = {
     features: [],
     counts: { areas: 0, circles: 0, withSchedules: 0, withAup: 0, foldedSchedules: 0, partialSchedules: 0 },
+    display: displayOf(styling),
   };
 
   const lines = lex(file, content);
   const grouped = blocks(lines, ["AREA"]);
   const times: PreActiveTimes = { byCategory: {}, setting: preActiveSetting };
-  const styling: AreaStyling = { categories: {}, settings, warned: new Set() };
   for (const line of grouped.preamble) {
     if (line.keyword === "CATEGORYDEF_TIMES") {
       const category = (line.fields[1] ?? "").trim();
@@ -402,10 +512,12 @@ export function parseAreas(
       if (category) styling.categories[category] = line;
       continue;
     }
-    // CATEGORYDEF_LABEL is the area label's switches, which nothing draws yet.
-    if (line.keyword !== "CATEGORYDEF_LABEL") {
-      warn(line, `line before the first AREA block is dropped ("${line.keyword}")`);
+    if (line.keyword === "CATEGORYDEF_LABEL") {
+      const category = (line.fields[1] ?? "").trim();
+      if (category) styling.labels[category] = line;
+      continue;
     }
+    warn(line, `line before the first AREA block is dropped ("${line.keyword}")`);
   }
   for (const block of grouped.blocks) area(block, zone, times, styling, result);
   suffixSharedUuids(result.features);
@@ -433,6 +545,7 @@ export function buildAreasDataset(result: AreasResult, file = "TopSkyAreas.txt")
     $schema: AREAS_SCHEMA,
     name: "Segregated and restricted areas converted from TopSkyAreas.txt",
     origin: { kind: "topsky-areas", file },
+    display: result.display,
     items: result.features.map((feature) => {
       const properties = feature.properties as Record<string, unknown>;
       const entry = listEntry(properties.name as string);

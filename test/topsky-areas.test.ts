@@ -294,48 +294,97 @@ test("the pre-active time is the area's TIMES, else its category's, else the set
   assert.deepEqual(preActive(), [120, 900, 600]);
 });
 
-// The client draws a polygon only in the style it carries, so each area carries TopSky's look of an active one.
-function styled(lines: string[], colours: Record<string, number[]> = {}) {
-  const settings = { ...emptySettings(), colours };
-  return parseAreas("TopSkyAreas.txt", lines.join("\n"), "UTC", undefined, settings).features[0].properties!;
+// The client's area display draws each area in TopSky's look of its state, with TopSky's reduced label.
+function settingsWith(colours: Record<string, number[]> = {}, areaDisplay: Record<string, string> = {}, coopans = false) {
+  return { ...emptySettings(), colours, areaDisplay, coopans };
 }
 
-test("an AREA:1 area is outlined, unfilled, in Active_Map_Type_1 from the settings", () => {
-  const properties = styled(EGD064A, { Active_Map_Type_1: [120, 0, 0] });
+function displayed(lines: string[], settings = settingsWith()) {
+  return parseAreas("TopSkyAreas.txt", lines.join("\n"), "UTC", undefined, settings).features[0].properties!.display as {
+    active?: unknown;
+    preActive?: unknown;
+    label: Record<string, unknown>;
+  };
+}
 
-  assert.deepEqual(properties.lineStyle, { color: [120, 0, 0] });
+const typed = (type: string) => EGD064A.map((line) => line.replace("AREA:1:", `AREA:${type}:`));
+
+test("an AREA:1 area is an unfilled Active_Map_Type_1 border while active and Preactive_Map while pre-active", () => {
+  const display = displayed(EGD064A, settingsWith({ Active_Map_Type_1: [120, 0, 0], Preactive_Map: [154, 138, 128] }));
+
+  assert.deepEqual(display.active, { lineStyle: { color: [120, 0, 0] } });
+  assert.deepEqual(display.preActive, { lineStyle: { color: [154, 138, 128] } });
+});
+
+test("an area writes no lineStyle of its own, so the generic layer draws nothing the display draws", () => {
+  const properties = parseAreas("TopSkyAreas.txt", EGD064A.join("\n"), "UTC").features[0].properties!;
+
+  assert.equal(properties.lineStyle, undefined);
   assert.equal(properties.fillStyle, undefined);
 });
 
 test("an area colour the settings do not set is the plugin's default", () => {
-  const properties = styled(EGD064A.map((line) => line.replace("AREA:1:", "AREA:3:")));
+  const display = displayed(typed("3"));
 
-  assert.deepEqual(properties.lineStyle, { color: [220, 205, 121] });
+  assert.deepEqual(display.active, { lineStyle: { color: [220, 205, 121] } });
+  assert.deepEqual(display.preActive, { lineStyle: { color: [116, 115, 112] } });
 });
 
-test("an AREA:2F area is filled half-opaque in Active_RD_Infill_Map and outlined in Active_Map_Type_2", () => {
-  const properties = styled(EGD064A.map((line) => line.replace("AREA:1:", "AREA:2F:")), {
-    Active_Map_Type_2: [80, 80, 80],
+test("an AREA:2F area is filled half-opaque in Active_RD_Infill_Map in both states", () => {
+  const display = displayed(typed("2F"), settingsWith({ Active_Map_Type_2: [80, 80, 80], Active_RD_Infill_Map: [90, 90, 90], Preactive_Map: [1, 2, 3] }));
+
+  assert.deepEqual(display.active, { lineStyle: { color: [80, 80, 80] }, fillStyle: { color: [90, 90, 90], opacity: 0.5 } });
+  assert.deepEqual(display.preActive, { lineStyle: { color: [1, 2, 3] }, fillStyle: { color: [90, 90, 90], opacity: 0.5 } });
+});
+
+test("an AREA:T area takes its category's active and pre-active border, width, fill colour and pattern", () => {
+  const display = displayed(["CATEGORYDEF:D:7/2:4:25:9:0:E6", ...typed("T"), "CATEGORY:D"], settingsWith({
+    Active_Map_Type_7: [28, 28, 28],
+    Active_Map_Type_4: [120, 120, 120],
+    Active_Map_Type_9: [140, 140, 140],
     Active_RD_Infill_Map: [90, 90, 90],
+  }));
+
+  assert.deepEqual(display.active, { lineStyle: { color: [28, 28, 28], width: 2 }, fillStyle: { color: [120, 120, 120], opacity: 0.25 } });
+  assert.deepEqual(display.preActive, { lineStyle: { color: [140, 140, 140] }, fillStyle: { color: [90, 90, 90], hatch: 6 } });
+});
+
+test("an AREA:T area with no category is unfilled in Active_Map, and Preactive_Map while pre-active", () => {
+  const display = displayed(typed("T"), settingsWith({ Active_Map: [93, 138, 195], Preactive_Map: [154, 138, 128] }));
+
+  assert.deepEqual(display.active, { lineStyle: { color: [93, 138, 195] } });
+  assert.deepEqual(display.preActive, { lineStyle: { color: [154, 138, 128] } });
+});
+
+test("the reduced label takes TopSky's defaults for the setup: map text and levels, else levels, user text and the next period", () => {
+  assert.deepEqual(displayed(EGD064A).label, { name: false, mapText: true, userText: 0, levels: true, times: false, next: false });
+  assert.deepEqual(displayed(EGD064A, settingsWith({}, {}, true)).label, { name: false, mapText: false, userText: 1, levels: true, times: false, next: true });
+});
+
+test("the Areas_Label settings say what the reduced label shows, an item needing both enabled and reduced", () => {
+  const label = displayed(EGD064A, settingsWith({}, { Areas_Label_Name: "1,1", Areas_Label_MapText: "0,1", Areas_Label_UserText: "2,1", Areas_Label_Times: "1,1" })).label;
+
+  assert.deepEqual(label, { name: true, mapText: false, userText: 2, levels: true, times: true, next: false });
+});
+
+test("a category's CATEGORYDEF_LABEL replaces the settings' reduced label for its areas", () => {
+  const label = displayed(["CATEGORYDEF:D:0:0:0:0:0:0", "CATEGORYDEF_LABEL:D:1:0:1:0:0:1", ...typed("T"), "CATEGORY:D"]).label;
+
+  assert.deepEqual(label, { name: true, mapText: false, userText: 1, levels: false, times: false, next: true });
+});
+
+test("the dataset carries the label font, both text colours and the AUP user text", () => {
+  const result = parseAreas("TopSkyAreas.txt", EGD064A.join("\n"), "UTC", undefined, settingsWith(
+    { Active_Text_Map: [120, 0, 0], Preactive_Text_Map: [155, 147, 138] },
+    { Areas_Label_Font: "Arial", Areas_Label_FontSize: "9" },
+    true
+  ));
+
+  assert.deepEqual(buildAreasDataset(result).display, {
+    font: "Arial",
+    fontSize: 9,
+    aupUserText: "AUP",
+    activeText: [120, 0, 0],
+    preActiveText: [155, 147, 138],
   });
-
-  assert.deepEqual(properties.lineStyle, { color: [80, 80, 80] });
-  assert.deepEqual(properties.fillStyle, { color: [90, 90, 90], opacity: 0.5 });
-});
-
-test("an AREA:T area takes its category's border colour and width, fill colour and pattern", () => {
-  const properties = styled(
-    ["CATEGORYDEF:D:7/2:4:25:0:0:0", ...EGD064A.map((line) => line.replace("AREA:1:", "AREA:T:")), "CATEGORY:D"],
-    { Active_Map_Type_7: [28, 28, 28], Active_Map_Type_4: [120, 120, 120] }
-  );
-
-  assert.deepEqual(properties.lineStyle, { color: [28, 28, 28], width: 2 });
-  assert.deepEqual(properties.fillStyle, { color: [120, 120, 120], opacity: 0.25 });
-});
-
-test("an AREA:T area with no category is unfilled in Active_Map", () => {
-  const properties = styled(EGD064A.map((line) => line.replace("AREA:1:", "AREA:T:")), { Active_Map: [93, 138, 195] });
-
-  assert.deepEqual(properties.lineStyle, { color: [93, 138, 195] });
-  assert.equal(properties.fillStyle, undefined);
 });

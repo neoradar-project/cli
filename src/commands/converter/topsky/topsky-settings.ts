@@ -14,6 +14,8 @@ export interface TopSkySettings {
   aupUrl?: string;
   // Areas_PreActiveTime, seconds; absent leaves TopSky's default.
   areasPreActiveS?: number;
+  // The area label settings and Areas_AUP_UserText as written, keyed by name; the areas stage reads them.
+  areaDisplay: Record<string, string>;
 }
 
 const COLOUR_PREFIX = "Color_";
@@ -21,9 +23,20 @@ const COOPANS_SETTING = "Setup_COOPANS";
 const AUP_URL_SETTING = "HTTP_AUP_URL";
 const PRE_ACTIVE_SETTING = "Areas_PreActiveTime";
 const MAX_PRE_ACTIVE_S = 3600;
+export const AREA_DISPLAY_SETTINGS = [
+  "Areas_Label_Font",
+  "Areas_Label_FontSize",
+  "Areas_Label_Name",
+  "Areas_Label_MapText",
+  "Areas_Label_UserText",
+  "Areas_Label_Levels",
+  "Areas_Label_Times",
+  "Areas_Label_NextPeriod",
+  "Areas_AUP_UserText",
+];
 
 export function emptySettings(): TopSkySettings {
-  return { colours: {}, unreadableColours: {}, coopans: false };
+  return { colours: {}, unreadableColours: {}, coopans: false, areaDisplay: {} };
 }
 
 // The server fetches it, so a plugin-relative path (".\" or "..\") names nothing it can read.
@@ -75,13 +88,20 @@ export function parseSettings(file: string, content: string, settings: TopSkySet
     const equals = text.indexOf("=");
     const name = (equals < 0 ? text : text.slice(0, equals)).trim();
     const value = equals < 0 ? "" : text.slice(equals + 1).trim();
-    // Only the colours a maps file may name, the COOPANS switch, the AUP URL and the pre-active time are read.
+    // Only the colours a maps file may name, the COOPANS switch, the AUP URL, the pre-active time and the
+    // area label settings are read.
     const isColour =
       name.startsWith(COLOUR_PREFIX) && isPluginMapColour(name.slice(COLOUR_PREFIX.length));
-    if (!isColour && name !== COOPANS_SETTING && name !== AUP_URL_SETTING && name !== PRE_ACTIVE_SETTING) continue;
+    const isAreaDisplay = AREA_DISPLAY_SETTINGS.includes(name);
+    if (!isColour && !isAreaDisplay && name !== COOPANS_SETTING && name !== AUP_URL_SETTING && name !== PRE_ACTIVE_SETTING) continue;
 
     if (inSection) {
       warn(line, `${name} sits in a login callsign or position section, which a package build does not apply`);
+      continue;
+    }
+
+    if (isAreaDisplay) {
+      settings.areaDisplay[name] = value;
       continue;
     }
 
