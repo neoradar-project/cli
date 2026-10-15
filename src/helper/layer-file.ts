@@ -28,6 +28,8 @@ export interface LayerItem {
   showWhen?: unknown;
   // Uuids of other items, in any layer, drawn whenever this one is.
   includes?: string[];
+  // false leaves the item out of Map Edit's list; absent is listed.
+  listed?: boolean;
 }
 
 export interface LayerHeader {

@@ -50,7 +50,7 @@ export interface MapsParse {
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-  "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
+  "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "GLOBAL",
   "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
   "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
   "COORD_HM", "COORD_LIST",
@@ -90,6 +90,8 @@ export function parseMaps(
   let currentMap: TopSkyMap = createEmptyMap();
   let currentHeader: TopSkyLine | null = null;
   let currentAutomatic = false;
+  // The map's HIDDEN line, which TopSky allows only on a map with an ACTIVE line.
+  let hiddenLine: TopSkyLine | null = null;
   // The map's ACTIVE lines, each with the AND_ACTIVE lines under it.
   let arms: ShowWhenArm[] = [];
   // null draws with no colour of its own: none named yet in this map, or a name nothing defines.
@@ -268,12 +270,19 @@ export function parseMaps(
     }
     if (currentAutomatic) currentMap.showWhen = showWhenOf(arms, activation);
     if (includes.length > 0) currentMap.includes = includes;
+    if (hiddenLine && currentMap.name) {
+      currentMap.listed = false;
+      if (!currentAutomatic) {
+        warn(hiddenLine, `map "${currentMap.name}" is HIDDEN with no ACTIVE line, which TopSky requires, so it is written unlisted and only a profile row or an item including it shows it`);
+      }
+    }
     // A map that drew nothing is not written; SYMBOL and TEXT are not read yet.
     pushMapIfValid(currentMap, result.maps);
 
     currentMap = createEmptyMap();
     currentHeader = null;
     currentAutomatic = false;
+    hiddenLine = null;
     arms = [];
     lineColour = null;
     fillColour = null;
@@ -455,6 +464,12 @@ export function parseMaps(
 
     if (line.keyword === "FOLDER") {
       currentMap.folder = line.fields.slice(1).join(":").trim();
+      continue;
+    }
+
+    if (line.keyword === "HIDDEN") {
+      if (currentHeader) hiddenLine = line;
+      else warn(line, "HIDDEN comes before any MAP line, so it hides nothing");
       continue;
     }
 
@@ -721,6 +736,7 @@ export function buildMapLayers(files: MapsFile[]): MapLayersResult {
           ...(map.order !== undefined ? { order: map.order } : {}),
           ...(map.showWhen !== undefined ? { showWhen: map.showWhen } : {}),
           ...(map.includes ? { includes: map.includes } : {}),
+          ...(map.listed === false ? { listed: false } : {}),
         });
       }
       layer.features.push(...map.featureCollection.features);

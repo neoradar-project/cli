@@ -11,6 +11,8 @@ export interface TopSkyMap {
   showWhen?: unknown;
   // The uuids of the sector-file items it draws whenever it is drawn: its SCTFILEDATA lines.
   includes?: string[];
+  // false leaves it out of Map Edit's list: TopSky's HIDDEN.
+  listed?: false;
   featureCollection: GeoJSON.FeatureCollection;
 }
 
