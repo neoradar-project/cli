@@ -30,7 +30,7 @@ exports.AUTO_FOLDER = "AUTO";
 // rules, filters and tags, sector-file includes, visibility and the computed coordinates. Read,
 // counted in the run summary, and not drawn.
 const LATER_KEYWORDS = new Set([
-    "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "HIDDEN", "GLOBAL",
+    "OTHER_MAP_ACT", "OVERRIDE_SCT_MAP", "GLOBAL",
     "SCREEN-SPECIFIC", "DEFAULT_GLOBAL", "DEFAULT_SCREEN-SPECIFIC", "COORD_PBD", "COORD_FC",
     "COORD_PBX", "COORD_CR", "COORD_FD", "COORD_AF", "COORD_CIRCLE", "COORD_TURN", "COORD_DF",
     "COORD_HM", "COORD_LIST",
@@ -61,6 +61,8 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
     let currentMap = (0, topsky_helper_1.createEmptyMap)();
     let currentHeader = null;
     let currentAutomatic = false;
+    // The map's HIDDEN line, which TopSky allows only on a map with an ACTIVE line.
+    let hiddenLine = null;
     // The map's ACTIVE lines, each with the AND_ACTIVE lines under it.
     let arms = [];
     // null draws with no colour of its own: none named yet in this map, or a name nothing defines.
@@ -229,11 +231,18 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
             currentMap.showWhen = (0, topsky_show_when_1.showWhenOf)(arms, activation);
         if (includes.length > 0)
             currentMap.includes = includes;
+        if (hiddenLine && currentMap.name) {
+            currentMap.listed = false;
+            if (!currentAutomatic) {
+                (0, topsky_lexer_1.warn)(hiddenLine, `map "${currentMap.name}" is HIDDEN with no ACTIVE line, which TopSky requires, so it is written unlisted and only a profile row or an item including it shows it`);
+            }
+        }
         // A map that drew nothing is not written; SYMBOL and TEXT are not read yet.
         (0, topsky_helper_1.pushMapIfValid)(currentMap, result.maps);
         currentMap = (0, topsky_helper_1.createEmptyMap)();
         currentHeader = null;
         currentAutomatic = false;
+        hiddenLine = null;
         arms = [];
         lineColour = null;
         fillColour = null;
@@ -421,6 +430,13 @@ function parseMaps(file, content, settings = (0, topsky_settings_1.emptySettings
         }
         if (line.keyword === "FOLDER") {
             currentMap.folder = line.fields.slice(1).join(":").trim();
+            continue;
+        }
+        if (line.keyword === "HIDDEN") {
+            if (currentHeader)
+                hiddenLine = line;
+            else
+                (0, topsky_lexer_1.warn)(line, "HIDDEN comes before any MAP line, so it hides nothing");
             continue;
         }
         if (line.keyword === "ACTIVE") {
@@ -659,6 +675,7 @@ function buildMapLayers(files) {
                     ...(map.order !== undefined ? { order: map.order } : {}),
                     ...(map.showWhen !== undefined ? { showWhen: map.showWhen } : {}),
                     ...(map.includes ? { includes: map.includes } : {}),
+                    ...(map.listed === false ? { listed: false } : {}),
                 });
             }
             layer.features.push(...map.featureCollection.features);
