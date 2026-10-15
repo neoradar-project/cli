@@ -6,8 +6,29 @@ const topsky_lexer_1 = require("./topsky-lexer");
 const topsky_plugin_colours_1 = require("./topsky-plugin-colours");
 const COLOUR_PREFIX = "Color_";
 const COOPANS_SETTING = "Setup_COOPANS";
+const AUP_URL_SETTING = "HTTP_AUP_URL";
 function emptySettings() {
     return { colours: {}, unreadableColours: {}, coopans: false };
+}
+// The server fetches it, so a plugin-relative path (".\" or "..\") names nothing it can read.
+function readAupUrl(line, value, settings) {
+    if (value === "") {
+        delete settings.aupUrl;
+        return;
+    }
+    let protocol = "";
+    try {
+        protocol = new URL(value).protocol;
+    }
+    catch {
+        protocol = "";
+    }
+    if (protocol !== "http:" && protocol !== "https:") {
+        (0, topsky_lexer_1.warn)(line, `${AUP_URL_SETTING} is not an http or https URL, which the server cannot fetch, so no AUP notice is read`);
+        delete settings.aupUrl;
+        return;
+    }
+    settings.aupUrl = value;
 }
 function readColour(value) {
     const parts = value.split(",").map((part) => part.trim());
@@ -36,9 +57,9 @@ function parseSettings(file, content, settings) {
         const equals = text.indexOf("=");
         const name = (equals < 0 ? text : text.slice(0, equals)).trim();
         const value = equals < 0 ? "" : text.slice(equals + 1).trim();
-        // Only the colours a maps file may name are of interest here.
+        // Only the colours a maps file may name, the COOPANS switch and the AUP URL are read.
         const isColour = name.startsWith(COLOUR_PREFIX) && (0, topsky_plugin_colours_1.isPluginMapColour)(name.slice(COLOUR_PREFIX.length));
-        if (!isColour && name !== COOPANS_SETTING)
+        if (!isColour && name !== COOPANS_SETTING && name !== AUP_URL_SETTING)
             continue;
         if (inSection) {
             (0, topsky_lexer_1.warn)(line, `${name} sits in a login callsign or position section, which a package build does not apply`);
@@ -46,6 +67,10 @@ function parseSettings(file, content, settings) {
         }
         if (name === COOPANS_SETTING) {
             settings.coopans = value === "1";
+            continue;
+        }
+        if (name === AUP_URL_SETTING) {
+            readAupUrl(line, value, settings);
             continue;
         }
         const colourName = name.slice(COLOUR_PREFIX.length);

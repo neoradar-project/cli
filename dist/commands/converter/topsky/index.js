@@ -28,7 +28,7 @@ exports.TOPSKY_STAGES = ["maps", "msaw", "areas", "stca", "radars"];
 // refusal posture assertNoLicensedArtifacts takes.
 const REFUSED_FILE = "topskyareasmanualact.txt";
 // The settings files, in the order the plugin loads them. The maps stage reads its colours from
-// them; they are no stage of their own.
+// them and the areas stage its AUP URL; they are no stage of their own.
 const SETTINGS_FILES = ["topskysettings.txt", "topskysettingslocal.txt"];
 // Files the pipeline knows. Anything else in the folder is warned about once and left alone; the
 // ones mapped to null write no dataset of their own.
@@ -82,6 +82,9 @@ function readRadars(datasetsPath) {
         return null;
     }
 }
+function areaSourcesOf(settings) {
+    return settings.aupUrl ? { aupUrl: settings.aupUrl } : {};
+}
 // Both settings files when present, the local one last so it overrides.
 function readSettings(folder, entries) {
     const settings = (0, topsky_settings_1.emptySettings)();
@@ -131,7 +134,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
         notConverted: {},
         colours: { colordef: 0, settings: 0, pluginDefault: 0, unknown: 0 },
     };
-    const settings = wants(options, "maps") ? readSettings(folder, entries) : (0, topsky_settings_1.emptySettings)();
+    const settings = wants(options, "maps") || wants(options, "areas") ? readSettings(folder, entries) : (0, topsky_settings_1.emptySettings)();
     let radarSection = null;
     const radarsDataset = readRadars(datasetsPath);
     // A map position written as a name is looked up in the sector-file datasets already written.
@@ -186,6 +189,7 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
                 const filePath = write(path_1.default.join(datasetsPath, topsky_areas_1.AREAS_DATASET_FILE), (0, topsky_areas_1.buildAreasDataset)(parsed));
                 result.written.push(filePath);
                 result.files.push({ file: entry, stage, parsed: parsed.counts.areas, written: parsed.counts.areas });
+                result.areaSources = areaSourcesOf(settings);
                 spinner?.info(`Areas: ${parsed.counts.areas} areas, ${parsed.counts.circles} circles, ${parsed.counts.withAup} on the AUP feed, ${parsed.counts.withSchedules} scheduled, ${parsed.counts.foldedSchedules} schedules folded into ${options.timezone}, ${parsed.counts.partialSchedules} left as UTC.`);
                 break;
             }

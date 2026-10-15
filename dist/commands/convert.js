@@ -238,7 +238,7 @@ const convert = async (packagePath, skipProfiles, timezone) => {
     const eseResult = await convertSCT2AndESEFiles(sectorFilesPath, datasetsOutputPath);
     // After the ESE step, which writes radars.json for the raw video merge, and before the
     // indexer, which picks the new datasets up as map layers.
-    await convertTopSkyFolder(packagePath, timezone, eseResult ? new Set(eseResult.parsedEse.position.map((position) => position.identifier)) : undefined);
+    const areaSources = await convertTopSkyFolder(packagePath, timezone, eseResult ? new Set(eseResult.parsedEse.position.map((position) => position.identifier)) : undefined);
     if (!skipProfiles) {
         await convertASRFolder(packagePath);
     }
@@ -255,13 +255,14 @@ const convert = async (packagePath, skipProfiles, timezone) => {
             ndb: eseResult.navaidsByType.ndb,
             fix: eseResult.navaidsByType.fix,
             airport: eseResult.navaidsByType.airport,
-        }, artifactSpinner);
+        }, artifactSpinner, areaSources);
         if (!written)
             return;
     }
     console.log(`Conversion completed for package environment at path: ${packagePath}`);
 };
 exports.convert = convert;
+// The vAcc's area activation sources, empty when there is no areas file to activate.
 const convertTopSkyFolder = async (packagePath, timezone, positions) => {
     const spinner = (0, ora_1.default)("Finding TopSky data files...").start();
     const result = await (0, topsky_1.runTopSkyPipeline)(packagePath, {
@@ -271,14 +272,15 @@ const convertTopSkyFolder = async (packagePath, timezone, positions) => {
     });
     if (result.refused) {
         process.exitCode = 1;
-        return;
+        return {};
     }
     if (!result.ran)
-        return;
+        return {};
     if (result.warnings > 0) {
         spinner.warn(`TopSky conversion completed with ${result.warnings} warnings. Check neoradar-cli.log for details.`);
     }
     spinner.succeed(`TopSky conversion wrote ${result.written.length} dataset file(s).`);
+    return result.areaSources ?? {};
 };
 const convertSingleSCT = async (sctFilePath, layerName) => {
     console.log(`Starting conversion for SCT file at path: ${sctFilePath} with new layer name: ${layerName}`);

@@ -18,7 +18,7 @@ const sha256Hex = (value) => crypto_1.default.createHash("sha256").update(value)
 function packagedAtcDataSha256(packageEnvironmentPath) {
     return sha256Hex(fs_1.default.readFileSync(path_1.default.join(packageEnvironmentPath, atc_data_parser_1.PACKAGED_ATC_DATA_PATH)));
 }
-function emitServerDataset(packageEnvironmentPath, atcData, nse) {
+function emitServerDataset(packageEnvironmentPath, atcData, nse, areaSources = {}) {
     const manifestPath = path_1.default.join(packageEnvironmentPath, "package", "manifest.json");
     const manifest = JSON.parse(fs_1.default.readFileSync(manifestPath, "utf-8"));
     const atcDataJson = JSON.stringify(atcData);
@@ -38,6 +38,7 @@ function emitServerDataset(packageEnvironmentPath, atcData, nse) {
         generatedAt: new Date().toISOString(),
         atcDataSha256,
         nseSha256: sha256Hex(nseJson),
+        areaActivation: areaSources,
     };
     // Splice the pre-stringified sections in verbatim so the embedded bytes are exactly
     // the ones hashed above (no canonicalization drift between hash and embed).
@@ -49,9 +50,9 @@ function emitServerDataset(packageEnvironmentPath, atcData, nse) {
     return outputPath;
 }
 // The convert's dataset step: a failed write fails the run (exit code 1) and returns false.
-function runServerDatasetStep(packageEnvironmentPath, atcData, nse, spinner) {
+function runServerDatasetStep(packageEnvironmentPath, atcData, nse, spinner, areaSources = {}) {
     try {
-        const artifactPath = emitServerDataset(packageEnvironmentPath, atcData, nse);
+        const artifactPath = emitServerDataset(packageEnvironmentPath, atcData, nse, areaSources);
         spinner.succeed(`Server dataset artifact written to ${artifactPath}`);
         return true;
     }

@@ -214,9 +214,14 @@ function area(block, zone, result) {
     result.features.push({ type: "Feature", geometry: polygon, properties });
     result.counts.areas++;
 }
-/** One rule as an activation entry: the condition it holds on, and a schedule's own limits beside it. */
+/**
+ * One rule as an activation entry: the condition it holds on, a schedule's own limits beside it,
+ * and the AUP id whose notice period supplies the limits of an AUP rule.
+ */
 function activationEntry(rule) {
     const entry = { when: (0, topsky_show_when_1.conditionOfActivation)(rule) };
+    if (rule.kind === "aup")
+        entry.aup = rule.ref;
     if (rule.kind === "schedule") {
         if (rule.lowerFt !== undefined)
             entry.lowerFt = rule.lowerFt;
