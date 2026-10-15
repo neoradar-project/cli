@@ -1,10 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AREAS_DATASET_FILE = void 0;
+exports.DEFAULT_PRE_ACTIVE_S = exports.AREAS_DATASET_FILE = void 0;
+exports.areaUuid = areaUuid;
 exports.parseAreas = parseAreas;
 exports.buildAreasDataset = buildAreasDataset;
 const topsky_active_1 = require("./topsky-active");
 const topsky_show_when_1 = require("./topsky-show-when");
+const layer_file_1 = require("../../../helper/layer-file");
 const topsky_coords_1 = require("./topsky-coords");
 const topsky_lexer_1 = require("./topsky-lexer");
 exports.AREAS_DATASET_FILE = "areas.geojson";
@@ -20,6 +22,9 @@ const INHIBIT_KEYWORDS = {
 const HUNDREDS = 100;
 const DEFAULT_LOWER_FT = 0;
 const DEFAULT_UPPER_FT = 999999;
+// TopSky's Areas_PreActiveTime default, and the range TIMES and CATEGORYDEF_TIMES take.
+exports.DEFAULT_PRE_ACTIVE_S = 600;
+const MAX_PRE_ACTIVE_S = 3600;
 const CIRCLE_SPACING_DEGREES = 5;
 const METRES_PER_NM = 1852;
 function kindOf(line) {
@@ -55,7 +60,21 @@ function bufferTriple(line) {
         return undefined;
     return [above, belowIfr, belowVfr];
 }
-function area(block, zone, result) {
+function preActiveSeconds(line, at) {
+    const seconds = (0, topsky_lexer_1.numberField)(line, at, "pre-active time");
+    if (seconds === undefined)
+        return undefined;
+    if (!Number.isInteger(seconds) || seconds < 0 || seconds > MAX_PRE_ACTIVE_S) {
+        (0, topsky_lexer_1.warn)(line, `pre-active time ${seconds} is not whole seconds from 0 to ${MAX_PRE_ACTIVE_S}, so it is not used`);
+        return undefined;
+    }
+    return seconds;
+}
+/** The map item an area is: its uuid is "area-" and the slug of its name, unique in the file. */
+function areaUuid(name) {
+    return `area-${(0, layer_file_1.layerSlug)(name)}`;
+}
+function area(block, zone, times, result) {
     const kind = kindOf(block.header);
     if (!kind)
         return;
@@ -72,6 +91,7 @@ function area(block, zone, result) {
     let boundCircle = null;
     let lowerFt = DEFAULT_LOWER_FT;
     let upperFt = DEFAULT_UPPER_FT;
+    let ownPreActiveS;
     for (const line of block.lines) {
         if (INHIBIT_KEYWORDS[line.keyword]) {
             inhibits.push(INHIBIT_KEYWORDS[line.keyword]);
@@ -83,6 +103,9 @@ function area(block, zone, result) {
                 break;
             case "GROUP":
                 // Plugin type A only; nothing in a dataset reads it.
+                break;
+            case "TIMES":
+                ownPreActiveS = preActiveSeconds(line, 1);
                 break;
             case "USERTEXT":
                 properties.userText = line.fields.slice(1).join(":").trim();
@@ -193,8 +216,11 @@ function area(block, zone, result) {
     if (folded.partial > 0) {
         (0, topsky_lexer_1.warn)(block.header, `area "${name}" has ${folded.partial} schedule range(s) that do not match across the periods once converted to ${zone}, so they are kept as the UTC the file wrote and will need the yearly edit`);
     }
+    properties.uuid = areaUuid(name);
     properties.lowerFt = lowerFt;
     properties.upperFt = upperFt;
+    const category = typeof properties.category === "string" ? properties.category : undefined;
+    properties.preActiveS = ownPreActiveS ?? (category !== undefined ? times.byCategory[category] : undefined) ?? times.setting;
     if (inhibits.length > 0)
         properties.inhibits = inhibits;
     if (boundCircle)
@@ -232,28 +258,63 @@ function activationEntry(rule) {
     }
     return entry;
 }
-function parseAreas(file, content, zone) {
+function parseAreas(file, content, zone, preActiveSetting = exports.DEFAULT_PRE_ACTIVE_S) {
     const result = {
         features: [],
         counts: { areas: 0, circles: 0, withSchedules: 0, withAup: 0, foldedSchedules: 0, partialSchedules: 0 },
     };
     const lines = (0, topsky_lexer_1.lex)(file, content);
     const grouped = (0, topsky_lexer_1.blocks)(lines, ["AREA"]);
+    const times = { byCategory: {}, setting: preActiveSetting };
     for (const line of grouped.preamble) {
-        // CATEGORYDEF is colours, patterns and label switches; the package's map style owns those and
-        // keys them on areaActive instead.
-        if (line.keyword !== "CATEGORYDEF") {
+        if (line.keyword === "CATEGORYDEF_TIMES") {
+            const category = (line.fields[1] ?? "").trim();
+            const seconds = preActiveSeconds(line, 2);
+            if (category && seconds !== undefined)
+                times.byCategory[category] = seconds;
+            continue;
+        }
+        // CATEGORYDEF and CATEGORYDEF_LABEL are colours, patterns and label switches; the package's map
+        // style owns those.
+        if (line.keyword !== "CATEGORYDEF" && line.keyword !== "CATEGORYDEF_LABEL") {
             (0, topsky_lexer_1.warn)(line, `line before the first AREA block is dropped ("${line.keyword}")`);
         }
     }
     for (const block of grouped.blocks)
-        area(block, zone, result);
+        area(block, zone, times, result);
+    suffixSharedUuids(result.features);
     return result;
 }
-function buildAreasDataset(result) {
+// Two names with one slug would be one map item; the second keeps its own uuid with a suffix.
+function suffixSharedUuids(features) {
+    const seen = new Map();
+    for (const feature of features) {
+        const properties = feature.properties;
+        const uuid = properties.uuid;
+        const count = (seen.get(uuid) ?? 0) + 1;
+        seen.set(uuid, count);
+        if (count > 1)
+            properties.uuid = `${uuid}-${count}`;
+    }
+}
+/**
+ * The areas as a map layer: an item per area, shown while it is active or pre-active, ahead of the
+ * features as every layer header is. The header and file names are the dataset's own.
+ */
+function buildAreasDataset(result, file = "TopSkyAreas.txt") {
     return {
         $schema: AREAS_SCHEMA,
         name: "Segregated and restricted areas converted from TopSkyAreas.txt",
+        origin: { kind: "topsky-areas", file },
+        items: result.features.map((feature) => {
+            const properties = feature.properties;
+            const entry = (0, topsky_show_when_1.listEntry)(properties.name);
+            return {
+                uuid: properties.uuid,
+                name: properties.name,
+                showWhen: ["OR", [["has", "activeAreas", entry], ["has", "preActiveAreas", entry]]],
+            };
+        }),
         type: "FeatureCollection",
         features: result.features,
     };

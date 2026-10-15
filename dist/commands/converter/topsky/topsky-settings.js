@@ -7,6 +7,8 @@ const topsky_plugin_colours_1 = require("./topsky-plugin-colours");
 const COLOUR_PREFIX = "Color_";
 const COOPANS_SETTING = "Setup_COOPANS";
 const AUP_URL_SETTING = "HTTP_AUP_URL";
+const PRE_ACTIVE_SETTING = "Areas_PreActiveTime";
+const MAX_PRE_ACTIVE_S = 3600;
 function emptySettings() {
     return { colours: {}, unreadableColours: {}, coopans: false };
 }
@@ -57,9 +59,9 @@ function parseSettings(file, content, settings) {
         const equals = text.indexOf("=");
         const name = (equals < 0 ? text : text.slice(0, equals)).trim();
         const value = equals < 0 ? "" : text.slice(equals + 1).trim();
-        // Only the colours a maps file may name, the COOPANS switch and the AUP URL are read.
+        // Only the colours a maps file may name, the COOPANS switch, the AUP URL and the pre-active time are read.
         const isColour = name.startsWith(COLOUR_PREFIX) && (0, topsky_plugin_colours_1.isPluginMapColour)(name.slice(COLOUR_PREFIX.length));
-        if (!isColour && name !== COOPANS_SETTING && name !== AUP_URL_SETTING)
+        if (!isColour && name !== COOPANS_SETTING && name !== AUP_URL_SETTING && name !== PRE_ACTIVE_SETTING)
             continue;
         if (inSection) {
             (0, topsky_lexer_1.warn)(line, `${name} sits in a login callsign or position section, which a package build does not apply`);
@@ -71,6 +73,14 @@ function parseSettings(file, content, settings) {
         }
         if (name === AUP_URL_SETTING) {
             readAupUrl(line, value, settings);
+            continue;
+        }
+        if (name === PRE_ACTIVE_SETTING) {
+            const seconds = Number(value);
+            if (/^\d+$/.test(value) && seconds <= MAX_PRE_ACTIVE_S)
+                settings.areasPreActiveS = seconds;
+            else
+                (0, topsky_lexer_1.warn)(line, `${PRE_ACTIVE_SETTING} is not whole seconds from 0 to ${MAX_PRE_ACTIVE_S}, so TopSky's default applies`);
             continue;
         }
         const colourName = name.slice(COLOUR_PREFIX.length);
