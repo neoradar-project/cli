@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ALWAYS = void 0;
+exports.listEntry = exports.ALWAYS = void 0;
 exports.parseMapActive = parseMapActive;
 exports.showWhenOf = showWhenOf;
 exports.conditionOfActivation = conditionOfActivation;
@@ -214,9 +214,12 @@ function controllerParts(rule, own, online) {
     parts.push(...allOf(rule.online, online), ...noneOf(rule.notOnline, online));
     return parts;
 }
-const has = (key, entry) => ["has", key, entry];
+// A session list is space-joined, so a name is one entry with each run of whitespace an underscore, as the client lists it.
+const listEntry = (name) => name.trim().split(/\s+/).join("_");
+exports.listEntry = listEntry;
+const has = (key, entry) => ["has", key, (0, exports.listEntry)(entry)];
 const oneOf = (key, names) => {
-    const distinct = [...new Set(names)];
+    const distinct = [...new Set(names.map(exports.listEntry))];
     return distinct.length === 1 ? ["==", key, distinct[0]] : ["in", key, distinct.join(" ")];
 };
 // Every entry holds: one of its alternatives is in the list.
