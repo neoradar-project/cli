@@ -10,6 +10,9 @@ import {
   toMercator,
 } from "./topsky-coords";
 import { blocks, lex, numberField, TopSkyBlock, TopSkyLine, warn } from "./topsky-lexer";
+import { parseFillPattern } from "./topsky-map-styles";
+import { pluginDefaultColour } from "./topsky-plugin-colours";
+import { emptySettings, TopSkySettings } from "./topsky-settings";
 
 export const AREAS_DATASET_FILE = "areas.geojson";
 
@@ -69,6 +72,23 @@ export interface AreaItem {
   showWhen: unknown[];
 }
 
+// The look of an active area, from its type: 1 to 5 an unfilled border in Active_Map_Type_N, 1F to
+// 5F the same border over a fill, T its category's CATEGORYDEF:Name:ActBorderStyle:ActFillColor:ActFillPattern.
+// A colour of 0 is the guide's default: Active_Map for an unfilled border, Active_RD_Map for a
+// filled one, Active_RD_Infill_Map at 50% for the fill.
+const DEFAULT_FILL_OPACITY = 0.5;
+
+interface AreaLook {
+  lineStyle: { color: number[]; width?: number };
+  fillStyle?: { color: number[]; opacity?: number; hatch?: number };
+}
+
+interface AreaStyling {
+  categories: Record<string, TopSkyLine>;
+  settings: TopSkySettings;
+  warned: Set<string>;
+}
+
 // Where the pre-active time comes from, most specific first: the area's TIMES, its category's
 // CATEGORYDEF_TIMES, then Areas_PreActiveTime.
 interface PreActiveTimes {
@@ -121,7 +141,7 @@ export function areaUuid(name: string): string {
   return `area-${layerSlug(name)}`;
 }
 
-function area(block: TopSkyBlock, zone: string, times: PreActiveTimes, result: AreasResult): void {
+function area(block: TopSkyBlock, zone: string, times: PreActiveTimes, styling: AreaStyling, result: AreasResult): void {
   const kind = kindOf(block.header);
   if (!kind) return;
 
@@ -268,6 +288,11 @@ function area(block: TopSkyBlock, zone: string, times: PreActiveTimes, result: A
   properties.upperFt = upperFt;
   const category = typeof properties.category === "string" ? properties.category : undefined;
   properties.preActiveS = ownPreActiveS ?? (category !== undefined ? times.byCategory[category] : undefined) ?? times.setting;
+  const look = lookOf(block.header, category, styling);
+  if (look) {
+    properties.lineStyle = look.lineStyle;
+    if (look.fillStyle) properties.fillStyle = look.fillStyle;
+  }
   if (inhibits.length > 0) properties.inhibits = inhibits;
   if (boundCircle) properties.circle = boundCircle;
   properties.activation = folded.rules.map(activationEntry);
@@ -286,6 +311,54 @@ function area(block: TopSkyBlock, zone: string, times: PreActiveTimes, result: A
   result.counts.areas++;
 }
 
+function lookOf(header: TopSkyLine, category: string | undefined, styling: AreaStyling): AreaLook | null {
+  const type = (header.fields[1] ?? "").trim().toUpperCase();
+  const numbered = /^([1-5])(F?)$/.exec(type);
+  if (numbered) {
+    const border = colourOf(`Active_Map_Type_${numbered[1]}`, header, styling);
+    if (!border) return null;
+    if (!numbered[2]) return { lineStyle: { color: border } };
+    const fill = colourOf("Active_RD_Infill_Map", header, styling);
+    return fill ? { lineStyle: { color: border }, fillStyle: { color: fill, opacity: DEFAULT_FILL_OPACITY } } : { lineStyle: { color: border } };
+  }
+  if (type !== "T") return null;
+
+  const definition = category !== undefined ? styling.categories[category] : undefined;
+  if (!definition) {
+    const border = colourOf("Active_Map", header, styling);
+    return border ? { lineStyle: { color: border } } : null;
+  }
+
+  const pattern = parseFillPattern(definition, 4);
+  const [borderCode, widthText] = (definition.fields[2] ?? "0").trim().split("/");
+  const border = colourOf(codedColour(borderCode, pattern ? "Active_RD_Map" : "Active_Map"), definition, styling);
+  if (!border) return null;
+  const lineStyle: AreaLook["lineStyle"] = { color: border };
+  const width = Number(widthText);
+  if (widthText !== undefined && width > 0) lineStyle.width = width;
+  if (!pattern) return { lineStyle };
+
+  const fill = colourOf(codedColour(definition.fields[3], "Active_RD_Infill_Map"), definition, styling);
+  return fill ? { lineStyle, fillStyle: { color: fill, ...pattern } } : { lineStyle };
+}
+
+// A CATEGORYDEF colour field: 0 the default named, 1 to 20 Active_Map_Type_N.
+function codedColour(code: string | undefined, fallback: string): string {
+  const number = Number((code ?? "0").trim());
+  return Number.isInteger(number) && number >= 1 && number <= 20 ? `Active_Map_Type_${number}` : fallback;
+}
+
+// A plugin colour from the settings files, else the plugin's own default.
+function colourOf(name: string, line: TopSkyLine, styling: AreaStyling): number[] | null {
+  const colour = styling.settings.colours[name] ?? pluginDefaultColour(name, styling.settings.coopans);
+  if (colour) return [...colour];
+  if (!styling.warned.has(name)) {
+    styling.warned.add(name);
+    warn(line, `colour "${name}" is set by no settings file and has no plugin default, so its areas are drawn in no colour`);
+  }
+  return null;
+}
+
 /**
  * One rule as an activation entry: the condition it holds on, a schedule's own limits beside it,
  * and the AUP id whose notice period supplies the limits of an AUP rule.
@@ -301,7 +374,13 @@ function activationEntry(rule: ActivationRule): Record<string, unknown> {
   return entry;
 }
 
-export function parseAreas(file: string, content: string, zone: string, preActiveSetting = DEFAULT_PRE_ACTIVE_S): AreasResult {
+export function parseAreas(
+  file: string,
+  content: string,
+  zone: string,
+  preActiveSetting = DEFAULT_PRE_ACTIVE_S,
+  settings: TopSkySettings = emptySettings()
+): AreasResult {
   const result: AreasResult = {
     features: [],
     counts: { areas: 0, circles: 0, withSchedules: 0, withAup: 0, foldedSchedules: 0, partialSchedules: 0 },
@@ -310,6 +389,7 @@ export function parseAreas(file: string, content: string, zone: string, preActiv
   const lines = lex(file, content);
   const grouped = blocks(lines, ["AREA"]);
   const times: PreActiveTimes = { byCategory: {}, setting: preActiveSetting };
+  const styling: AreaStyling = { categories: {}, settings, warned: new Set() };
   for (const line of grouped.preamble) {
     if (line.keyword === "CATEGORYDEF_TIMES") {
       const category = (line.fields[1] ?? "").trim();
@@ -317,13 +397,17 @@ export function parseAreas(file: string, content: string, zone: string, preActiv
       if (category && seconds !== undefined) times.byCategory[category] = seconds;
       continue;
     }
-    // CATEGORYDEF and CATEGORYDEF_LABEL are colours, patterns and label switches; the package's map
-    // style owns those.
-    if (line.keyword !== "CATEGORYDEF" && line.keyword !== "CATEGORYDEF_LABEL") {
+    if (line.keyword === "CATEGORYDEF") {
+      const category = (line.fields[1] ?? "").trim();
+      if (category) styling.categories[category] = line;
+      continue;
+    }
+    // CATEGORYDEF_LABEL is the area label's switches, which nothing draws yet.
+    if (line.keyword !== "CATEGORYDEF_LABEL") {
       warn(line, `line before the first AREA block is dropped ("${line.keyword}")`);
     }
   }
-  for (const block of grouped.blocks) area(block, zone, times, result);
+  for (const block of grouped.blocks) area(block, zone, times, styling, result);
   suffixSharedUuids(result.features);
   return result;
 }

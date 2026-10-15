@@ -74,10 +74,11 @@ export function parseStyle(line: TopSkyLine, defined: Map<string, LineStyle>): {
 const FILL_PERCENTAGES = [5, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100];
 const MAX_HATCH = 52;
 
-// COORDPOLY:FillPattern, as what the fillStyle carries beside its colours: nothing for 0, an
-// opacity for a percentage below 100, a hatch number for E0 to E52. Null is no fill at all.
-export function parseFillPattern(line: TopSkyLine): { opacity?: number; hatch?: number } | null {
-  const text = (line.fields[1] ?? "").trim().toUpperCase();
+// A fill pattern (COORDPOLY's, a CATEGORYDEF's) at field `index`, as what the fillStyle carries beside
+// its colours: nothing for 100, an opacity for a percentage below it, a hatch number for E0 to E52.
+// Null is no fill at all.
+export function parseFillPattern(line: TopSkyLine, index = 1): { opacity?: number; hatch?: number } | null {
+  const text = (line.fields[index] ?? "").trim().toUpperCase();
   if (text === "0") return null;
   if (/^E\d+$/.test(text) && Number(text.slice(1)) <= MAX_HATCH) {
     warn(line, `hatch fill ${text} is drawn as a half-opaque fill until NeoRadar draws hatches`);
@@ -85,6 +86,6 @@ export function parseFillPattern(line: TopSkyLine): { opacity?: number; hatch?: 
   }
   const percentage = Number(text);
   if (FILL_PERCENTAGES.includes(percentage)) return percentage === 100 ? {} : { opacity: percentage / 100 };
-  warn(line, `fill pattern "${line.fields[1] ?? ""}" is none of 0, the guide's percentages or E0 to E52, so it fills solid`);
+  warn(line, `fill pattern "${line.fields[index] ?? ""}" is none of 0, the guide's percentages or E0 to E52, so it fills solid`);
   return {};
 }

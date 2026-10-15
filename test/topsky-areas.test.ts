@@ -5,6 +5,7 @@ import { buildAreasDataset, parseAreas } from "../src/commands/converter/topsky/
 import { foldSchedules, offsetMinutes } from "../src/commands/converter/topsky/topsky-active";
 import { lex } from "../src/commands/converter/topsky/topsky-lexer";
 import { parseActive } from "../src/commands/converter/topsky/topsky-active";
+import { emptySettings } from "../src/commands/converter/topsky/topsky-settings";
 
 // TopSkyAreas.txt is one file serving five things: the areas the proximity and route probes watch
 // and the inhibit areas for the other nets. Every line below is a real UK one.
@@ -291,4 +292,50 @@ test("the pre-active time is the area's TIMES, else its category's, else the set
 
   assert.deepEqual(preActive(1800), [120, 900, 1800]);
   assert.deepEqual(preActive(), [120, 900, 600]);
+});
+
+// The client draws a polygon only in the style it carries, so each area carries TopSky's look of an active one.
+function styled(lines: string[], colours: Record<string, number[]> = {}) {
+  const settings = { ...emptySettings(), colours };
+  return parseAreas("TopSkyAreas.txt", lines.join("\n"), "UTC", undefined, settings).features[0].properties!;
+}
+
+test("an AREA:1 area is outlined, unfilled, in Active_Map_Type_1 from the settings", () => {
+  const properties = styled(EGD064A, { Active_Map_Type_1: [120, 0, 0] });
+
+  assert.deepEqual(properties.lineStyle, { color: [120, 0, 0] });
+  assert.equal(properties.fillStyle, undefined);
+});
+
+test("an area colour the settings do not set is the plugin's default", () => {
+  const properties = styled(EGD064A.map((line) => line.replace("AREA:1:", "AREA:3:")));
+
+  assert.deepEqual(properties.lineStyle, { color: [220, 205, 121] });
+});
+
+test("an AREA:2F area is filled half-opaque in Active_RD_Infill_Map and outlined in Active_Map_Type_2", () => {
+  const properties = styled(EGD064A.map((line) => line.replace("AREA:1:", "AREA:2F:")), {
+    Active_Map_Type_2: [80, 80, 80],
+    Active_RD_Infill_Map: [90, 90, 90],
+  });
+
+  assert.deepEqual(properties.lineStyle, { color: [80, 80, 80] });
+  assert.deepEqual(properties.fillStyle, { color: [90, 90, 90], opacity: 0.5 });
+});
+
+test("an AREA:T area takes its category's border colour and width, fill colour and pattern", () => {
+  const properties = styled(
+    ["CATEGORYDEF:D:7/2:4:25:0:0:0", ...EGD064A.map((line) => line.replace("AREA:1:", "AREA:T:")), "CATEGORY:D"],
+    { Active_Map_Type_7: [28, 28, 28], Active_Map_Type_4: [120, 120, 120] }
+  );
+
+  assert.deepEqual(properties.lineStyle, { color: [28, 28, 28], width: 2 });
+  assert.deepEqual(properties.fillStyle, { color: [120, 120, 120], opacity: 0.25 });
+});
+
+test("an AREA:T area with no category is unfilled in Active_Map", () => {
+  const properties = styled(EGD064A.map((line) => line.replace("AREA:1:", "AREA:T:")), { Active_Map: [93, 138, 195] });
+
+  assert.deepEqual(properties.lineStyle, { color: [93, 138, 195] });
+  assert.equal(properties.fillStyle, undefined);
 });

@@ -261,7 +261,7 @@ export async function runTopSkyPipeline(
         break;
       }
       case "areas": {
-        const parsed = parseAreas(entry, content, options.timezone, settings.areasPreActiveS);
+        const parsed = parseAreas(entry, content, options.timezone, settings.areasPreActiveS, settings);
         const filePath = write(path.join(datasetsPath, AREAS_DATASET_FILE), buildAreasDataset(parsed, entry));
         result.written.push(filePath);
         result.files.push({ file: entry, stage, parsed: parsed.counts.areas, written: parsed.counts.areas });
