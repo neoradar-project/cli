@@ -1,9 +1,12 @@
 import { Ora } from "ora";
 import { layerSlug } from "../../helper/layer-file";
+import { TopSkyLine } from "./topsky/topsky-lexer";
 import { logSCTParsingWarning } from "../../helper/logger";
 
 export interface TopSkyMap {
   name: string;
+  // Its MAP line, which a warning about the map names.
+  line?: TopSkyLine;
   folder: string;
   // TopSky's LAYER; absent is layer 1.
   order?: number;

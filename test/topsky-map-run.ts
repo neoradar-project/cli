@@ -20,6 +20,8 @@ export interface MapLayerFile {
 
 export interface MapRun {
   layers: Record<string, MapLayerFile>;
+  // The sector-file layers given, as the run left them, by layer name.
+  datasets: Record<string, MapLayerFile>;
   warnings: string[];
 }
 
@@ -28,7 +30,7 @@ export async function runMaps(
   others: Record<string, string[]> = {},
   // A sector-file layer as its features, or whole with its item table.
   datasets: Record<string, GeoJSON.Feature[] | { items: { uuid: string; name: string }[]; features: GeoJSON.Feature[] }> = {},
-  options: { timezone?: string; positions?: ReadonlySet<string> } = {}
+  options: { timezone?: string; positions?: ReadonlySet<string>; manifestSources?: string[] } = {}
 ): Promise<MapRun> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-map-run-"));
   const warnings: string[] = [];
@@ -46,6 +48,10 @@ export async function runMaps(
       const layerFile = Array.isArray(features) ? { type: "FeatureCollection", features } : { type: "FeatureCollection", ...features };
       fs.writeFileSync(path.join(datasetsPath, `${layer}.geojson`), JSON.stringify(layerFile));
     }
+    if (options.manifestSources) {
+      const mapLayers = options.manifestSources.map((source) => ({ name: source, type: "geojson", source }));
+      fs.writeFileSync(path.join(root, "package", "manifest.json"), JSON.stringify({ mapLayers }));
+    }
     for (const [name, lines] of Object.entries({ "TopSkyMaps.txt": maps, ...others })) {
       fs.writeFileSync(path.join(folder, name), lines.join("\r\n") + "\r\n", "utf8");
     }
@@ -58,7 +64,11 @@ export async function runMaps(
         layers[`maps/${file}`] = JSON.parse(fs.readFileSync(path.join(mapsPath, file), "utf8")) as MapLayerFile;
       }
     }
-    return { layers, warnings };
+    const written: Record<string, MapLayerFile> = {};
+    for (const layer of Object.keys(datasets)) {
+      written[layer] = JSON.parse(fs.readFileSync(path.join(datasetsPath, `${layer}.geojson`), "utf8")) as MapLayerFile;
+    }
+    return { layers, datasets: written, warnings };
   } finally {
     logger.warn = original;
     fs.rmSync(root, { recursive: true, force: true });

@@ -14,6 +14,8 @@ import { buildMsawDataset, MSAW_DATASET_FILE, parseMsaw } from "./topsky-msaw";
 import { buildMapLayers, MapsFile, MapsParse, parseMaps, versionOf } from "./topsky-maps";
 import { positionNamesFrom } from "./topsky-names";
 import { sectorItemsFrom } from "./topsky-includes";
+import { linkMapItems } from "./topsky-map-links";
+import { SectorLayers } from "./topsky-sector-layers";
 import { MAPS_FOLDER, writeLayerFile } from "../../../helper/layer-file";
 import { mergeRawVideo, parseTopSkyRadars } from "./topsky-radars";
 import { emptySettings, parseSettings, TopSkySettings } from "./topsky-settings";
@@ -315,6 +317,8 @@ export async function runTopSkyPipeline(
 
   if (mapsFiles.some((file) => file.maps.length > 0)) {
     const built = buildMapLayers(mapsFiles);
+    const sectorLayers = new SectorLayers(datasetsPath);
+    linkMapItems(built, sectorLayers);
     for (const layer of built.layers) {
       const filePath = path.join(datasetsPath, MAPS_FOLDER, `${layer.slug}.geojson`);
       writeLayerFile(filePath, {
@@ -325,6 +329,7 @@ export async function runTopSkyPipeline(
       }, layer.features);
       result.written.push(filePath);
     }
+    result.written.push(...sectorLayers.write());
     mapsSummary.folders = built.layers.length;
     mapsSummary.refusedFolders = built.refusedFolders.length;
     mapsSummary.refusedMaps = built.refusedMaps.length;
@@ -356,5 +361,6 @@ export function topSkyOutputNames(): string[] {
     `datasets/${STCA_RUNWAYS_DATASET_FILE}`,
     `the rawVideo blocks in datasets/${RADARS_DATASET_FILE}`,
     `one datasets/${MAPS_FOLDER}/<folder>.geojson per TopSky map folder`,
+    "the includes and listed of the sector-file items a TopSky map names, in their datasets/<layer>.geojson",
   ];
 }

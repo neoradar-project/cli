@@ -25,7 +25,7 @@ const LAYER_OF_TYPE: Record<string, string> = {
 };
 
 // The free-text group EuroScope lists the sector file's [LABELS] under: each of its texts is an item.
-const SCT_LABEL_GROUP = "SCT2";
+export const SCT_LABEL_GROUP = "SCT2";
 
 export function sectorItemsFrom(datasetsPath: string): SectorItems {
   const read = new Map<string, { uuid: string; name: string }[]>();
@@ -48,7 +48,7 @@ export function sectorItemsFrom(datasetsPath: string): SectorItems {
 }
 
 // A free-text group is one item, but for the sector file's own labels, where each text is one.
-function itemNameOf(layer: string, name: string): string {
+export function itemNameOf(layer: string, name: string): string {
   if (layer !== "label") return name.trim();
   const split = name.indexOf("\\");
   if (split < 0) return name.trim();

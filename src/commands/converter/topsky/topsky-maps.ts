@@ -5,6 +5,7 @@ import { LineStyle, parseFillPattern, parseLineStyleDef, parseStyle, SOLID } fro
 import { FontSize, FontStyle, parseFontSize, parseFontStyle, parseOffset, parseTextAlign, TextAlign } from "./topsky-map-text";
 import { MapSymbol, SYMBOL_ELEMENT_KEYWORDS, SymbolBuilder } from "./topsky-symbols";
 import { SectorItems } from "./topsky-includes";
+import { folderKey, SECTOR_FOLDERS, SPECIAL_FOLDERS } from "./topsky-sector-layers";
 import { Condition, filterConditionOf, filtersShowWhen, parseMapActive, ShowWhenArm, ShowWhenContext, showWhenOf } from "./topsky-show-when";
 import {
   createEmptyMap,
@@ -75,6 +76,7 @@ export function parseMaps(
     notConverted: {},
   };
 
+  const local = file.toLowerCase() === LOCAL_MAPS_FILE;
   const colourDefs = new Map<string, number[]>();
   // TopSky's own version string, which a label's <VersionString> is replaced by.
   const version = versionOf(content);
@@ -272,6 +274,13 @@ export function parseMaps(
       }
     }
     if (currentAutomatic) currentMap.showWhen = showWhenOf(arms, activation);
+    // TopSkyMapsLocal.txt's folders are disregarded, so none of its maps is in a sector-file folder.
+    const folder = local ? "" : folderKey(currentMap.folder);
+    if (currentHeader && currentAutomatic && SECTOR_FOLDERS[folder]) {
+      warn(currentHeader, `map "${currentMap.name}" has an ACTIVE line in folder "${currentMap.folder}", where TopSky does not allow an automatic map; it is written as read`);
+    }
+    // TopSky lists no map of a special folder: it is drawn with the sector-file item of its name.
+    if (SPECIAL_FOLDERS.has(folder)) currentMap.listed = false;
     if (includes.length > 0) currentMap.includes = includes;
     if (hiddenLine && currentMap.name) {
       currentMap.listed = false;
@@ -451,6 +460,7 @@ export function parseMaps(
     if (line.keyword === "MAP") {
       closeMap();
       currentMap.name = line.fields.slice(1).join(":").trim();
+      currentMap.line = line;
       currentHeader = line;
       continue;
     }
@@ -720,6 +730,8 @@ export interface MapLayersResult {
   refusedFolders: string[];
   // Maps not written, as folder\map, because another map slugs to the same uuid.
   refusedMaps: string[];
+  // The maps each written item was built from, by its uuid.
+  mapsOf: Map<string, TopSkyMap[]>;
 }
 
 /**
@@ -728,7 +740,7 @@ export interface MapLayersResult {
  * maps whose uuids are the same would be one item, so neither is written and both are named.
  */
 export function buildMapLayers(files: MapsFile[]): MapLayersResult {
-  const result: MapLayersResult = { layers: [], refusedFolders: [], refusedMaps: [] };
+  const result: MapLayersResult = { layers: [], refusedFolders: [], refusedMaps: [], mapsOf: new Map() };
   const collided = refuseCollidingMaps(files, result);
 
   const byName = new Map<string, MapLayer>();
@@ -737,6 +749,7 @@ export function buildMapLayers(files: MapsFile[]): MapLayersResult {
     for (const map of maps) {
       const uuid = getUUID(map);
       if (collided.has(uuid)) continue;
+      result.mapsOf.set(uuid, [...(result.mapsOf.get(uuid) ?? []), map]);
       const name = local ? LOCAL_LAYER_NAME : map.folder;
       let layer = byName.get(name);
       if (!layer) {
@@ -769,6 +782,7 @@ export function buildMapLayers(files: MapsFile[]): MapLayersResult {
       result.layers.push(layers[0]);
       continue;
     }
+    for (const layer of layers) for (const item of layer.items) result.mapsOf.delete(item.uuid);
     const names = layers.map((layer) => `"${layer.name}"`).join(" and ");
     logTopSkyParsingWarning(
       layers[0].file,
