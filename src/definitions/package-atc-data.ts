@@ -44,6 +44,10 @@ export interface VolumeGuest {
 
 export interface Volume {
   id: string;
+  // The volume's SECTOR line among all SECTOR lines of the ESE, 0-based and unique across the file.
+  order: number;
+  // The block's own OWNER list in file order, head included; the sector's `owners` merges every block's tail.
+  owners: string[];
   definition: number[];
   floor: number;
   ceiling: number;

@@ -16,6 +16,7 @@ export interface SectorGuest {
 
 export interface Sector {
   name: string;
+  order: number; // place among every SECTOR line of the ESE, 0-based, Only blocks included
   actives: Array<any>;
   owners: string[];
   borders: number[];

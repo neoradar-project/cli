@@ -30,6 +30,7 @@ interface SectorHandlerContext {
   baseMatrixInt: number;
   numericIDReplacementMatrix: Record<string, number>;
   processingNewSector: boolean;
+  sectorLineCount: number;
   pendingSectorLineDisplayData: Array<{
     borderId: number;
     ownedVolume: string;
@@ -44,6 +45,7 @@ export class EseHelper {
   private static createEmptySector(): Sector {
     return {
       name: "",
+      order: 0,
       actives: [],
       owners: [],
       borders: [],
@@ -83,6 +85,7 @@ export class EseHelper {
       baseMatrixInt: 690,
       numericIDReplacementMatrix: {},
       processingNewSector: false,
+      sectorLineCount: 0,
       pendingSectorLineDisplayData: [],
       radar: new RadarSectionParser(),
     };
@@ -354,6 +357,7 @@ export class EseHelper {
 
   private static handleNewSector(line: string, result: ParsedEseContent, context: SectorHandlerContext): void {
     const [, name, floor, ceiling] = line.split(":");
+    const order = context.sectorLineCount++;
 
     // Dropping the block is not enough: its OWNER/BORDER/ARRAPT/DEPAPT/ACTIVE lines still follow,
     // and handleOwner and friends assign straight onto currentSector. Leaving that pointed at the
@@ -364,7 +368,7 @@ export class EseHelper {
       if (context.processingNewSector) {
         this.finalizeSector(context);
       }
-      context.currentSector = { ...this.createEmptySector(), name };
+      context.currentSector = { ...this.createEmptySector(), name, order };
       return;
     }
 
@@ -382,6 +386,7 @@ export class EseHelper {
     context.currentSector = {
       ...this.createEmptySector(),
       name,
+      order,
       floor: floorNum,
       ceiling: ceilingNum,
     };

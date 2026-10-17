@@ -104,6 +104,15 @@ fields (`ese-flight-filters.test.ts`). Known blocker: the LFXX rebuild is skippe
 `airways.db` sits inside `package/` and `convert` refuses the run (see Licensed databases below);
 move the file out before re-converting.
 
+**Every volume carries its `SECTOR` line's `order` and its own `owners`.** `order` is the line's
+0-based place among ALL `SECTOR` lines of the ESE, the skipped `Only ...` blocks counted, so it is
+unique across the file and does not move if those blocks are ever kept; a volume's own place in
+the file is no longer lost to the grouping by first owner. `owners` is that block's own `OWNER`
+list in file order, head included (`["MCR"]` for `MCRAD_E`), not merged with any other block of the
+same first owner; the sector-level `owners` is still the merged tail. Additive: every other field
+stays as it was. Rollout: re-convert every sector file; volumes in an older package carry neither
+(`atc-data-volume-order-owners.test.ts`).
+
 **Placeholder sectors survive into the dataset.** A `SECTOR:<name>:0:0` block with no border (UK:
 `London TC SW`, `London TC LAM`, 178 of 747 volumes) is a name the COPX `FROM`/`TO` columns refer
 to, not airspace. It is emitted as a volume with `floor == ceiling`, which both consumers treat as

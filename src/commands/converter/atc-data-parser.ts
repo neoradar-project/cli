@@ -548,6 +548,8 @@ class AtcDataManager {
     for (const relatedSector of relatedSectors) {
       const volume: Volume = {
         id: relatedSector.name,
+        order: relatedSector.order,
+        owners: [...relatedSector.owners],
         definition: relatedSector.borders || [],
         floor: relatedSector.floor,
         ceiling: relatedSector.ceiling,
