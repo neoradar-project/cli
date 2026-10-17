@@ -25,12 +25,13 @@ export interface ParsedEseContent {
 interface SectorHandlerContext {
   currentSector: Sector;
   currentSectorLine: SectorLine;
-  // False while currentSectorLine is the scratch object a skipped "Only" block writes onto.
+  // False until a SECTORLINE block opens; currentSectorLine is scratch before that.
   currentSectorLinePublished: boolean;
   baseMatrixInt: number;
   numericIDReplacementMatrix: Record<string, number>;
   processingNewSector: boolean;
   sectorLineCount: number;
+  handleSectorLineIds: Record<string, number>;
   pendingSectorLineDisplayData: Array<{
     borderId: number;
     ownedVolume: string;
@@ -46,6 +47,7 @@ export class EseHelper {
     return {
       name: "",
       order: 0,
+      handle: false,
       actives: [],
       owners: [],
       borders: [],
@@ -86,6 +88,7 @@ export class EseHelper {
       numericIDReplacementMatrix: {},
       processingNewSector: false,
       sectorLineCount: 0,
+      handleSectorLineIds: {},
       pendingSectorLineDisplayData: [],
       radar: new RadarSectionParser(),
     };
@@ -110,6 +113,7 @@ export class EseHelper {
       this.finalizeSector(context);
     }
 
+    this.numberHandleSectorLines(context, result);
     this.processPendingSectorLineDisplayData(context, result);
     result.radars = context.radar.finish();
 
@@ -136,7 +140,7 @@ export class EseHelper {
   }
 
   private static finalizeSector(context: SectorHandlerContext): void {
-    if (context.currentSector.borders.length === 0) {
+    if (!context.currentSector.handle && context.currentSector.borders.length === 0) {
       logESEParsingWarning(`Sector "${context.currentSector.name}" has no borders defined`);
     }
     context.processingNewSector = false;
@@ -215,15 +219,7 @@ export class EseHelper {
   private static handleSectorLine(line: string, result: ParsedEseContent, context: SectorHandlerContext, allNavaids: NseNavaid[]): void {
     const id = line.split(":")[1];
 
-    // Same trap as handleNewSector, and worse here: handleCoord PUSHES, so a skipped block's
-    // COORD lines would extend the previous sectorline's ring rather than replace anything.
-    if (id.startsWith("Only") && !this.isGNG) {
-      context.currentSectorLine = this.createEmptySectorLine();
-      context.currentSectorLinePublished = false;
-      return;
-    }
-
-    const numericId = this.getNumericId(id, context);
+    const numericId = this.isHandleBlock(id) ? this.getHandleSectorLineId(id, context) : this.getNumericId(id, context);
     context.currentSectorLine = {
       id: numericId,
       points: [],
@@ -235,6 +231,28 @@ export class EseHelper {
 
     if (line.startsWith("CIRCLE_SECTORLINE:")) {
       this.handleCircleSectorLine(line, context, allNavaids);
+    }
+  }
+
+  // An "Only ..." block is a handle for an owner chain; GNG files name real airspace that way.
+  private static isHandleBlock(name: string): boolean {
+    return name.startsWith("Only") && !this.isGNG;
+  }
+
+  // Provisional negative id, so the ids of every other sectorline stay as they were without handles.
+  private static getHandleSectorLineId(id: string, context: SectorHandlerContext): number {
+    context.handleSectorLineIds[id] ??= -(Object.keys(context.handleSectorLineIds).length + 1);
+    return context.handleSectorLineIds[id];
+  }
+
+  // Handle sectorlines take the ids after the last named one, in file order.
+  private static numberHandleSectorLines(context: SectorHandlerContext, result: ParsedEseContent): void {
+    const finalIds: Record<number, number> = {};
+    for (const provisional of Object.values(context.handleSectorLineIds)) {
+      finalIds[provisional] = context.baseMatrixInt++;
+    }
+    for (const sectorLine of result.sectorLines) {
+      if (sectorLine.id < 0) sectorLine.id = finalIds[sectorLine.id];
     }
   }
 
@@ -359,19 +377,6 @@ export class EseHelper {
     const [, name, floor, ceiling] = line.split(":");
     const order = context.sectorLineCount++;
 
-    // Dropping the block is not enough: its OWNER/BORDER/ARRAPT/DEPAPT/ACTIVE lines still follow,
-    // and handleOwner and friends assign straight onto currentSector. Leaving that pointed at the
-    // PREVIOUS sector let a skipped block overwrite it, which refiled 35 volumes of the UK file
-    // under the wrong sector; LFAPP CTA-7 took "Only LLAPP"'s owner chain and became LLN's instead
-    // of LFR's. Park the strays on a scratch sector that never reaches the result.
-    if (name.startsWith("Only") && !this.isGNG) {
-      if (context.processingNewSector) {
-        this.finalizeSector(context);
-      }
-      context.currentSector = { ...this.createEmptySector(), name, order };
-      return;
-    }
-
     if (context.processingNewSector) {
       this.finalizeSector(context);
     }
@@ -387,6 +392,7 @@ export class EseHelper {
       ...this.createEmptySector(),
       name,
       order,
+      handle: this.isHandleBlock(name),
       floor: floorNum,
       ceiling: ceilingNum,
     };

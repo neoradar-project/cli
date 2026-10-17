@@ -7,11 +7,10 @@ import path from "node:path";
 import { EseHelper } from "../src/helper/ese-helper";
 import { NseNavaid } from "../src/definitions/package-defs";
 
-// A "Only ..." SECTOR block is dropped for non-GNG files, but its OWNER/BORDER/ARRAPT lines still
-// follow it in the stream. They used to land on the PREVIOUS sector, because skipping the block
-// left currentSector pointing there. In the UK file that refiled 35 volumes under the wrong
-// sector: LFAPP CTA-7, owned by LFR, took "Only LLAPP"'s chain and was published as LLN's, which
-// handed Farnborough's CTA to whoever held Heathrow North Approach.
+// An "Only ..." block is a handle of its own: its OWNER/BORDER/ARRAPT/COORD lines belong to it and
+// never to the block before it. When the block was skipped they landed on the PREVIOUS sector, and
+// in the UK file that refiled 35 volumes under the wrong sector: LFAPP CTA-7, owned by LFR, took
+// "Only LLAPP"'s chain and was published as LLN's.
 
 async function parse(lines: string[]) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-only-"));
@@ -24,7 +23,7 @@ async function parse(lines: string[]) {
   }
 }
 
-test("a skipped Only sector does not overwrite the previous sector's owners", async () => {
+test("an Only sector keeps its own lines and does not overwrite the previous sector's owners", async () => {
   const parsed = await parse([
     "[AIRSPACE]",
     "SECTORLINE:LFCTA07",
@@ -41,10 +40,15 @@ test("a skipped Only sector does not overwrite the previous sector's owners", as
     "",
   ]);
 
-  const kept = parsed.sectors.filter((s) => !s.name.startsWith("Only"));
-  assert.equal(kept.length, 1, "the Only block must not be published");
+  assert.equal(parsed.sectors.length, 2, "the Only block is kept as a sector of its own");
 
-  const cta7 = kept[0];
+  const handle = parsed.sectors[1];
+  assert.equal(handle.name, "Only LLAPP");
+  assert.deepEqual(handle.owners, ["LLN", "LLS", "LLF"]);
+  assert.deepEqual(handle.arrApts, ["EGLL"]);
+  assert.deepEqual(handle.borders, []);
+
+  const cta7 = parsed.sectors[0];
   assert.equal(cta7.name, "LFAPP CTA-7 (DB-45)");
   assert.deepEqual(cta7.owners, ["LFR", "TCSW", "TCS"], "owners were taken from the skipped Only block");
   assert.deepEqual(cta7.arrApts, ["EGLF"], "arrApts were taken from the skipped Only block");
@@ -52,7 +56,7 @@ test("a skipped Only sector does not overwrite the previous sector's owners", as
   assert.equal(cta7.borders.length, 1);
 });
 
-test("a skipped Only sectorline does not extend the previous sectorline's ring", async () => {
+test("an Only sectorline keeps its own ring and does not extend the previous sectorline's", async () => {
   const parsed = await parse([
     "[AIRSPACE]",
     "SECTORLINE:LFCTA07",
@@ -65,6 +69,7 @@ test("a skipped Only sectorline does not extend the previous sectorline's ring",
     "",
   ]);
 
-  assert.equal(parsed.sectorLines.length, 1, "the Only sectorline must not be published");
+  assert.equal(parsed.sectorLines.length, 2, "the Only sectorline is kept as an edge of its own");
   assert.equal(parsed.sectorLines[0].points.length, 3, "the Only block's COORDs were appended to the real ring");
+  assert.equal(parsed.sectorLines[1].points.length, 2);
 });

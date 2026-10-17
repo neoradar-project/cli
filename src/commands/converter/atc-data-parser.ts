@@ -475,7 +475,7 @@ class AtcDataManager {
 
     // Process sectors with volumes
     for (const oldSector of parsedEseContent.sectors) {
-      if (!oldSector.owners || oldSector.owners.length === 0) continue;
+      if (oldSector.handle || !oldSector.owners || oldSector.owners.length === 0) continue;
 
       const identifier = oldSector.owners[0];
       if (completedIdentifiers.has(identifier)) continue;
@@ -491,6 +491,8 @@ class AtcDataManager {
     // Create empty sectors for remaining positions
     this.createEmptySectorsForRemainingPositions(parsedEseContent, sectors, positions, completedIdentifiers, sectorIdCounter);
 
+    this.addHandleVolumes(parsedEseContent, sectors);
+
     this.populateSectorOwners(parsedEseContent, sectors);
   }
 
@@ -500,7 +502,7 @@ class AtcDataManager {
     sectorId: number,
     positions: Record<string, Position>
   ): Sector | null {
-    const relatedSectors = parsedEseContent.sectors.filter((s) => s.owners && s.owners.length > 0 && s.owners[0] === identifier);
+    const relatedSectors = parsedEseContent.sectors.filter((s) => !s.handle && s.owners && s.owners.length > 0 && s.owners[0] === identifier);
 
     const position = parsedEseContent.position.find((p) => p.identifier === identifier);
 
@@ -540,24 +542,50 @@ class AtcDataManager {
     }
   }
 
+  private createVolume(relatedSector: ParsedEseContentSector): Volume {
+    return {
+      id: relatedSector.name,
+      order: relatedSector.order,
+      owners: [...relatedSector.owners],
+      definition: relatedSector.borders || [],
+      floor: relatedSector.floor,
+      ceiling: relatedSector.ceiling,
+      activationCondition: relatedSector.actives,
+      departureAirports: relatedSector.depApts?.filter(Boolean) || [],
+      arrivalAirports: relatedSector.arrApts?.filter(Boolean) || [],
+      guests: relatedSector.guests || [],
+    };
+  }
+
+  // A handle adds only its volume: it merges no owners, airports or positions into its group.
+  private addHandleVolumes(parsedEseContent: ParsedEseContent, sectors: Record<string, Sector>): void {
+    const touched = new Set<Sector>();
+
+    for (const handle of parsedEseContent.sectors) {
+      if (!handle.handle || !handle.owners || handle.owners.length === 0) continue;
+
+      const sector = sectors[handle.owners[0]];
+      if (!sector) {
+        logATCDataParsingWarning(`No position found for identifier ${handle.owners[0]}, handle "${handle.name}" dropped`);
+        continue;
+      }
+
+      sector.volumes.push(this.createVolume(handle));
+      touched.add(sector);
+    }
+
+    for (const sector of touched) {
+      sector.volumes.sort((a, b) => a.order - b.order);
+    }
+  }
+
   private addVolumesToSector(relatedSectors: ParsedEseContentSector[], sector: Sector): void {
     const activeAirports = new Set<string>();
     const departureAirports = new Set<string>();
     const arrivalAirports = new Set<string>();
 
     for (const relatedSector of relatedSectors) {
-      const volume: Volume = {
-        id: relatedSector.name,
-        order: relatedSector.order,
-        owners: [...relatedSector.owners],
-        definition: relatedSector.borders || [],
-        floor: relatedSector.floor,
-        ceiling: relatedSector.ceiling,
-        activationCondition: relatedSector.actives,
-        departureAirports: relatedSector.depApts?.filter(Boolean) || [],
-        arrivalAirports: relatedSector.arrApts?.filter(Boolean) || [],
-        guests: relatedSector.guests || [],
-      };
+      const volume: Volume = this.createVolume(relatedSector);
 
       // Collect active airports
       if (relatedSector.depApts?.length > 0) {
@@ -618,7 +646,7 @@ class AtcDataManager {
 
   private populateSectorOwners(parsedEseContent: ParsedEseContent, sectors: Record<string, Sector>): void {
     for (const oldSector of parsedEseContent.sectors) {
-      if (!oldSector.owners || oldSector.owners.length === 0) continue;
+      if (oldSector.handle || !oldSector.owners || oldSector.owners.length === 0) continue;
 
       const primaryIdentifier = oldSector.owners[0];
       if (!sectors[primaryIdentifier]) continue;
@@ -667,7 +695,7 @@ class AtcDataManager {
     const controllableSectors: Record<string, Set<string>> = {};
 
     for (const oldSector of parsedEseContent.sectors) {
-      if (!oldSector.owners || oldSector.owners.length === 0) continue;
+      if (oldSector.handle || !oldSector.owners || oldSector.owners.length === 0) continue;
 
       const primaryIdentifier = oldSector.owners[0];
 

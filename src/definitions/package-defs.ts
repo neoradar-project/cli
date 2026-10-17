@@ -17,6 +17,7 @@ export interface SectorGuest {
 export interface Sector {
   name: string;
   order: number; // place among every SECTOR line of the ESE, 0-based, Only blocks included
+  handle: boolean; // an "Only ..." block: a name for an owner chain and DISPLAY rules, not airspace
   actives: Array<any>;
   owners: string[];
   borders: number[];

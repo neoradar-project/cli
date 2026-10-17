@@ -98,7 +98,7 @@ test("a GUEST wildcard becomes null on the side it stands for", async () => {
   ]);
 });
 
-test("a GUEST under a skipped Only sector does not land on the previous sector", async () => {
+test("a GUEST under an Only sector stays on that sector and does not land on the previous one", async () => {
   const parsed = await parse([
     "[AIRSPACE]",
     "SECTOR:LLSTH_W:0:9500",
@@ -111,10 +111,11 @@ test("a GUEST under a skipped Only sector does not land on the previous sector",
     "",
   ]);
 
-  const kept = parsed.sectors.filter((sector) => !sector.name.startsWith("Only"));
-  assert.equal(kept.length, 1, "the Only block must not be published");
-  assert.deepEqual(kept[0].guests, [{ position: "TCNW", departureAirport: "EGLL", arrivalAirport: null }]);
-  assert.deepEqual(kept[0].arrApts, [], "the skipped block's ARRAPT landed on the previous sector");
+  assert.equal(parsed.sectors.length, 2, "the Only block is kept as a sector of its own");
+  assert.deepEqual(parsed.sectors[0].guests, [{ position: "TCNW", departureAirport: "EGLL", arrivalAirport: null }]);
+  assert.deepEqual(parsed.sectors[0].arrApts, [], "the Only block's ARRAPT landed on the previous sector");
+  assert.deepEqual(parsed.sectors[1].guests, [{ position: "TCSE", departureAirport: "EGLL", arrivalAirport: null }]);
+  assert.deepEqual(parsed.sectors[1].arrApts, ["EGLL"]);
 });
 
 test("a malformed GUEST line is dropped rather than emitted half-parsed", async () => {

@@ -76,7 +76,7 @@ test("two DISPLAY rules on one sectorline both survive", async () => {
   }
 });
 
-test("a DISPLAY under a skipped Only sectorline is dropped, not attached to the previous edge", async () => {
+test("a DISPLAY under an Only sectorline stays on that edge and is not attached to the previous one", async () => {
   const parsed = await parse([
     "[AIRSPACE]",
     "SECTORLINE:LLNTH_W",
@@ -89,10 +89,12 @@ test("a DISPLAY under a skipped Only sectorline is dropped, not attached to the 
     "",
   ]);
 
-  assert.equal(parsed.sectorLines.length, 1, "the Only sectorline must not be published");
+  assert.equal(parsed.sectorLines.length, 2, "the Only sectorline is kept as an edge of its own");
   const rules = rulesOn(parsed.sectorLines, 0);
-  assert.equal(rules.length, 1, "the skipped block's DISPLAY was attached to the previous edge");
+  assert.equal(rules.length, 1, "the Only block's DISPLAY was attached to the previous edge");
   assert.equal(rules[0].compareVolumes[0], "London TC SE");
+  const handleRules = rulesOn(parsed.sectorLines, 1);
+  assert.deepEqual(handleRules, [{ ownedVolume: "Only LLAPP", compareVolumes: ["LLN", "LLS"] }]);
 });
 
 test("a DISPLAY before any sectorline block is dropped", async () => {
