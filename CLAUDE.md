@@ -54,7 +54,7 @@ runs the indexer (which adds a manifest layer for every new layer file), and fin
 override-heavy and asks for confirmation first; the confirmation text is the contract for
 what it will and will not touch.
 
-## ESE parsing: the `Only ...` blocks, DISPLAY, and the per-flight filters
+## ESE parsing: the `Only ...` blocks, DISPLAY, and the DEPAPT, ARRAPT and GUEST lines
 
 `EseHelper` keeps `SECTOR:Only ...` and `SECTORLINE:Only ...` blocks for non-GNG files
 (`config.json`'s `sectorFileFromGNG`; a GNG file names real airspace that way and is parsed as
@@ -86,22 +86,16 @@ on 833 of its 999 border lines. Rollout: every sector file must be re-converted 
 lines carry the rules, and the client needs no change because it already reads them off the border
 lines (`ese-display-edge-scope.test.ts`).
 
-**`DEPAPT`/`ARRAPT`/`GUEST` are per-flight filters and are emitted PER VOLUME.** Each volume
+**`DEPAPT`/`ARRAPT`/`GUEST` are emitted PER VOLUME; only `GUEST` is per flight.** Each volume
 carries `departureAirports`, `arrivalAirports` (the block's own lists, `[]` when absent) and
-`guests` (`{position, departureAirport, arrivalAirport}`, a `*` parsed as `null`). The semantics
-both consumers implement: a volume applies to a flight when both lists are empty, or its origin is
-in `departureAirports`, or its destination is in `arrivalAirports`; a `GUEST` entry marks an
-aircraft tracked by that position with matching airports as that position's traffic inside the
-volume. 305 of the UK file's SECTOR blocks carry an airport filter and 518 lines carry a `GUEST`.
-The sector-level union alone was lossy - 35 sectors mix filtered and unfiltered volumes, and a
-consumer reading it could not tell which. LLN is the worked example: both its volumes carry
-`ARRAPT:EGLL:EGWU`, so a 6000 ft EGJJ to EGLC crossing the estuary is out of scope for Heathrow
-North however deep into `LLNTH_W` it flies. The sector-level
-`activeAirports` / `departureAirports` / `arrivalAirports` unions stay as they are: they drive
-airport ACTIVATION, not filtering. The EuroScope manual documents `DEPAPT`/`ARRAPT` only as airport
-activation; the UK file and EuroScope's own behaviour are the authority here, not the manual's
-wording. Rollout: re-convert every sector file; volumes in an older package carry none of the three
-fields (`ese-flight-filters.test.ts`). Known blocker: the LFXX rebuild is skipped because its
+`guests` (`{position, departureAirport, arrivalAirport}`, a `*` parsed as `null`). The client reads
+`guests` only: a `GUEST` entry marks an aircraft tracked by that position with matching airports as
+that position's traffic inside the volume. `departureAirports` and `arrivalAirports` scope no flight
+(the client picks a point's volume by `order` alone); the sector-level
+`activeAirports` / `departureAirports` / `arrivalAirports` unions drive airport ACTIVATION, per sector,
+as the EuroScope manual documents it. 305 of the UK file's SECTOR blocks carry an airport list and 518
+lines carry a `GUEST`. Rollout: re-convert every sector file; volumes in an older package carry none of
+the three fields (`ese-flight-filters.test.ts`). Known blocker: the LFXX rebuild is skipped because its
 `airways.db` sits inside `package/` and `convert` refuses the run (see Licensed databases below);
 move the file out before re-converting.
 
