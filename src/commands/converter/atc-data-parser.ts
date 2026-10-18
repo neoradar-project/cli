@@ -492,8 +492,6 @@ class AtcDataManager {
     this.createEmptySectorsForRemainingPositions(parsedEseContent, sectors, positions, completedIdentifiers, sectorIdCounter);
 
     this.addHandleVolumes(parsedEseContent, sectors);
-
-    this.populateSectorOwners(parsedEseContent, sectors);
   }
 
   private createSectorFromEseData(
@@ -519,7 +517,6 @@ class AtcDataManager {
     const sector: Sector = {
       id: sectorId,
       volumes: [],
-      owners: [],
       identifier,
       frequency,
       activeAirports: [],
@@ -557,7 +554,7 @@ class AtcDataManager {
     };
   }
 
-  // A handle adds only its volume: it merges no owners, airports or positions into its group.
+  // A handle adds only its volume: it merges no airports or positions into its group.
   private addHandleVolumes(parsedEseContent: ParsedEseContent, sectors: Record<string, Sector>): void {
     const touched = new Set<Sector>();
 
@@ -629,7 +626,6 @@ class AtcDataManager {
       const emptySector: Sector = {
         id: sectorIdCounter++,
         volumes: [],
-        owners: [],
         identifier,
         frequency,
         activeAirports: [],
@@ -642,23 +638,6 @@ class AtcDataManager {
       sectors[identifier] = emptySector;
       completedIdentifiers.add(identifier);
     });
-  }
-
-  private populateSectorOwners(parsedEseContent: ParsedEseContent, sectors: Record<string, Sector>): void {
-    for (const oldSector of parsedEseContent.sectors) {
-      if (oldSector.handle || !oldSector.owners || oldSector.owners.length === 0) continue;
-
-      const primaryIdentifier = oldSector.owners[0];
-      if (!sectors[primaryIdentifier]) continue;
-
-      const sectorOwners = [...new Set(oldSector.owners.slice(1))];
-
-      for (const owner of sectorOwners) {
-        if (!sectors[primaryIdentifier].owners.includes(owner)) {
-          sectors[primaryIdentifier].owners.push(owner);
-        }
-      }
-    }
   }
 
   private assignSectorsToPositions(parsedEseContent: ParsedEseContent, sectors: Record<string, Sector>, positions: Record<string, Position>): void {

@@ -46,7 +46,7 @@ export interface Volume {
   id: string;
   // The volume's SECTOR line among all SECTOR lines of the ESE, 0-based and unique across the file.
   order: number;
-  // The block's own OWNER list in file order, head included; the sector's `owners` merges every block's tail.
+  // The block's own OWNER list in file order, head included, never merged with another block's.
   owners: string[];
   definition: number[];
   floor: number;
@@ -66,7 +66,6 @@ export interface SectorLineDisplay {
 export interface Sector {
   id: number; // Internal
   volumes: Volume[];
-  owners: string[]; // Array of position identifiers in priority order (first = highest)
   identifier: string; // "LLN" "LS"
   frequency: number;
   activeAirports: string[];

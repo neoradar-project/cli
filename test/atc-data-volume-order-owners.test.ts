@@ -92,7 +92,21 @@ test("a volume keeps its own owner list when another block with the same first o
 
   assert.deepEqual(volume(parsed, "MCR", "MCRAD_E").owners, ["MCR"]);
   assert.deepEqual(volume(parsed, "MCR", "MCRAD_W").owners, ["MCR", "TMS", "TCSE"]);
-  assert.deepEqual(parsed.sectors["MCR"].owners, ["TMS", "TCSE"], "the sector-level merged list is unchanged");
+  assert.equal("owners" in parsed.sectors["MCR"], false, "the sector carries no merged owner list");
+});
+
+test("the atc-data sector carries no owners while each volume keeps its own", async () => {
+  const parsed = await convert([
+    "SECTOR:A1:0:100",
+    "OWNER:MCR:TMS",
+    "SECTOR:A2:0:100",
+    "OWNER:MCR:TCSE",
+  ]);
+
+  for (const sector of Object.values(parsed.sectors)) {
+    assert.equal("owners" in sector, false, `sector ${sector.identifier} carries owners`);
+  }
+  assert.deepEqual(parsed.sectors["MCR"].volumes.map((v) => v.owners), [["MCR", "TMS"], ["MCR", "TCSE"]]);
 });
 
 test("two volumes with the same name keep distinct orders", async () => {
@@ -135,7 +149,7 @@ test("an Only sector's owner tail is not merged into its group's owners or posit
     "OWNER:LLN:TCSE:MCR",
   ]);
 
-  assert.deepEqual(parsed.sectors["LLN"].owners, ["TMS"]);
+  assert.equal("owners" in parsed.sectors["LLN"], false, "the sector carries no merged owner list");
   assert.deepEqual(parsed.positions["MCR_CTR"].sectors, ["MCR"]);
   assert.deepEqual(parsed.positions["TCSE_CTR"].sectors, ["TCSE"]);
 });

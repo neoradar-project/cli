@@ -110,8 +110,10 @@ move the file out before re-converting.
 unique across the file; a volume's own place in the file is no longer lost to the grouping by first
 owner. `owners` is that block's own `OWNER`
 list in file order, head included (`["MCR"]` for `MCRAD_E`), not merged with any other block of the
-same first owner; the sector-level `owners` is still the merged tail. Additive: every other field
-stays as it was. Rollout: re-convert every sector file; volumes in an older package carry neither
+same first owner. A sector carries NO `owners` of its own: the merged tail the converter once built
+(`populateSectorOwners`) is deleted, and a consumer that needs one list per sector reads its volumes'
+lists. Every other field stays as it was. Rollout: re-convert every sector file; volumes in an older
+package carry neither `order` nor `owners`, and its sectors still carry the merged one
 (`atc-data-volume-order-owners.test.ts`).
 
 **Handles are volumes too, and merge nothing.** Each `Only ...` block is emitted as a border-less
@@ -120,8 +122,8 @@ own `owners`; the 140 of the UK file take it from 747 volumes to 887, and their 
 `borderLines` carrying 316 `DISPLAY` rules (the 280 rules on other edges that name a handle were
 already emitted). A group is never created by a handle: it joins the group its first owner already
 has, in `order`, and a first owner with no position is logged and dropped as for any sector. A
-handle's owner tail is NOT merged into the group's `owners` or into any position's `sectors`
-(`populateSectorOwners`, `buildControllableSectorsMap`), and it adds no airport to the unions, so
+handle's owner tail is NOT merged into any position's `sectors` (`buildControllableSectorsMap`), and
+it adds no airport to the unions, so
 only the volumes, edges and rules are new. Handle sectorlines take their ids AFTER every named
 one, in file order (UK 1689 to 1769), so no other sectorline id moves. Rollout: re-convert every
 sector file (`atc-data-volume-order-owners.test.ts`).
