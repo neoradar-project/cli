@@ -1,0 +1,121 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { emitServerDataset, PATH_RULES_FILENAME, runServerDatasetStep, ServerDatasetNse } from "../src/helper/server-dataset";
+import { PATH_RULES_SCHEMA } from "../src/helper/path-rules";
+import { ATCData } from "../src/definitions/package-atc-data";
+
+const nse: ServerDatasetNse = { position: [], procedure: [], vor: [], ndb: [], fix: [], airport: [] };
+const atc = {} as unknown as ATCData;
+
+function environment(namespace = "egxx"): string {
+  const envDir = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-pathrules-"));
+  fs.mkdirSync(path.join(envDir, "package", "datasets"), { recursive: true });
+  fs.writeFileSync(path.join(envDir, "package", "manifest.json"), JSON.stringify({ version: "1.0.0", namespace }));
+  fs.writeFileSync(path.join(envDir, "package", "datasets", "atc-data.json"), "{}");
+  return envDir;
+}
+
+function withEnvironment(run: (envDir: string) => void, namespace?: string): void {
+  const envDir = environment(namespace);
+  try {
+    run(envDir);
+  } finally {
+    fs.rmSync(envDir, { recursive: true, force: true });
+  }
+}
+
+const write = (envDir: string, text: string): void => fs.writeFileSync(path.join(envDir, PATH_RULES_FILENAME), text);
+const emitted = (envDir: string): string => fs.readFileSync(emitServerDataset(envDir, atc, nse), "utf-8");
+
+const document = {
+  vacc: "EGXX",
+  description: "worked",
+  rules: { levelBandFpm: 250, adoptRouteFraction: 0.5, monitorCheckMaxSeconds: 60 },
+  airports: { EGLL: { finalApproachNm: 10 } },
+  runways: { "EGLL/27L": { glidePathDeg: 3.2, approachPlatformFt: 2500 } },
+};
+
+test("a pathRules file beside the package is carried in the envelope under pathRules, as the server reads it", () => {
+  withEnvironment((envDir) => {
+    write(envDir, JSON.stringify({ $schema: PATH_RULES_SCHEMA, ...document }, null, 2));
+    const raw = emitted(envDir);
+    assert.ok(raw.includes(`"areaActivation":{},"pathRules":${JSON.stringify(document)},"atcData":`));
+    assert.deepEqual(JSON.parse(raw).pathRules, document);
+  });
+});
+
+test("a pathRules file with a whole number written 300.0 reaches the server as 300", () => {
+  withEnvironment((envDir) => {
+    write(envDir, `{"vacc":"egxx","rules":{"levelBandFpm":300.0}}`);
+    assert.ok(emitted(envDir).includes(`"pathRules":{"vacc":"egxx","rules":{"levelBandFpm":300}}`));
+  });
+});
+
+test("no pathRules file gives no pathRules key, so the vAcc keeps the server's defaults", () => {
+  withEnvironment((envDir) => {
+    assert.ok(!("pathRules" in JSON.parse(emitted(envDir))));
+  });
+});
+
+const refused: [string, string, RegExp][] = [
+  ["not JSON", "{ nope", /pathRules\.json.*JSON/],
+  ["a row that does not exist", JSON.stringify({ vacc: "egxx", rules: { levelBand: 1 } }), /rules\/levelBand/],
+  ["a global row", JSON.stringify({ vacc: "egxx", rules: { establishedHeadingDeg: 30 } }), /rules\/establishedHeadingDeg/],
+  ["a vAcc row per airport", JSON.stringify({ vacc: "egxx", airports: { EGLL: { offRouteNm: 5 } } }), /airports\/EGLL\/offRouteNm/],
+  ["a vAcc row per runway", JSON.stringify({ vacc: "egxx", runways: { "EGLL/27L": { levelBandFpm: 300 } } }), /runways\/EGLL\/27L\/levelBandFpm/],
+  ["a value out of range", JSON.stringify({ vacc: "egxx", rules: { monitorCheckMaxSeconds: 61 } }), /rules\/monitorCheckMaxSeconds/],
+  ["a fraction over one", JSON.stringify({ vacc: "egxx", rules: { adoptRouteFraction: 1.5 } }), /rules\/adoptRouteFraction/],
+  ["a fraction where a whole number is wanted", JSON.stringify({ vacc: "egxx", rules: { levelBandFpm: 300.5 } }), /rules\/levelBandFpm/],
+  ["a lower-case airport", JSON.stringify({ vacc: "egxx", airports: { egll: { finalApproachNm: 8 } } }), /airports/],
+  ["a runway with no airport", JSON.stringify({ vacc: "egxx", runways: { "27L": { finalApproachNm: 8 } } }), /runways/],
+  ["no vacc", JSON.stringify({ rules: {} }), /vacc/],
+  ["another vAcc", JSON.stringify({ vacc: "ebbu", rules: {} }), /vacc.*"ebbu".*"egxx"/],
+];
+
+for (const [name, text, reason] of refused) {
+  test(`a pathRules file with ${name} stops the dataset with the reason and writes nothing`, () => {
+    withEnvironment((envDir) => {
+      write(envDir, text);
+      assert.throws(() => emitServerDataset(envDir, atc, nse), reason);
+      assert.ok(!fs.existsSync(path.join(envDir, "server-dataset.json")));
+    });
+  });
+}
+
+test("a refused pathRules file fails the convert's dataset step with exit code 1 and the reason", () => {
+  withEnvironment((envDir) => {
+    const previousExitCode = process.exitCode;
+    const failed: string[] = [];
+    try {
+      write(envDir, JSON.stringify({ vacc: "egxx", rules: { levelBand: 1 } }));
+      const spinner = { succeed: () => undefined, fail: (text?: string) => void failed.push(text ?? "") };
+      assert.equal(runServerDatasetStep(envDir, atc, nse, spinner), false);
+      assert.equal(process.exitCode, 1);
+      assert.match(failed[0], /rules\/levelBand/);
+    } finally {
+      process.exitCode = previousExitCode;
+    }
+  });
+});
+
+// @schemas and @server sit beside this checkout (a worktree set, or the main layout) and are absent in CI: skip then.
+const sibling = (...parts: string[]): string =>
+  [path.resolve(__dirname, "..", "..", "..", ...parts), path.resolve(__dirname, "..", "..", "..", "..", ...parts)].find(fs.existsSync) ?? "";
+const schemasCopy = sibling("schemas", "datasets", "path-rules.schema.json");
+const serverWorkedExample = sibling("server", "internal", "pathrules", "testdata", "egxx-path-rules.json");
+
+test("the schema copy the convert checks against is @schemas' file", { skip: !schemasCopy }, () => {
+  const vendored = path.resolve(__dirname, "..", "..", "src", "definitions", "path-rules.schema.json");
+  assert.deepEqual(JSON.parse(fs.readFileSync(vendored, "utf-8")), JSON.parse(fs.readFileSync(schemasCopy, "utf-8")));
+});
+
+test("the server's worked UK file passes the convert's check", { skip: !serverWorkedExample }, () => {
+  withEnvironment((envDir) => {
+    write(envDir, fs.readFileSync(serverWorkedExample, "utf-8"));
+    assert.deepEqual(JSON.parse(emitted(envDir)).pathRules, JSON.parse(fs.readFileSync(serverWorkedExample, "utf-8")));
+  });
+});

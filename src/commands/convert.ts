@@ -6,6 +6,7 @@ import { cliParseSCTESE, cliParseSingleSCT } from "./converter/sct";
 import { indexer } from "./indexer";
 import { EseParseResult, eseParser } from "./converter/ese";
 import { AreaActivationSources, runServerDatasetStep } from "../helper/server-dataset";
+import { PATH_RULES_FILENAME, readPathRules } from "../helper/path-rules";
 import { parseConfig } from "../helper/config";
 import { eseParsingErrorCount, sctParsingErrorCount } from "../helper/logger";
 import { atcData } from "./converter/atc-data-parser";
@@ -229,6 +230,18 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
     return;
   }
 
+  // A refused pathRules file stops the run here, before anything is overwritten.
+  try {
+    if (fs.existsSync(path.join(packagePath, PATH_RULES_FILENAME))) {
+      const manifest = JSON.parse(fs.readFileSync(path.join(packagePath, "package", "manifest.json"), "utf-8")) as { namespace: string };
+      readPathRules(packagePath, manifest.namespace);
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+    return;
+  }
+
   const confirmMessage =
     "\n⚠️  CAUTION: This operation will:\n" +
     "   • Override existing geojson datasets with the same names\n" +
@@ -237,7 +250,9 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
     "   • Override the atc-data file\n" +
     (hasTopSky ? `   • Convert ${TOPSKY_FOLDER}/ and overwrite ${topSkyOutputNames().join(", ")}\n` : "") +
     (skipProfiles ? "" : "   • Override existing STP profiles\n") +
-    "   • Override server-dataset.json next to the package folder\n" +
+    "   • Override server-dataset.json next to the package folder" +
+    (fs.existsSync(path.join(packagePath, PATH_RULES_FILENAME)) ? `, carrying ${PATH_RULES_FILENAME} as its pathRules` : "") +
+    "\n" +
     "   • Add missing layers to the manifest\n" +
     "   • Remove retired sections from the NSE: procedure (the server sends it) and mapItemsIndex (the item tables are in the layer files)\n" +
     "IT WILL NOT:\n" +

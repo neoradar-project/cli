@@ -5,6 +5,9 @@ import versionInfo from "../version.json";
 import { ATCData } from "../definitions/package-atc-data";
 import { NseNavaid, PackageAtcPosition, PackageManifest, PackageProcedure } from "../definitions/package-defs";
 import { PACKAGED_ATC_DATA_PATH } from "../commands/converter/atc-data-parser";
+import { PATH_RULES_FILENAME, readPathRules } from "./path-rules";
+
+export { PATH_RULES_FILENAME };
 
 // Spec ruling P6 (2026-08-22 admin panel design): the artifact carries RAW importer
 // inputs; the Go server does all geometry resolution. No runway section, no mapItemsIndex.
@@ -45,6 +48,8 @@ export function emitServerDataset(
   const manifestPath = path.join(packageEnvironmentPath, "package", "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as PackageManifest;
 
+  const pathRulesJson = readPathRules(packageEnvironmentPath, manifest.namespace);
+
   const atcDataJson = JSON.stringify(atcData);
   const nseJson = JSON.stringify(nse);
   const atcDataSha256 = sha256Hex(atcDataJson);
@@ -72,7 +77,8 @@ export function emitServerDataset(
   // Splice the pre-stringified sections in verbatim so the embedded bytes are exactly
   // the ones hashed above (no canonicalization drift between hash and embed).
   const head = JSON.stringify(envelope);
-  const artifact = `${head.slice(0, -1)},"atcData":${atcDataJson},"nse":${nseJson}}`;
+  const pathRules = pathRulesJson === undefined ? "" : `,"pathRules":${pathRulesJson}`;
+  const artifact = `${head.slice(0, -1)}${pathRules},"atcData":${atcDataJson},"nse":${nseJson}}`;
 
   // Next to the package root, never inside datasets/: server-only, must not ship in the package.
   const outputPath = path.join(packageEnvironmentPath, SERVER_DATASET_FILENAME);

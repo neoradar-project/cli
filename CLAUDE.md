@@ -358,10 +358,15 @@ without TopSky gets none of these datasets, and the client's explainers say so (
 
 `src/helper/server-dataset.ts` emits the raw-importer-inputs artifact the panel stages:
 envelope `{format: "neoradar-server-dataset", formatVersion: 1, namespace,
-packageVersion, generator, generatedAt, atcDataSha256, nseSha256, areaActivation, atcData, nse}` where
+packageVersion, generator, generatedAt, atcDataSha256, nseSha256, areaActivation, [pathRules], atcData, nse}` where
 `areaActivation` is `{ aupUrl }` from `TopSkySettings.txt` `HTTP_AUP_URL` (`{}` without one; the server
 polls it and relays the vAcc's airspace use plan to its sessions, and its upload refuses a URL that
 is not absolute http or https) and
+`pathRules` (present only when the package environment root holds a `pathRules.json`, beside `config.json`: the
+vAcc's override of the server's predicted-path values, `@schemas/datasets/path-rules.schema.json`, checked by
+`src/helper/path-rules.ts` against a vendored copy in `src/definitions/`; `$schema` is dropped, the rest spliced as
+compact JSON; a file that fails the schema, is not JSON or names another vAcc than the manifest namespace stops the
+convert before anything is overwritten, and no file means no key, so the server keeps its defaults) and
 `nse` carries the six server sections (`position`, `procedure`, `vor`, `ndb`, `fix`,
 `airport`; the navaid sections stripped from the packaged nse.json live on here). The
 sha256 fields are computed over the pre-stringified section JSON and those exact bytes
