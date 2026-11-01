@@ -5,6 +5,9 @@ import versionInfo from "../version.json";
 import { ATCData } from "../definitions/package-atc-data";
 import { NseNavaid, PackageAtcPosition, PackageManifest, PackageProcedure } from "../definitions/package-defs";
 import { PACKAGED_ATC_DATA_PATH } from "../commands/converter/atc-data-parser";
+import { PATH_RULES_FILENAME, readPathRules } from "./path-rules";
+
+export { PATH_RULES_FILENAME };
 
 // Spec ruling P6 (2026-08-22 admin panel design): the artifact carries RAW importer
 // inputs; the Go server does all geometry resolution. No runway section, no mapItemsIndex.
@@ -36,6 +39,18 @@ export function packagedAtcDataSha256(packageEnvironmentPath: string): string {
   return sha256Hex(fs.readFileSync(path.join(packageEnvironmentPath, PACKAGED_ATC_DATA_PATH)));
 }
 
+// The reason a pathRules file beside the package is refused, or undefined when there is none or it is read; nothing is written.
+export function refusedPathRules(packageEnvironmentPath: string): string | undefined {
+  if (!fs.existsSync(path.join(packageEnvironmentPath, PATH_RULES_FILENAME))) return undefined;
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(packageEnvironmentPath, "package", "manifest.json"), "utf-8")) as PackageManifest;
+    readPathRules(packageEnvironmentPath, manifest.namespace);
+    return undefined;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
 export function emitServerDataset(
   packageEnvironmentPath: string,
   atcData: ATCData,
@@ -44,6 +59,8 @@ export function emitServerDataset(
 ): string {
   const manifestPath = path.join(packageEnvironmentPath, "package", "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as PackageManifest;
+
+  const pathRulesJson = readPathRules(packageEnvironmentPath, manifest.namespace);
 
   const atcDataJson = JSON.stringify(atcData);
   const nseJson = JSON.stringify(nse);
@@ -72,7 +89,8 @@ export function emitServerDataset(
   // Splice the pre-stringified sections in verbatim so the embedded bytes are exactly
   // the ones hashed above (no canonicalization drift between hash and embed).
   const head = JSON.stringify(envelope);
-  const artifact = `${head.slice(0, -1)},"atcData":${atcDataJson},"nse":${nseJson}}`;
+  const pathRules = pathRulesJson === undefined ? "" : `,"pathRules":${pathRulesJson}`;
+  const artifact = `${head.slice(0, -1)}${pathRules},"atcData":${atcDataJson},"nse":${nseJson}}`;
 
   // Next to the package root, never inside datasets/: server-only, must not ship in the package.
   const outputPath = path.join(packageEnvironmentPath, SERVER_DATASET_FILENAME);
