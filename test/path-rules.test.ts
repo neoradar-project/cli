@@ -61,6 +61,14 @@ test("no pathRules file gives no pathRules key, so the vAcc keeps the server's d
   });
 });
 
+test("the two no-usable-route rows a vAcc may set are carried, in range", () => {
+  withEnvironment((envDir) => {
+    const rows = { vacc: "egxx", rules: { meaningfulRouteMinNm: 12.5, localFlightHorizonMinutes: 7 } };
+    write(envDir, JSON.stringify(rows));
+    assert.deepEqual(JSON.parse(emitted(envDir)).pathRules, rows);
+  });
+});
+
 const refused: [string, string, RegExp][] = [
   ["not JSON", "{ nope", /pathRules\.json.*JSON/],
   ["a row that does not exist", JSON.stringify({ vacc: "egxx", rules: { levelBand: 1 } }), /rules\/levelBand/],
@@ -72,6 +80,8 @@ const refused: [string, string, RegExp][] = [
   ["a fraction where a whole number is wanted", JSON.stringify({ vacc: "egxx", rules: { levelBandFpm: 300.5 } }), /rules\/levelBandFpm/],
   ["a lower-case airport", JSON.stringify({ vacc: "egxx", airports: { egll: { finalApproachNm: 8 } } }), /airports/],
   ["a runway with no airport", JSON.stringify({ vacc: "egxx", runways: { "27L": { finalApproachNm: 8 } } }), /runways/],
+  ["a zero meaningful route", JSON.stringify({ vacc: "egxx", rules: { meaningfulRouteMinNm: 0 } }), /rules\/meaningfulRouteMinNm/],
+  ["a no-route row per airport", JSON.stringify({ vacc: "egxx", airports: { EGLL: { localFlightHorizonMinutes: 5 } } }), /airports\/EGLL\/localFlightHorizonMinutes/],
   ["no vacc", JSON.stringify({ rules: {} }), /vacc/],
   ["another vAcc", JSON.stringify({ vacc: "ebbu", rules: {} }), /vacc.*"ebbu".*"egxx"/],
 ];
