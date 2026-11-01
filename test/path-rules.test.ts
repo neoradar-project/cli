@@ -113,9 +113,27 @@ test("a refused pathRules file fails the convert's dataset step with exit code 1
   });
 });
 
-// @schemas and @server sit beside this checkout (a worktree set, or the main layout) and are absent in CI: skip then.
-const sibling = (...parts: string[]): string =>
-  [path.resolve(__dirname, "..", "..", "..", ...parts), path.resolve(__dirname, "..", "..", "..", "..", ...parts)].find(fs.existsSync) ?? "";
+// @schemas and @server are found as every repo finds a sibling: NEORADAR_<ID>_DIR, then an upward scan from this checkout trying
+// the defaultSubpaths of neoradar.repos.json (so Go/Server in the main layout and a plain server beside a worktree). Absent in CI: skip then.
+const cliRoot = path.resolve(__dirname, "..", "..");
+const repoSubpaths = (id: string): string[] => {
+  const repos = JSON.parse(fs.readFileSync(path.join(cliRoot, "neoradar.repos.json"), "utf-8")).repos as Record<string, { defaultSubpaths: string[] }>;
+  return [...repos[`@${id}`].defaultSubpaths, id];
+};
+const resolveRepo = (id: string): string => {
+  const fromEnv = process.env[`NEORADAR_${id.toUpperCase()}_DIR`];
+  if (fromEnv && fs.existsSync(fromEnv)) return fromEnv;
+  for (let dir = path.dirname(cliRoot); ; dir = path.dirname(dir)) {
+    const found = repoSubpaths(id).map((sub) => path.join(dir, sub)).find(fs.existsSync);
+    if (found) return found;
+    if (path.dirname(dir) === dir) return "";
+  }
+};
+const sibling = (id: string, ...parts: string[]): string => {
+  const root = resolveRepo(id);
+  const file = root && path.join(root, ...parts);
+  return file && fs.existsSync(file) ? file : "";
+};
 const schemasCopy = sibling("schemas", "datasets", "path-rules.schema.json");
 const serverWorkedExample = sibling("server", "internal", "pathrules", "testdata", "egxx-path-rules.json");
 
