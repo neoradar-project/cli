@@ -4,7 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { emitServerDataset, PATH_RULES_FILENAME, runServerDatasetStep, ServerDatasetNse } from "../src/helper/server-dataset";
+import { convert } from "../src/commands/convert";
+import { emitServerDataset, PATH_RULES_FILENAME, refusedPathRules, runServerDatasetStep, ServerDatasetNse } from "../src/helper/server-dataset";
 import { PATH_RULES_SCHEMA } from "../src/helper/path-rules";
 import { ATCData } from "../src/definitions/package-atc-data";
 
@@ -128,4 +129,41 @@ test("the server's worked UK file passes the convert's check", { skip: !serverWo
     write(envDir, fs.readFileSync(serverWorkedExample, "utf-8"));
     assert.deepEqual(JSON.parse(emitted(envDir)).pathRules, JSON.parse(fs.readFileSync(serverWorkedExample, "utf-8")));
   });
+});
+
+test("refusedPathRules gives the reason for each refused file and nothing for a read one or none", () => {
+  withEnvironment((envDir) => {
+    assert.equal(refusedPathRules(envDir), undefined);
+    write(envDir, JSON.stringify({ vacc: "egxx", rules: { levelBandFpm: 300 } }));
+    assert.equal(refusedPathRules(envDir), undefined);
+    for (const [, text, reason] of refused) {
+      write(envDir, text);
+      assert.match(refusedPathRules(envDir) ?? "", reason);
+    }
+    assert.ok(!fs.existsSync(path.join(envDir, "server-dataset.json")));
+  });
+});
+
+const tree = (dir: string): string[] =>
+  fs.readdirSync(dir, { withFileTypes: true, recursive: true }).map((e) => `${e.parentPath ?? ""}/${e.name}:${e.isFile() ? fs.readFileSync(path.join(e.parentPath, e.name), "utf-8") : ""}`).sort();
+
+test("convert against a refused pathRules file stops with exit code 1 and leaves the package untouched", { timeout: 20000 }, async () => {
+  const envDir = environment();
+  const previousExitCode = process.exitCode;
+  const errors: string[] = [];
+  const realError = console.error;
+  try {
+    write(envDir, JSON.stringify({ vacc: "egxx", rules: { levelBand: 1 } }));
+    const before = tree(path.join(envDir, "package"));
+    console.error = (...args: unknown[]) => void errors.push(args.join(" "));
+    await convert(envDir, true);
+    assert.equal(process.exitCode, 1);
+    assert.match(errors.join("\n"), /rules\/levelBand/);
+    assert.deepEqual(tree(path.join(envDir, "package")), before);
+    assert.ok(!fs.existsSync(path.join(envDir, "server-dataset.json")));
+  } finally {
+    console.error = realError;
+    process.exitCode = previousExitCode;
+    fs.rmSync(envDir, { recursive: true, force: true });
+  }
 });

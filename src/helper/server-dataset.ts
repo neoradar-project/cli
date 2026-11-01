@@ -39,6 +39,18 @@ export function packagedAtcDataSha256(packageEnvironmentPath: string): string {
   return sha256Hex(fs.readFileSync(path.join(packageEnvironmentPath, PACKAGED_ATC_DATA_PATH)));
 }
 
+// The reason a pathRules file beside the package is refused, or undefined when there is none or it is read; nothing is written.
+export function refusedPathRules(packageEnvironmentPath: string): string | undefined {
+  if (!fs.existsSync(path.join(packageEnvironmentPath, PATH_RULES_FILENAME))) return undefined;
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(packageEnvironmentPath, "package", "manifest.json"), "utf-8")) as PackageManifest;
+    readPathRules(packageEnvironmentPath, manifest.namespace);
+    return undefined;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
 export function emitServerDataset(
   packageEnvironmentPath: string,
   atcData: ATCData,
