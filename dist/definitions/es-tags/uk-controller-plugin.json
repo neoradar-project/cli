@@ -1,0 +1,241 @@
+{
+    "plugin": "UK Controller Plugin",
+    "source": {
+        "repository": "https://github.com/VATSIM-UK/uk-controller-plugin",
+        "commit": "94093836c6d3cff6c2bae14aaec96af2526cfdc9",
+        "obtainedBy": "The source at that commit: each RegisterTagItem id with its GetTagItemDescription text, and each TagFunction id with its description. Files: intention/IntentionCodeBootstrapProvider.h (101), offblock/*Bootstrap.h (102 to 104), wake/WakeCategoryEventHandler.h (105, 112 to 115), hold/HoldModule.cpp (106, 9003), handoff/HandoffModule.cpp (107), releases/EnrouteReleaseEventHandler.h and ReleaseModule.cpp (108, 109, 111, 124 to 126, 9005, 9006, 9012 to 9015), stands/StandEventHandler.h and StandModule.cpp (110, 133, 9007, 9008), flightinformationservice (116, 117, 9009), oceanic (118 to 123, 9010), prenote/PrenoteModule.cpp (127, 9016 to 9019), selcal (128, 129), missedapproach/MissedApproachModule.cpp (130, 9020, 9021), ecfmp/ECFMPBootstrapProvider.cpp (131, 9023), approach/ApproachBootstrapProvider.h (132), squawk/SquawkModule.cpp (9000, 9001, 9022), initialaltitude (9002), srd/SrdModule.cpp (9004), initialheading (9011).",
+        "notes": "The UK installation's UKControllerPlugin.dll carries no version resource; the ids are taken from the source at the commit above."
+    },
+    "items": [
+        {
+            "id": 101,
+            "name": "Intention Code"
+        },
+        {
+            "id": 102,
+            "name": "Estimated Off-block Time"
+        },
+        {
+            "id": 103,
+            "name": "Actual Off-block Time"
+        },
+        {
+            "id": 104,
+            "name": "Estimated Departure Time"
+        },
+        {
+            "id": 105,
+            "name": "Aircraft Type / UK Wake Category"
+        },
+        {
+            "id": 106,
+            "name": "Selected Hold"
+        },
+        {
+            "id": 107,
+            "name": "Departure Handoff Next Controller"
+        },
+        {
+            "id": 108,
+            "name": "Enroute Release Type"
+        },
+        {
+            "id": 109,
+            "name": "Enroute Release Point"
+        },
+        {
+            "id": 110,
+            "name": "Assigned Stand"
+        },
+        {
+            "id": 111,
+            "name": "Enroute Release Point or Blank"
+        },
+        {
+            "id": 112,
+            "name": "UK Wake Category"
+        },
+        {
+            "id": 113,
+            "name": "RECAT-EU Category"
+        },
+        {
+            "id": 114,
+            "name": "UK / RECAT-EU Combined"
+        },
+        {
+            "id": 115,
+            "name": "Aircraft Type / RECAT-EU Category"
+        },
+        {
+            "id": 116,
+            "name": "Flight Information Service"
+        },
+        {
+            "id": 117,
+            "name": "Flight Information Service or Blank"
+        },
+        {
+            "id": 118,
+            "name": "Nattrak Oceanic Clearance Indicator"
+        },
+        {
+            "id": 119,
+            "name": "Nattrak Oceanic Clearance Level"
+        },
+        {
+            "id": 120,
+            "name": "Nattrak Oceanic Clearance Mach Number"
+        },
+        {
+            "id": 121,
+            "name": "Nattrak Oceanic Clearance Entry Point"
+        },
+        {
+            "id": 122,
+            "name": "Nattrak Oceanic Clearance Track Identifier"
+        },
+        {
+            "id": 123,
+            "name": "Nattrak Oceanic Clearance Entry Estimate"
+        },
+        {
+            "id": 124,
+            "name": "Departure Release Status Indicator"
+        },
+        {
+            "id": 125,
+            "name": "Departure Release Countdown"
+        },
+        {
+            "id": 126,
+            "name": "Departure Release Requesting Controller"
+        },
+        {
+            "id": 127,
+            "name": "Prenote Messages Status Indicator"
+        },
+        {
+            "id": 128,
+            "name": "SELCAL Code"
+        },
+        {
+            "id": 129,
+            "name": "SELCAL Code With Separator"
+        },
+        {
+            "id": 130,
+            "name": "Missed Approach Indicator"
+        },
+        {
+            "id": 131,
+            "name": "Relevant ECFMP Flow Measures"
+        },
+        {
+            "id": 132,
+            "name": "Glideslope Deviation"
+        },
+        {
+            "id": 133,
+            "name": "Stand Assignment Source"
+        }
+    ],
+    "functions": [
+        {
+            "id": 9000,
+            "name": "Force Squawk Recycle (General)"
+        },
+        {
+            "id": 9001,
+            "name": "Force Squawk Recycle (Local)"
+        },
+        {
+            "id": 9002,
+            "name": "Recycle Initial Altitude"
+        },
+        {
+            "id": 9003,
+            "name": "Open Hold Selection Menu"
+        },
+        {
+            "id": 9004,
+            "name": "Open SRD Search"
+        },
+        {
+            "id": 9005,
+            "name": "Open Enroute Release Type Menu"
+        },
+        {
+            "id": 9006,
+            "name": "Edit Enroute Release Point"
+        },
+        {
+            "id": 9007,
+            "name": "Open Stand Assignment Popup"
+        },
+        {
+            "id": 9008,
+            "name": "Open Stand Assignment Edit Box"
+        },
+        {
+            "id": 9009,
+            "name": "Open UK Flight Information Services Popup"
+        },
+        {
+            "id": 9010,
+            "name": "Open Oceanic Clearance Dialog"
+        },
+        {
+            "id": 9011,
+            "name": "Recycle Initial Heading"
+        },
+        {
+            "id": 9012,
+            "name": "Open Departure Release Request Dialog"
+        },
+        {
+            "id": 9013,
+            "name": "Open Departure Release Decision Menu"
+        },
+        {
+            "id": 9014,
+            "name": "Show Departure Release Request Status View"
+        },
+        {
+            "id": 9015,
+            "name": "Open Departure Release Request Cancellation Menu"
+        },
+        {
+            "id": 9016,
+            "name": "Open Cancel Prenote Message Menu"
+        },
+        {
+            "id": 9017,
+            "name": "Open Prenote Controller Selection Menu"
+        },
+        {
+            "id": 9018,
+            "name": "Open Prenote Message Status View"
+        },
+        {
+            "id": 9019,
+            "name": "Acknowledge Prenote"
+        },
+        {
+            "id": 9020,
+            "name": "Trigger Missed Approach"
+        },
+        {
+            "id": 9021,
+            "name": "Acknowledge Missed Approach"
+        },
+        {
+            "id": 9022,
+            "name": "Open Squawk Assignment Menu"
+        },
+        {
+            "id": 9023,
+            "name": "ECFMP List Aircraft Flow Measures"
+        }
+    ]
+}
