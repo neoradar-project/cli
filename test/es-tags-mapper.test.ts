@@ -33,8 +33,9 @@ test("the fixture family converts to the golden draft and report", () => {
     fs.writeFileSync(goldenLabels, labels);
     fs.writeFileSync(goldenReport, report);
   }
-  assert.equal(labels, fs.readFileSync(goldenLabels, "utf-8"));
-  assert.equal(report, fs.readFileSync(goldenReport, "utf-8"));
+  // A core.autocrlf checkout writes the golden files with CRLF; the converter writes LF.
+  assert.equal(labels, fs.readFileSync(goldenLabels, "utf-8").replace(/\r\n/g, "\n"));
+  assert.equal(report, fs.readFileSync(goldenReport, "utf-8").replace(/\r\n/g, "\n"));
 });
 
 test("the draft validates against labels.schema.json", () => {
