@@ -3,25 +3,31 @@ import path from "path";
 import Ajv from "ajv";
 
 import { readDecisions, writeDecisions } from "./es-tags/decisions";
+import { InputSource, ResolvedFile, profileScreens, profileSetting, readAsrFamily, readProfile, screenName, screensByFamily } from "./es-tags/inputs";
 import { replaceAirborne } from "./es-tags/into";
-import { Conversion, convertFamily, formatQuestionsMarkdown, formatReportMarkdown, openQuestions, planQuestions } from "./es-tags/mapper";
+import { Conversion, Decisions, Question, convertFamily, formatQuestionsMarkdown, formatReportMarkdown, openQuestions, planQuestions } from "./es-tags/mapper";
 import { PromptIo, askQuestions, terminalIo } from "./es-tags/prompt";
 import { Structure, defaultSettings, readEsSettings } from "./es-tags/structure";
 import { LABELS_SCHEMA } from "./es-tags/tables";
 import { findFamily, parseTagsFile } from "./es-tags/tags-file";
 
 export interface ConvertTagsOptions {
-  family: string;
+  // The EuroScope profile (.prf) a controller loads: it names the Tags.txt and the General settings file.
+  profile?: string;
+  // The ASR of the screen: its TAGFAMILY line names the family.
+  asr?: string;
+  // Overrides, one input each.
+  tags?: string;
+  family?: string;
+  esSettings?: string;
+  // An existing labels.json: the output is a copy of it with only airborne replaced.
+  into?: string;
   out?: string;
   report?: string;
   decisions?: string;
   questions?: string;
   // Never ask: the decisions file must answer everything.
   yes?: boolean;
-  // A EuroScope General settings file whose tag-down and background options adjust the draft.
-  esSettings?: string;
-  // An existing labels.json: the output is a copy of it with only airborne replaced.
-  into?: string;
 }
 
 export interface ConvertTagsResult {
@@ -39,35 +45,49 @@ const validateSection = ajv.compile({ $ref: "#/$defs/section", $defs: (LABELS_SC
 
 const slug = (name: string): string => name.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "family";
 
+interface Inputs {
+  tags: ResolvedFile;
+  esSettings?: ResolvedFile;
+  profile?: string;
+  asr?: string;
+}
+
 // Asks what the tables cannot decide (unless told not to, or there is no terminal), then writes the airborne
 // section and the report. Undecided questions leave no draft: they are written to the questions file and the run fails.
-export async function convertTags(tagsFile: string, options: ConvertTagsOptions, io?: PromptIo): Promise<ConvertTagsResult> {
-  const base = slug(options.family);
+export async function convertTags(options: ConvertTagsOptions, io?: PromptIo): Promise<ConvertTagsResult> {
+  const print = io?.print ?? ((text: string) => console.log(text));
+  const interactive = !options.yes && (io !== undefined || process.stdin.isTTY === true);
+  const decisionsFile = options.decisions ?? "es-tags-decisions.json";
+  const inputs = resolveInputs(options);
+  const decisions = readDecisions(decisionsFile);
+
+  const chosen = await chooseFamily(options, inputs, decisions, decisionsFile, interactive, io, print);
+  const base = slug(chosen.family ?? "family");
   const result: ConvertTagsResult = {
     ok: false,
     out: options.out ?? (options.into ? `${base}.labels.json` : `${base}.airborne.json`),
     report: options.report ?? `${base}.report.md`,
-    decisions: options.decisions ?? "es-tags-decisions.json",
+    decisions: decisionsFile,
     questions: options.questions ?? `${base}.questions.md`,
     open: [],
   };
-  const print = io?.print ?? ((text: string) => console.log(text));
+  if (chosen.family === undefined) {
+    fs.writeFileSync(result.questions, formatQuestionsMarkdown({ name: path.basename(inputs.profile!) }, [chosen.question!]));
+    result.open = [chosen.question!.key];
+    print(`No screen is chosen, so no draft was written. The profile's screens are in ${result.questions}:`);
+    chosen.question!.choices!.forEach((choice) => print(`  ${choice.label}`));
+    print("Choose one by running again in a terminal without --yes, or pass --asr or --family.");
+    return result;
+  }
 
-  const structure = structureOf(options);
-  const family = findFamily(parseTagsFile(fs.readFileSync(tagsFile, "latin1")), options.family);
+  const structure: Structure = { settings: inputs.esSettings ? readEsSettings(inputs.esSettings.path) : defaultSettings() };
+  const family = findFamily(parseTagsFile(fs.readFileSync(inputs.tags.path, "latin1")), chosen.family);
   const questions = planQuestions(family, structure);
-  const decisions = readDecisions(result.decisions);
   let open = openQuestions(questions, decisions);
 
-  const interactive = !options.yes && (io !== undefined || process.stdin.isTTY === true);
   if (open.length > 0 && interactive) {
     print(`${family.name}: ${questions.length} question(s), ${open.length} not answered by ${result.decisions}.`);
-    const terminal = io ? undefined : terminalIo();
-    try {
-      await askQuestions(open, decisions, io ?? terminal!, (latest) => writeDecisions(result.decisions, latest));
-    } finally {
-      terminal?.close();
-    }
+    await ask(open, decisions, decisionsFile, io);
     open = openQuestions(questions, decisions);
   }
 
@@ -81,14 +101,102 @@ export async function convertTags(tagsFile: string, options: ConvertTagsOptions,
   }
 
   const conversion = convertFamily(family, questions, decisions, structure);
+  reportInputs(conversion, inputs, chosen);
   const output = options.into ? intoExisting(options.into, conversion) : airborneAlone(family.name, conversion);
   fs.mkdirSync(path.dirname(path.resolve(result.out)), { recursive: true });
   fs.writeFileSync(result.out, output);
   fs.mkdirSync(path.dirname(path.resolve(result.report)), { recursive: true });
-  fs.writeFileSync(result.report, formatReportMarkdown(family, conversion, path.basename(tagsFile)));
+  fs.writeFileSync(result.report, formatReportMarkdown(family, conversion, inputs.tags.path));
   print(`Wrote ${result.out} and ${result.report}.`);
   result.ok = true;
   return result;
+}
+
+// The profile names the files; an override replaces one. Without a profile the Tags.txt must be given.
+function resolveInputs(options: ConvertTagsOptions): Inputs {
+  const override = (file: string): ResolvedFile => {
+    if (!fs.existsSync(file)) throw new Error(`${file} does not exist`);
+    return { path: file, source: "override" };
+  };
+  if (!options.profile) {
+    if (!options.tags) throw new Error("--tags is required without --profile");
+    if (!options.family && !options.asr) throw new Error("--family or --asr is required without --profile");
+    return { tags: override(options.tags), esSettings: options.esSettings ? override(options.esSettings) : undefined, asr: options.asr };
+  }
+  const profile = readProfile(options.profile);
+  return {
+    profile: options.profile,
+    asr: options.asr,
+    tags: options.tags ? override(options.tags) : { path: profileSetting(profile, "SettingsfileTAGS"), source: "profile" },
+    esSettings: options.esSettings ? override(options.esSettings) : { path: profileSetting(profile, "Settingsfile"), source: "profile" },
+  };
+}
+
+interface ChosenFamily {
+  family?: string;
+  source?: InputSource;
+  asr?: string;
+  question?: Question;
+}
+
+const screenKey = (profile: string): string => `screen|${path.basename(profile)}`;
+
+// --family, else the ASR's TAGFAMILY, else the profile's screens: a saved choice, else asked, else none.
+async function chooseFamily(
+  options: ConvertTagsOptions,
+  inputs: Inputs,
+  decisions: Decisions,
+  decisionsFile: string,
+  interactive: boolean,
+  io: PromptIo | undefined,
+  print: (text: string) => void,
+): Promise<ChosenFamily> {
+  if (options.family) return { family: options.family, source: "override" };
+  if (inputs.asr) return { family: readAsrFamily(inputs.asr), source: "ASR", asr: inputs.asr };
+
+  const profile = readProfile(inputs.profile!);
+  const screens = profileScreens(profile);
+  if (screens.length === 0) throw new Error(`the profile ${inputs.profile} lists no fast key or recent ASR; pass --asr`);
+  const question: Question = {
+    key: screenKey(inputs.profile!),
+    kind: "screen",
+    name: `the screen of ${path.basename(inputs.profile!)} to convert`,
+    shows: "Each screen (ASR) draws one tag family; screens that share a family convert to the same airborne section",
+    where: screens.map((screen) => `${screenName(screen)}: ${screen.family}`),
+    choices: screensByFamily(screens).map((group) => ({
+      id: group.family,
+      label: `${group.family}: ${group.screens.map(screenName).join(", ")}`,
+      differs: `${group.screens.length} screen(s) draw it`,
+    })),
+  };
+  const saved = decisions[question.key];
+  if (saved && openQuestions([question], decisions).length === 0 && "choice" in saved.answer) {
+    return { family: saved.answer.choice, source: "decisions file" };
+  }
+  if (!interactive) return { question };
+  print(`${path.basename(inputs.profile!)} offers ${screens.length} screen(s).`);
+  await ask([question], decisions, decisionsFile, io);
+  const answered = decisions[question.key];
+  if (!answered || !("choice" in answered.answer)) return { question };
+  return { family: answered.answer.choice, source: "decisions file" };
+}
+
+async function ask(questions: Question[], decisions: Decisions, decisionsFile: string, io: PromptIo | undefined): Promise<void> {
+  const terminal = io ? undefined : terminalIo();
+  try {
+    await askQuestions(questions, decisions, io ?? terminal!, (latest) => writeDecisions(decisionsFile, latest));
+  } finally {
+    terminal?.close();
+  }
+}
+
+function reportInputs(conversion: Conversion, inputs: Inputs, chosen: ChosenFamily): void {
+  const lines: string[] = [];
+  if (inputs.profile) lines.push(`Profile: ${inputs.profile}`);
+  lines.push(`Tags.txt: ${inputs.tags.path} (${inputs.tags.source})`);
+  lines.push(inputs.esSettings ? `General settings: ${inputs.esSettings.path} (${inputs.esSettings.source})` : "General settings: none, so the UK AC values");
+  lines.push(`Tag family: ${chosen.family} (${chosen.source}${chosen.asr ? ` ${chosen.asr}` : ""})`);
+  conversion.report.unshift(...lines.map((text) => ({ section: "note" as const, text: `Input ${text}` })));
 }
 
 // A copy of the vAcc's labels.json with only airborne replaced; the ground section and every other key survive.
@@ -109,13 +217,9 @@ function airborneAlone(familyName: string, conversion: Conversion): string {
   return `${JSON.stringify(conversion.section, null, 2)}\n`;
 }
 
-export function structureOf(options: ConvertTagsOptions): Structure {
-  return { settings: options.esSettings ? readEsSettings(options.esSettings) : defaultSettings() };
-}
-
-export async function convertTagsCommand(tagsFile: string, options: ConvertTagsOptions): Promise<void> {
+export async function convertTagsCommand(options: ConvertTagsOptions): Promise<void> {
   try {
-    const result = await convertTags(tagsFile, options);
+    const result = await convertTags(options);
     if (!result.ok) process.exitCode = 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

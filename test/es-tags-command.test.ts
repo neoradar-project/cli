@@ -53,7 +53,7 @@ test("the prompt asks each open question, refuses an unknown name, and saves eve
     // The fixture's 8 questions, in planning order: one refused name and one blank line along the way.
     const replies = ["1", "calsign", "callsign", "1", 'text:"MYS"', "0", "", "1", "1", "0"];
     const io = scripted(replies);
-    const result = await convertTags(tagsFile, { family: "Fixture", ...paths }, io);
+    const result = await convertTags({ tags: tagsFile, family: "Fixture", ...paths }, io);
     assert.equal(result.ok, true);
     assert.equal(io.asked(), replies.length);
     assert.ok(io.printed.some((line) => line.includes("calsign is not a catalog item name")));
@@ -71,11 +71,12 @@ test("a rerun with the decisions file asks nothing and writes the same airborne 
   inTempDir(async (dir) => {
     const paths = files(dir);
     fs.copyFileSync(path.join(fixtures, "decisions.json"), paths.decisions);
-    const result = await convertTags(tagsFile, { family: "Fixture", ...paths }, neverAsks);
+    const result = await convertTags({ tags: tagsFile, family: "Fixture", ...paths }, neverAsks);
     assert.equal(result.ok, true);
     assert.equal(lf(paths.out), lf(path.join(fixtures, "Fixture.airborne.json")));
     const golden = lf(path.join(fixtures, "Fixture.report.md"));
-    assert.ok(lf(paths.report).startsWith(golden.slice(0, golden.indexOf("## Notes"))));
+    const between = (text: string) => text.slice(text.indexOf("## Decisions"), text.indexOf("## Notes"));
+    assert.equal(between(lf(paths.report)), between(golden));
     assert.ok(lf(paths.report).includes("Written as the airborne section alone: the ground section and the root keys come from the vAcc's existing labels.json (or run with --into)"));
   }));
 
@@ -86,7 +87,7 @@ test("a run told not to ask fails on an open question, lists it and writes no dr
     delete decisions["item|TopSky plugin|43"];
     writeDecisions(paths.decisions, decisions);
     const io = scripted([]);
-    const result = await convertTags(tagsFile, { family: "Fixture", yes: true, ...paths }, io);
+    const result = await convertTags({ tags: tagsFile, family: "Fixture", yes: true, ...paths }, io);
     assert.equal(result.ok, false);
     assert.deepEqual(result.open, ["item|TopSky plugin|43"]);
     assert.ok(!fs.existsSync(paths.out), "no draft");
@@ -99,7 +100,7 @@ test("a run told not to ask fails on an open question, lists it and writes no dr
 test("stopping part way keeps the answers given and writes no draft", () =>
   inTempDir(async (dir) => {
     const paths = files(dir);
-    const result = await convertTags(tagsFile, { family: "Fixture", ...paths }, scripted(["1", "q"]));
+    const result = await convertTags({ tags: tagsFile, family: "Fixture", ...paths }, scripted(["1", "q"]));
     assert.equal(result.ok, false);
     assert.deepEqual(Object.keys(readDecisions(paths.decisions)), ["item|EuroScope|4"]);
     assert.ok(!fs.existsSync(paths.out));
@@ -136,7 +137,7 @@ test("IntoExisting_ReplacesOnlyAirborne_AndKeepsTheGroundSectionAndEveryOtherKey
     fs.copyFileSync(path.join(fixtures, "decisions.json"), paths.decisions);
     const existingFile = path.join(fixtures, "existing.labels.json");
     const existing = lf(existingFile);
-    const result = await convertTags(tagsFile, { family: "Fixture", into: existingFile, ...paths }, neverAsks);
+    const result = await convertTags({ tags: tagsFile, family: "Fixture", into: existingFile, ...paths }, neverAsks);
     assert.equal(result.ok, true);
     const written = lf(paths.out);
     const before = existing.slice(0, existing.indexOf('"airborne": ') + '"airborne": '.length);
@@ -154,7 +155,7 @@ test("a labels.json to convert into that the schema refuses afterwards is refuse
     fs.copyFileSync(path.join(fixtures, "decisions.json"), paths.decisions);
     const into = path.join(dir, "no-ground.labels.json");
     fs.writeFileSync(into, JSON.stringify({ airborne: { labels: [] } }, null, 2));
-    await assert.rejects(convertTags(tagsFile, { family: "Fixture", into, ...paths }, neverAsks), /does not validate against labels.schema.json/);
+    await assert.rejects(convertTags({ tags: tagsFile, family: "Fixture", into, ...paths }, neverAsks), /does not validate against labels.schema.json/);
     assert.ok(!fs.existsSync(paths.out));
   }));
 

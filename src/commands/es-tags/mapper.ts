@@ -38,7 +38,14 @@ export type Decisions = Record<string, Decision>;
 // ---------------------------------------------------------------------------------------------------------------
 // Questions
 
-export type QuestionKind = "item" | "function";
+// screen: which of a profile's screens (ASRs) to convert; colour: a symbology colour with no exact equivalent.
+export type QuestionKind = "item" | "function" | "screen";
+
+export interface Choice {
+  id: string;
+  label: string;
+  differs: string;
+}
 
 export interface Question {
   key: string;
@@ -48,6 +55,7 @@ export interface Question {
   where: string[];
   items?: RankedItem[];
   actions?: RankedAction[];
+  choices?: Choice[];
 }
 
 // Keys an older decisions file may hold for tag types, tagging levels and options, which are no longer asked.
@@ -199,11 +207,11 @@ function tagsOf(name: string | undefined, description: string): string[] {
 export function answers(question: Question, decision: Decision | undefined): boolean {
   if (!decision || decision.name !== question.name) return false;
   const answer = decision.answer;
-  if ("leaveOut" in answer) return true;
+  if ("leaveOut" in answer) return question.kind === "item" || question.kind === "function";
   if ("use" in answer) return question.kind === "item" && answer.use.every((item) => item.itemName === "text" || isCatalogKey(item.itemName));
   if ("text" in answer) return question.kind === "item";
   if ("action" in answer) return question.kind === "function" && LABEL_CLICK_ACTIONS.includes(answer.action);
-  return false;
+  return (question.choices ?? []).some((choice) => choice.id === answer.choice);
 }
 
 export const openQuestions = (questions: Question[], decisions: Decisions): Question[] => questions.filter((question) => !answers(question, decisions[question.key]));
@@ -448,21 +456,21 @@ export function formatQuestion(question: Question, index: number, total: number)
   const shownWhere = question.where.slice(0, 4);
   lines.push(`  Where: ${shownWhere.join("; ")}${question.where.length > shownWhere.length ? `; and ${question.where.length - shownWhere.length} more` : ""}`);
   optionsOf(question).forEach((option, offset) => lines.push(`  ${offset + 1}) ${option.label}: ${option.differs}`));
-  lines.push("  0) leave out");
+  if (question.kind === "item" || question.kind === "function") lines.push("  0) leave out");
   if (question.kind === "item") lines.push('  Or type a catalog item name, or text:"..." for static text.');
   if (question.kind === "function") lines.push("  Or type a click action name.");
   return lines.join("\n");
 }
 
 export function optionsOf(question: Question): { label: string; differs: string }[] {
-  return question.items ?? question.actions ?? [];
+  return question.items ?? question.actions ?? question.choices ?? [];
 }
 
-export function formatQuestionsMarkdown(family: TagFamily, questions: Question[]): string {
+export function formatQuestionsMarkdown(family: { name: string }, questions: Question[]): string {
   const lines = [
     `# ${family.name}: open questions`,
     "",
-    `${questions.length} question(s) need an answer before the draft can be written. Run \`neoradar-cli convert-tags <Tags.txt> --family "${family.name}"\` in a terminal, without --yes, to be asked each one with these candidates; the answers go to the decisions file, so a rerun asks only what is new.`,
+    `${questions.length} question(s) need an answer before the draft can be written. Run the same \`neoradar-cli convert-tags\` command in a terminal, without --yes, to be asked each one with these candidates; the answers go to the decisions file, so a rerun asks only what is new.`,
     "",
   ];
   questions.forEach((question, index) => {
@@ -470,7 +478,7 @@ export function formatQuestionsMarkdown(family: TagFamily, questions: Question[]
     question.where.forEach((where) => lines.push(`- ${where}`));
     lines.push("", "Candidates:", "");
     optionsOf(question).forEach((option, offset) => lines.push(`${offset + 1}. \`${option.label}\`: ${option.differs}`));
-    lines.push("0. leave out");
+    if (question.kind === "item" || question.kind === "function") lines.push("0. leave out");
     lines.push("");
   });
   return lines.join("\n");

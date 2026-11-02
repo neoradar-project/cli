@@ -103,21 +103,25 @@ program
 program
   .command("convert-tags")
   .description(
-    "Converts one EuroScope tag family (TAGFAMILY in a Tags.txt) to a labels.json draft. Every item, click function and tag level " +
-      "with no exact NeoRadar equivalent is asked, with the closest catalog items or click actions offered; the answers are saved " +
-      "to the decisions file, so a rerun asks only what is new. A report lists every decision and everything not carried."
+    "Converts the tag family a EuroScope screen draws into the airborne section of a labels.json. The inputs come from the profile " +
+      "(.prf) a controller loads and the screen's ASR; without --asr the profile's screens are listed and one is chosen. Every item " +
+      "and click function with no exact NeoRadar equivalent is asked, with the closest catalog items or click actions offered; the " +
+      "answers are saved to the decisions file, so a rerun asks only what is new. A report lists every decision, every input and " +
+      "everything not carried."
   )
-  .argument("<tagsFile>", "Path to the EuroScope Tags.txt")
-  .requiredOption("--family <name>", "The TAGFAMILY to convert, e.g. AC-TopSky")
+  .option("--profile <file.prf>", "The EuroScope profile: its Settings lines name the Tags.txt (SettingsfileTAGS) and the General settings (Settingsfile)")
+  .option("--asr <file.asr>", "The screen's ASR: its TAGFAMILY line names the family; without it the profile's screens are offered")
+  .option("--tags <file>", "Override: the Tags.txt; required without --profile")
+  .option("--family <name>", "Override: the TAGFAMILY to convert, e.g. AC-TopSky; without --profile it or --asr is required")
+  .option("--es-settings <file>", "Override: the General settings file (e.g. Settings/AC/AC_General.txt); without one the UK AC values are used")
+  .option("--into <labels.json>", "An existing labels.json: the output is a copy of it with only airborne replaced, its ground section and other keys kept as written")
   .option("--out <file>", "The output: with --into a copy of that labels.json, defaults to <family>.labels.json; without it the airborne section alone, defaults to <family>.airborne.json")
   .option("--report <file>", "The report, defaults to <family>.report.md")
   .option("--decisions <file>", "The decisions file read and written, defaults to es-tags-decisions.json")
   .option("--questions <file>", "Where open questions are written when the run cannot ask them, defaults to <family>.questions.md")
   .option("--yes", "Never ask: use the decisions file and fail, listing the open questions, if anything is undecided")
-  .option("--es-settings <file>", "A EuroScope General settings file (e.g. Settings/AC/AC_General.txt) whose tag-down options adjust the tagging levels; the defaults are the UK AC values")
-  .option("--into <labels.json>", "An existing labels.json: the output is a copy of it with only airborne replaced, its ground section and other keys kept as written")
-  .action((tagsFile: string, options: { family: string; out?: string; report?: string; decisions?: string; questions?: string; yes?: boolean; esSettings?: string; into?: string }) => {
-    convertTagsCommand(tagsFile, options);
+  .action((options: { profile?: string; asr?: string; tags?: string; family?: string; esSettings?: string; into?: string; out?: string; report?: string; decisions?: string; questions?: string; yes?: boolean }) => {
+    convertTagsCommand(options);
   });
 
 program
