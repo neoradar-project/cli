@@ -1,0 +1,1329 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neoradar-project/schemas/refs/heads/main/systems/labels.schema.json",
+  "ground": {
+    "labels": [
+      {
+        "description": "Fixture: Ground S mode, detailed (slot 21)",
+        "detailed": true,
+        "rows": [
+          [
+            {
+              "itemName": "callsign"
+            },
+            {
+              "itemName": "acShortType",
+              "separatorBefore": true
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Ground S mode, tagged (slot 20)",
+        "applyToAttentionStates": [
+          "kIncomingTransfer",
+          "kAssumed",
+          "kOutgoingTransfer"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Ground S mode, untagged (slot 6)",
+        "applyToAttentionStates": [
+          "kUnconcerned",
+          "kNotified",
+          "kIntruder",
+          "kConcerned"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Flight plan track, detailed (slot 19)",
+        "detailed": true,
+        "applyWhen": [
+          "==",
+          "correlationState",
+          "3"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign"
+            },
+            {
+              "itemName": "ownedByID",
+              "separatorBefore": true,
+              "placeholder": "--"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Flight plan track, tagged (slot 18)",
+        "applyWhen": [
+          "==",
+          "correlationState",
+          "3"
+        ],
+        "applyToAttentionStates": [
+          "kIncomingTransfer",
+          "kAssumed",
+          "kOutgoingTransfer"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Flight plan track, untagged (slot 5)",
+        "applyWhen": [
+          "==",
+          "correlationState",
+          "3"
+        ],
+        "applyToAttentionStates": [
+          "kUnconcerned",
+          "kNotified",
+          "kIntruder",
+          "kConcerned"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Primary only, detailed (slot 9)",
+        "detailed": true,
+        "applyWhen": [
+          "==",
+          "correlationState",
+          "0"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "text",
+              "value": "PSR"
+            }
+          ],
+          [
+            {
+              "itemName": "text",
+              "value": "TSSR"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Primary only, untagged (slot 3)",
+        "applyWhen": [
+          "==",
+          "correlationState",
+          "0"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "text",
+              "value": "PSR"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Uncorrelated A+C mode, detailed (slot 12)",
+        "detailed": true,
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "==",
+              "correlationState",
+              "1"
+            ],
+            [
+              "NOT",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      ">=",
+                      "radarCoverage",
+                      "4"
+                    ],
+                    [
+                      "in",
+                      "surveillanceCapability",
+                      "3 4"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "squawk"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            }
+          ],
+          [
+            {
+              "itemName": "callsign"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Uncorrelated A+C mode, untagged (slot 10)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "==",
+              "correlationState",
+              "1"
+            ],
+            [
+              "NOT",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      ">=",
+                      "radarCoverage",
+                      "4"
+                    ],
+                    [
+                      "in",
+                      "surveillanceCapability",
+                      "3 4"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "squawk"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Uncorrelated S mode, detailed (slot 15)",
+        "detailed": true,
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "==",
+              "correlationState",
+              "1"
+            ],
+            [
+              "AND",
+              [
+                [
+                  ">=",
+                  "radarCoverage",
+                  "4"
+                ],
+                [
+                  "in",
+                  "surveillanceCapability",
+                  "3 4"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "squawk"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            }
+          ],
+          [
+            {
+              "itemName": "callsign"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Uncorrelated S mode, untagged (slot 13)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "==",
+              "correlationState",
+              "1"
+            ],
+            [
+              "AND",
+              [
+                [
+                  ">=",
+                  "radarCoverage",
+                  "4"
+                ],
+                [
+                  "in",
+                  "surveillanceCapability",
+                  "3 4"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "squawk"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated A+C mode, detailed (slot 2)",
+        "detailed": true,
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "NOT",
+              [
+                [
+                  "in",
+                  "surveillanceCapability",
+                  "3 4"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "fpDialog"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            },
+            {
+              "itemName": "clearedFlightLevel",
+              "separatorBefore": true,
+              "format": "altitude",
+              "placeholder": "CFL",
+              "rightClick": "cfl"
+            },
+            {
+              "itemName": "sectorIndicator",
+              "separatorBefore": true
+            }
+          ],
+          [
+            {
+              "itemName": "sectorEntryExitLevel",
+              "format": "flightLevel",
+              "leftClick": "copnAltitudeMenu"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated A+C mode, tagged (slot 1)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "NOT",
+              [
+                [
+                  "in",
+                  "surveillanceCapability",
+                  "3 4"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "applyToAttentionStates": [
+          "kIncomingTransfer",
+          "kAssumed",
+          "kOutgoingTransfer"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "triggerScratchpad",
+              "rightClick": "cfl"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "separatorBefore": true,
+              "format": "altitude"
+            },
+            {
+              "itemName": "computedCFL",
+              "separatorBefore": true,
+              "format": "altitude",
+              "applyWhen": [
+                "NOT",
+                [
+                  [
+                    "in",
+                    "attentionState",
+                    "0 1"
+                  ]
+                ]
+              ]
+            },
+            {
+              "itemName": "temporaryAltitude",
+              "separatorBefore": true,
+              "format": "altitude",
+              "placeholder": "---",
+              "leftClick": "cfl"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated A+C mode, untagged (slot 0)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "NOT",
+              [
+                [
+                  "in",
+                  "surveillanceCapability",
+                  "3 4"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "applyToAttentionStates": [
+          "kUnconcerned",
+          "kNotified",
+          "kIntruder",
+          "kConcerned"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "triggerScratchpad",
+              "rightClick": "cfl"
+            },
+            {
+              "itemName": "sectorExitLevel",
+              "separatorBefore": true,
+              "format": "flightLevel",
+              "leftClick": "coordinationMenu"
+            },
+            {
+              "itemName": "text",
+              "separatorBefore": true,
+              "value": "A:B"
+            }
+          ],
+          [
+            {
+              "itemName": "scratchpad",
+              "separatorBefore": true
+            },
+            {
+              "itemName": "text",
+              "separatorBefore": true,
+              "value": "MYS"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated S mode, detailed (slot 17)",
+        "detailed": true,
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "in",
+              "surveillanceCapability",
+              "3 4"
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "fpDialog"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            },
+            {
+              "itemName": "clearedFlightLevel",
+              "separatorBefore": true,
+              "format": "altitude",
+              "placeholder": "CFL",
+              "rightClick": "cfl"
+            },
+            {
+              "itemName": "sectorIndicator",
+              "separatorBefore": true
+            }
+          ],
+          [
+            {
+              "itemName": "sectorEntryExitLevel",
+              "format": "flightLevel",
+              "leftClick": "copnAltitudeMenu"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated S mode, tagged (slot 16)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "in",
+              "surveillanceCapability",
+              "3 4"
+            ]
+          ]
+        ],
+        "applyToAttentionStates": [
+          "kIncomingTransfer",
+          "kAssumed",
+          "kOutgoingTransfer"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "triggerScratchpad",
+              "rightClick": "cfl"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "separatorBefore": true,
+              "format": "altitude"
+            },
+            {
+              "itemName": "computedCFL",
+              "separatorBefore": true,
+              "format": "altitude",
+              "applyWhen": [
+                "NOT",
+                [
+                  [
+                    "in",
+                    "attentionState",
+                    "0 1"
+                  ]
+                ]
+              ]
+            },
+            {
+              "itemName": "temporaryAltitude",
+              "separatorBefore": true,
+              "format": "altitude",
+              "placeholder": "---",
+              "leftClick": "cfl"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated S mode, untagged (slot 4)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "in",
+              "surveillanceCapability",
+              "3 4"
+            ]
+          ]
+        ],
+        "applyToAttentionStates": [
+          "kUnconcerned",
+          "kNotified",
+          "kIntruder",
+          "kConcerned"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "triggerScratchpad",
+              "rightClick": "cfl"
+            },
+            {
+              "itemName": "sectorExitLevel",
+              "separatorBefore": true,
+              "format": "flightLevel",
+              "leftClick": "coordinationMenu"
+            },
+            {
+              "itemName": "text",
+              "separatorBefore": true,
+              "value": "A:B"
+            }
+          ],
+          [
+            {
+              "itemName": "scratchpad",
+              "separatorBefore": true
+            },
+            {
+              "itemName": "text",
+              "separatorBefore": true,
+              "value": "MYS"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "airborne": {
+    "labels": [
+      {
+        "description": "Fixture: Flight plan track, detailed (slot 19)",
+        "detailed": true,
+        "applyWhen": [
+          "==",
+          "correlationState",
+          "3"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign"
+            },
+            {
+              "itemName": "ownedByID",
+              "separatorBefore": true,
+              "placeholder": "--"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Flight plan track, tagged (slot 18)",
+        "applyWhen": [
+          "==",
+          "correlationState",
+          "3"
+        ],
+        "applyToAttentionStates": [
+          "kIncomingTransfer",
+          "kAssumed",
+          "kOutgoingTransfer"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Flight plan track, untagged (slot 5)",
+        "applyWhen": [
+          "==",
+          "correlationState",
+          "3"
+        ],
+        "applyToAttentionStates": [
+          "kUnconcerned",
+          "kNotified",
+          "kIntruder",
+          "kConcerned"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Primary only, detailed (slot 9)",
+        "detailed": true,
+        "applyWhen": [
+          "==",
+          "correlationState",
+          "0"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "text",
+              "value": "PSR"
+            }
+          ],
+          [
+            {
+              "itemName": "text",
+              "value": "TSSR"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Primary only, untagged (slot 3)",
+        "applyWhen": [
+          "==",
+          "correlationState",
+          "0"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "text",
+              "value": "PSR"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Uncorrelated A+C mode, detailed (slot 12)",
+        "detailed": true,
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "==",
+              "correlationState",
+              "1"
+            ],
+            [
+              "NOT",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      ">=",
+                      "radarCoverage",
+                      "4"
+                    ],
+                    [
+                      "in",
+                      "surveillanceCapability",
+                      "3 4"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "squawk"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            }
+          ],
+          [
+            {
+              "itemName": "callsign"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Uncorrelated A+C mode, untagged (slot 10)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "==",
+              "correlationState",
+              "1"
+            ],
+            [
+              "NOT",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      ">=",
+                      "radarCoverage",
+                      "4"
+                    ],
+                    [
+                      "in",
+                      "surveillanceCapability",
+                      "3 4"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "squawk"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Uncorrelated S mode, detailed (slot 15)",
+        "detailed": true,
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "==",
+              "correlationState",
+              "1"
+            ],
+            [
+              "AND",
+              [
+                [
+                  ">=",
+                  "radarCoverage",
+                  "4"
+                ],
+                [
+                  "in",
+                  "surveillanceCapability",
+                  "3 4"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "squawk"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            }
+          ],
+          [
+            {
+              "itemName": "callsign"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Uncorrelated S mode, untagged (slot 13)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "==",
+              "correlationState",
+              "1"
+            ],
+            [
+              "AND",
+              [
+                [
+                  ">=",
+                  "radarCoverage",
+                  "4"
+                ],
+                [
+                  "in",
+                  "surveillanceCapability",
+                  "3 4"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "squawk"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated A+C mode, detailed (slot 2)",
+        "detailed": true,
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "NOT",
+              [
+                [
+                  "in",
+                  "surveillanceCapability",
+                  "3 4"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "fpDialog"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            },
+            {
+              "itemName": "clearedFlightLevel",
+              "separatorBefore": true,
+              "format": "altitude",
+              "placeholder": "CFL",
+              "rightClick": "cfl"
+            },
+            {
+              "itemName": "sectorIndicator",
+              "separatorBefore": true
+            }
+          ],
+          [
+            {
+              "itemName": "sectorEntryExitLevel",
+              "format": "flightLevel",
+              "leftClick": "copnAltitudeMenu"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated A+C mode, tagged (slot 1)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "NOT",
+              [
+                [
+                  "in",
+                  "surveillanceCapability",
+                  "3 4"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "applyToAttentionStates": [
+          "kIncomingTransfer",
+          "kAssumed",
+          "kOutgoingTransfer"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "triggerScratchpad",
+              "rightClick": "cfl"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "separatorBefore": true,
+              "format": "altitude"
+            },
+            {
+              "itemName": "computedCFL",
+              "separatorBefore": true,
+              "format": "altitude",
+              "applyWhen": [
+                "NOT",
+                [
+                  [
+                    "in",
+                    "attentionState",
+                    "0 1"
+                  ]
+                ]
+              ]
+            },
+            {
+              "itemName": "temporaryAltitude",
+              "separatorBefore": true,
+              "format": "altitude",
+              "placeholder": "---",
+              "leftClick": "cfl"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated A+C mode, untagged (slot 0)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "NOT",
+              [
+                [
+                  "in",
+                  "surveillanceCapability",
+                  "3 4"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "applyToAttentionStates": [
+          "kUnconcerned",
+          "kNotified",
+          "kIntruder",
+          "kConcerned"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "triggerScratchpad",
+              "rightClick": "cfl"
+            },
+            {
+              "itemName": "sectorExitLevel",
+              "separatorBefore": true,
+              "format": "flightLevel",
+              "leftClick": "coordinationMenu"
+            },
+            {
+              "itemName": "text",
+              "separatorBefore": true,
+              "value": "A:B"
+            }
+          ],
+          [
+            {
+              "itemName": "scratchpad",
+              "separatorBefore": true
+            },
+            {
+              "itemName": "text",
+              "separatorBefore": true,
+              "value": "MYS"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated S mode, detailed (slot 17)",
+        "detailed": true,
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "in",
+              "surveillanceCapability",
+              "3 4"
+            ]
+          ]
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "fpDialog"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "format": "altitude"
+            },
+            {
+              "itemName": "clearedFlightLevel",
+              "separatorBefore": true,
+              "format": "altitude",
+              "placeholder": "CFL",
+              "rightClick": "cfl"
+            },
+            {
+              "itemName": "sectorIndicator",
+              "separatorBefore": true
+            }
+          ],
+          [
+            {
+              "itemName": "sectorEntryExitLevel",
+              "format": "flightLevel",
+              "leftClick": "copnAltitudeMenu"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated S mode, tagged (slot 16)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "in",
+              "surveillanceCapability",
+              "3 4"
+            ]
+          ]
+        ],
+        "applyToAttentionStates": [
+          "kIncomingTransfer",
+          "kAssumed",
+          "kOutgoingTransfer"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "triggerScratchpad",
+              "rightClick": "cfl"
+            }
+          ],
+          [
+            {
+              "itemName": "computedAltitude",
+              "separatorBefore": true,
+              "format": "altitude"
+            },
+            {
+              "itemName": "computedCFL",
+              "separatorBefore": true,
+              "format": "altitude",
+              "applyWhen": [
+                "NOT",
+                [
+                  [
+                    "in",
+                    "attentionState",
+                    "0 1"
+                  ]
+                ]
+              ]
+            },
+            {
+              "itemName": "temporaryAltitude",
+              "separatorBefore": true,
+              "format": "altitude",
+              "placeholder": "---",
+              "leftClick": "cfl"
+            }
+          ]
+        ]
+      },
+      {
+        "description": "Fixture: Correlated S mode, untagged (slot 4)",
+        "applyWhen": [
+          "AND",
+          [
+            [
+              "in",
+              "correlationState",
+              "2 3"
+            ],
+            [
+              "in",
+              "surveillanceCapability",
+              "3 4"
+            ]
+          ]
+        ],
+        "applyToAttentionStates": [
+          "kUnconcerned",
+          "kNotified",
+          "kIntruder",
+          "kConcerned"
+        ],
+        "rows": [
+          [
+            {
+              "itemName": "callsign",
+              "leftClick": "triggerScratchpad",
+              "rightClick": "cfl"
+            },
+            {
+              "itemName": "sectorExitLevel",
+              "separatorBefore": true,
+              "format": "flightLevel",
+              "leftClick": "coordinationMenu"
+            },
+            {
+              "itemName": "text",
+              "separatorBefore": true,
+              "value": "A:B"
+            }
+          ],
+          [
+            {
+              "itemName": "scratchpad",
+              "separatorBefore": true
+            },
+            {
+              "itemName": "text",
+              "separatorBefore": true,
+              "value": "MYS"
+            }
+          ]
+        ]
+      }
+    ]
+  }
+}
