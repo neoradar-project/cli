@@ -114,8 +114,12 @@ program
   .option("--decisions <file>", "The decisions file read and written, defaults to es-tags-decisions.json")
   .option("--questions <file>", "Where open questions are written when the run cannot ask them, defaults to <family>.questions.md")
   .option("--yes", "Never ask: use the decisions file and fail, listing the open questions, if anything is undecided")
-  .action((tagsFile: string, options: { family: string; out?: string; report?: string; decisions?: string; questions?: string; yes?: boolean }) => {
-    convertTagsCommand(tagsFile, options);
+  .option("--screen <kind>", "The EuroScope screen the family is used on: radar (the five radar tag types) or ground (Ground S mode)", "radar")
+  .option("--no-radar", "With --screen ground: the screen has no radar, so Ground no radar supplies the tags")
+  .option("--es-settings <file>", "A EuroScope General settings file (e.g. Settings/AC/AC_General.txt) whose tag-down options adjust the tagging levels; the defaults are the UK AC values")
+  .action((tagsFile: string, options: { family: string; out?: string; report?: string; decisions?: string; questions?: string; yes?: boolean; screen: string; radar: boolean; esSettings?: string }) => {
+    const { radar, ...rest } = options;
+    convertTagsCommand(tagsFile, { ...rest, noRadar: radar === false });
   });
 
 program

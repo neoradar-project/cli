@@ -5,6 +5,7 @@ import Ajv from "ajv";
 import { readDecisions, writeDecisions } from "./es-tags/decisions";
 import { convertFamily, formatQuestionsMarkdown, formatReportMarkdown, openQuestions, planQuestions } from "./es-tags/mapper";
 import { PromptIo, askQuestions, terminalIo } from "./es-tags/prompt";
+import { Structure, defaultSettings, readEsSettings } from "./es-tags/structure";
 import { LABELS_SCHEMA } from "./es-tags/tables";
 import { findFamily, parseTagsFile } from "./es-tags/tags-file";
 
@@ -16,6 +17,12 @@ export interface ConvertTagsOptions {
   questions?: string;
   // Never ask: the decisions file must answer everything.
   yes?: boolean;
+  // The EuroScope screen the family is used on: radar (default) or ground.
+  screen?: string;
+  // On a ground screen, the screen has no radar: Ground no radar instead of Ground S mode.
+  noRadar?: boolean;
+  // A EuroScope General settings file whose four tag-down options adjust the tagging levels.
+  esSettings?: string;
 }
 
 export interface ConvertTagsResult {
@@ -45,8 +52,9 @@ export async function convertTags(tagsFile: string, options: ConvertTagsOptions,
   };
   const print = io?.print ?? ((text: string) => console.log(text));
 
+  const structure = structureOf(options);
   const family = findFamily(parseTagsFile(fs.readFileSync(tagsFile, "latin1")), options.family);
-  const questions = planQuestions(family);
+  const questions = planQuestions(family, structure);
   const decisions = readDecisions(result.decisions);
   let open = openQuestions(questions, decisions);
 
@@ -71,7 +79,7 @@ export async function convertTags(tagsFile: string, options: ConvertTagsOptions,
     return result;
   }
 
-  const conversion = convertFamily(family, questions, decisions);
+  const conversion = convertFamily(family, questions, decisions, structure);
   if (!validateLabels(conversion.labels)) {
     throw new Error(`the draft for ${family.name} does not validate against labels.schema.json: ${JSON.stringify(validateLabels.errors)}`);
   }
@@ -82,6 +90,13 @@ export async function convertTags(tagsFile: string, options: ConvertTagsOptions,
   print(`Wrote ${result.out} and ${result.report}.`);
   result.ok = true;
   return result;
+}
+
+export function structureOf(options: ConvertTagsOptions): Structure {
+  const screen = options.screen ?? "radar";
+  if (screen !== "radar" && screen !== "ground") throw new Error(`--screen is radar or ground, not ${screen}`);
+  if (options.noRadar && screen !== "ground") throw new Error("--no-radar is for a ground screen (--screen ground)");
+  return { screen, noRadar: options.noRadar === true, settings: options.esSettings ? readEsSettings(options.esSettings) : defaultSettings() };
 }
 
 export async function convertTagsCommand(tagsFile: string, options: ConvertTagsOptions): Promise<void> {

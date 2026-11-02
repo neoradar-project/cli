@@ -50,8 +50,8 @@ test("the prompt asks each open question, refuses an unknown name, and saves eve
   inTempDir(async (dir) => {
     const paths = files(dir);
     const questions = planQuestions(findFamily(parseTagsFile(fs.readFileSync(tagsFile, "latin1")), "Fixture"));
-    // The fixture's 15 questions, in planning order: one refused name and one blank line along the way.
-    const replies = ["1", "1", "2", "1", "calsign", "callsign", "1", "2", "0", 'text:"MYS"', "0", "1", "", "1", "1", "0", "1"];
+    // The fixture's 8 questions, in planning order: one refused name and one blank line along the way.
+    const replies = ["1", "calsign", "callsign", "1", 'text:"MYS"', "0", "", "1", "1", "0"];
     const io = scripted(replies);
     const result = await convertTags(tagsFile, { family: "Fixture", ...paths }, io);
     assert.equal(result.ok, true);
@@ -63,7 +63,7 @@ test("the prompt asks each open question, refuses an unknown name, and saves eve
     assert.deepEqual(saved["item|TopSky plugin|22"], { name: "TopSky plugin item 22: CALLSIGN", answer: { use: [{ itemName: "callsign" }] } });
     assert.deepEqual(saved["item|Mystery Plugin|7"].answer, { text: "MYS" });
     assert.deepEqual(saved["function|TopSky plugin|12"].answer, { action: "cfl" });
-    assert.deepEqual(saved["tagType|7"].answer, { choice: "leave-out" });
+    assert.ok(!Object.keys(saved).some((key) => /^(tagType|level|option)\|/.test(key)), "no structural question is asked");
     assert.ok(fs.existsSync(paths.out) && fs.existsSync(paths.report));
   }));
 
@@ -99,7 +99,7 @@ test("stopping part way keeps the answers given and writes no draft", () =>
     const paths = files(dir);
     const result = await convertTags(tagsFile, { family: "Fixture", ...paths }, scripted(["1", "q"]));
     assert.equal(result.ok, false);
-    assert.deepEqual(Object.keys(readDecisions(paths.decisions)), ["tagType|5"]);
+    assert.deepEqual(Object.keys(readDecisions(paths.decisions)), ["item|EuroScope|4"]);
     assert.ok(!fs.existsSync(paths.out));
   }));
 
@@ -107,7 +107,6 @@ test("a reply is an option number, 0 to leave out, a catalog name or text for an
   const questions = planQuestions(findFamily(parseTagsFile(fs.readFileSync(tagsFile, "latin1")), "Fixture"));
   const item = questions.find((question) => question.key === "item|EuroScope|4")!;
   const fn = questions.find((question) => question.key === "function|TopSky plugin|12")!;
-  const level = questions.find((question) => question.key === "level|untagged-tagged")!;
   assert.deepEqual(parseReply(item, "1"), { answer: { use: [{ itemName: "computedAltitude", format: "altitude" }] } });
   assert.deepEqual(parseReply(item, "0"), { answer: { leaveOut: true } });
   assert.deepEqual(parseReply(item, "pressureAltitude"), { answer: { use: [{ itemName: "pressureAltitude" }] } });
@@ -115,9 +114,7 @@ test("a reply is an option number, 0 to leave out, a catalog name or text for an
   assert.match((parseReply(item, "9") as { refused: string }).refused, /not one of the options/);
   assert.deepEqual(parseReply(fn, "triggerCFL"), { answer: { action: "triggerCFL" } });
   assert.match((parseReply(fn, "focusMetar") as { refused: string }).refused, /not a click action a radar label takes/);
-  assert.deepEqual(parseReply(level, "2"), { answer: { choice: "concerned" } });
-  assert.match((parseReply(level, "0") as { refused: string }).refused, /0 is not an option here/);
-  assert.match((parseReply(level, "concerned") as { refused: string }).refused, /type the number of an option/);
+  assert.deepEqual(parseReply(fn, "0"), { answer: { leaveOut: true } });
 });
 
 test("a decisions file that is not one is refused, never read as empty", () =>
@@ -130,3 +127,8 @@ test("a decisions file that is not one is refused, never read as empty", () =>
     fs.writeFileSync(file, "{ nope");
     assert.throws(() => readDecisions(file), /is not readable JSON/);
   }));
+
+test("a screen that is neither radar nor ground, or --no-radar on a radar screen, is refused before anything is read", async () => {
+  await assert.rejects(convertTags(tagsFile, { family: "Fixture", screen: "tower", yes: true }, neverAsks), /--screen is radar or ground, not tower/);
+  await assert.rejects(convertTags(tagsFile, { family: "Fixture", noRadar: true, yes: true }, neverAsks), /--no-radar is for a ground screen/);
+});
