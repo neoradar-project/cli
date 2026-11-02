@@ -354,76 +354,93 @@ which `convert`'s confirmation text names.
 **Rollout for another vAcc:** copy its TopSky data files into `topsky/` and run `convert`. A vAcc
 without TopSky gets none of these datasets, and the client's explainers say so (no MSAW, no APW).
 
-## convert-tags: a EuroScope tag family becomes a labels.json draft
+## convert-tags: a EuroScope screen's tags become a labels.json airborne section
 
-`convert-tags <Tags.txt> --family <name>` (`src/commands/convert-tags.ts`, the parts in
-`src/commands/es-tags/`) reads one `TAGFAMILY` and writes a draft `labels.json`, a report, and the
-answers it was given to a decisions file. It never writes into a package; the draft is reviewed
-before it replaces a system's file.
+`convert-tags` (`src/commands/convert-tags.ts`, the parts in `src/commands/es-tags/`) converts the
+tag family a EuroScope screen draws into the **airborne** section of a system's `labels.json`,
+with its style variants, and writes a report and the answers it was given. It never writes into
+a package: with `--into` it writes a copy of the given `labels.json`, read and left untouched.
+
+**Inputs are the profile and the ASR a controller loads** (`inputs.ts`). `--profile` reads the
+`.prf`'s `Settings` lines: `SettingsfileTAGS`, `SettingsfileSYMBOLOGY` and `Settingsfile` (the
+General settings), each resolved from the profile's folder (`\..\..\Data\...`); an absent line or
+a missing file is refused, except a missing symbology line, which converts no colours. `--asr`
+gives the family from its `TAGFAMILY:` line; without it or `--family`, the profile's
+`ASRFastKeys` (else `RecentFiles`) screens are offered grouped by family, and the choice is saved
+under `screen|<profile name>`. `--tags`, `--family`, `--es-settings` and `--symbology` override one
+input each. The report names every input and its source.
+
+**Airborne only.** A `Tags.txt` cannot describe NeoRadar's ground section, so Ground S mode and
+Ground no radar are always left out. Without `--into` the output is the airborne section alone,
+checked against the schema's `section`; with `--into <labels.json>` it is a copy of that file in
+which only the value of `airborne` is replaced by a text splice (`into.ts`), every other key's
+text, the ground section included, kept byte for byte, and the whole checked against the schema.
 
 **The file format is EuroScope 3.2.3.2's own writer** (0x511790, `tags-file.ts`):
 `TAGTYPE:<slot>:<primary item index>:<its line>` and `TAGITEM:` id, free text, primary, separator
 before, left function, right function, item plugin, minimum position, default visibility, left
-function plugin, right function plugin, colouring. The text may hold a colon, so the ten fields
-after it are counted from the end. **A slot is a tag type and a tagging level by CTagHierarchy's
-table** (0x50ece0, `SLOTS_BY_TYPE`): type 0 Primary only 3/8/9 (untagged/tagged/detailed), 1
-Uncorrelated A+C 10/11/12, 2 Uncorrelated S 13/14/15, 3 Correlated A+C 0/1/2, 4 Correlated S
-4/16/17, 5 Flight plan track 5/18/19, 6 Ground S mode 6/20/21, 7 Ground no radar 7/22/23. The
-tag drawer (0x438e20) shows every item at the detailed level and hides a default-invisible one at
-the other two, and only `Next line` (id 0, no plugin) breaks a line whatever its visibility.
+function plugin, right function plugin, colouring. **A slot is a tag type and a tagging level by
+CTagHierarchy's table** (0x50ece0, `SLOTS_BY_TYPE`): type 0 Primary only 3/8/9
+(untagged/tagged/detailed), 1 Uncorrelated A+C 10/11/12, 2 Uncorrelated S 13/14/15, 3 Correlated
+A+C 0/1/2, 4 Correlated S 4/16/17, 5 Flight plan track 5/18/19, 6 Ground S mode 6/20/21, 7 Ground
+no radar 7/22/23. The tag drawer (0x438e20) shows every item at the detailed level and hides a
+default-invisible one at the other two.
 
 **The tables** (`src/definitions/es-tags/`, pinned by `test/es-tags-tables.test.ts`): EuroScope's
-109 items and 46 functions with what each shows, from the reverse-engineering study; TopSky
-2.5.0.0's 590 items and 129 functions, read statically from `TopSky.dll` (the immediates pushed
-before each call through the `RegisterTagItemType` and `RegisterTagItemFunction` imports; names
-and ids only, the DLL is never committed; the four UK TopSky profiles carry one file); the UK
-Controller Plugin's ids from its source at a pinned commit; CCDS-R's two items from its DLL; the
-client's 235 aircraft catalog keys (compared with `@client` when it resolves) and the labels
-schema (compared with `@schemas`). `mapping.json` says what each item and function becomes:
-`exact` is written without asking, `near` is asked with its candidates first and how each
-differs, anything absent is asked with candidates ranked by `rank.ts`. **Ranking is by what an
-item shows**: a small set of semantic tags read from its name (level, cleared, entry, exit,
-speed, heading, squawk, sector, time and so on), compared with the catalog keys' and the click
-actions' tags, never by string similarity. TopSky's CFL, PEL, XFL and CFL/PEL items are never
-exact; EuroScope's Sector exit level is `sectorExitLevel`, Sector entry/exit altitude
-`sectorEntryExitLevel` and Temporary altitude `temporaryAltitude`.
+109 items and 46 functions; TopSky 2.5.0.0's 590 items and 129 functions, read statically from
+`TopSky.dll` (names and ids only; the four UK TopSky profiles carry one file); the UK Controller
+Plugin's ids from its source at a pinned commit; CCDS-R's two items; the client's 235 aircraft
+catalog keys (compared with `@client`) and the labels schema (compared with `@schemas`).
+`mapping.json` says what each item and function becomes: `exact` is written, `near` is asked
+with its candidates first, anything absent is asked with candidates ranked by what it shows
+(`rank.ts`, semantic tags, never string similarity).
 
 **Tag types and tagging levels are a fixed rule, never asked** (`structure.ts`). Types 0 to 4
-are EuroScope's decision tree in catalog keys (`correlationState`, `radarCoverage` for a Mode S
-return, `surveillanceCapability` for a Mode S flight plan). The flight plan track is always left
-out (NeoRadar draws no flight-plan-only track). EuroScope picks its two ground types by the
-screen's simulation mode, not per aircraft, so `--screen radar` (default) leaves both out and
-writes the airborne variants to both sections, and `--screen ground` uses Ground S mode for both,
-Ground no radar with `--no-radar`; that is the manual's Easy ground and Ground without radar
-modes (under Ground with S-mode radar a flight that is not Mode S equipped takes Ground no radar,
-and under Ground with transponder only a target with no transponder gets no tag). Untagged
-serves kUnconcerned, kNotified, kIntruder and kConcerned, Tagged kAssumed, kIncomingTransfer and
-kOutgoingTransfer, Detailed (`detailed: true`) every state. `--es-settings` reads the screen's
-General settings file: `m_AllowConcernedACTagDown:0` moves kNotified and kConcerned (EuroScope's
-states 1 and 2) to Tagged and leaves kIntruder, `m_AllowCorrelatedTAGDown:0` tags every correlated
-flight, `m_ShowDetailedOverUntagged:0` limits Detailed to the Tagged states and drops an
-unidentified track's, and `m_AllowAssumedACTagDown` changes nothing (assuming tags a flight up);
-the defaults are the UK AC values (0, 1, 1, 1) and the report prints each value with its source.
-An unidentified track has no Tagged level (the manual: it cannot be tagged up), so its Untagged
-rows serve every state. Items hidden by default are left out of the Untagged and Tagged rows. No
-variant names `applyToFilterStates`.
+are EuroScope's decision tree in catalog keys (`correlationState`, `radarCoverage`,
+`surveillanceCapability`); the flight plan track is left out. Untagged serves kUnconcerned,
+kNotified, kIntruder and kConcerned, Tagged kAssumed, kIncomingTransfer and kOutgoingTransfer,
+Detailed every state; the General settings' `m_AllowConcernedACTagDown:0` moves kNotified and
+kConcerned to Tagged, `m_AllowCorrelatedTAGDown:0` tags every correlated flight,
+`m_ShowDetailedOverUntagged:0` limits Detailed to the Tagged states, and
+`m_AllowAssumedACTagDown` changes nothing. The defaults are the UK AC screen's values. An
+unidentified track has no Tagged level. Default-hidden items are left out of Untagged and Tagged.
 
-**Every item and click function without an exact mapping is asked, never guessed**
-(`mapper.ts` `planQuestions`, only over the slots the rule draws). Every answer is saved at once
-to the decisions file (`decisions.ts`, format `neoradar-es-tags-decisions` 1), keyed
-`item|<plugin>|<id>` and `function|<plugin>|<id>`, with the name it was asked about; a renamed
-table entry is asked again. An older file's `tagType|`, `level|` or `option|` answer is ignored,
-with one note in the report. With `--yes` or no terminal an open question fails the run, and the
-questions are written with their candidates.
+**Colours and backgrounds** (`symbology.ts`, `colours.ts`). A Datablock line is
+`name:COLORREF:size:weight:style:align` (writer 0x50bae6), the colour decoded by sector-file-tools'
+`Color`, as the SCT defines are. EuroScope's colour logic (0x480d30 and the drawer): an
+unidentified track's items are non concerned; squawk 7700 makes every item emergency; then the
+colouring field (2 even/odd, 9 arrival/departure, 3 to 8 user 1 to 6), the warning items'
+information, the coordination items' coordination colour, else the attention colour (mode 0:
+state 0 non concerned, 1 and 2 notified, 3 transfer to me, 4 redundant, 5 assumed). The draft
+has three style variants (unidentified, 7700, the attention states as `textColorForState`) and
+colours an item by guarded copies (`applyWhen` per colour, each excluding 7700, and an uncoloured
+copy for the rest). NeoRadar picks one style variant per aircraft, the first whose selectors
+pass (`TagDefinitionResolver.ObtainStyleVariant`); a normal tag's background is its
+`backgroundColor` at `backgroundColorOpacity`, none without one, and a hovered tag's is
+`detailedBackgroundColor` else `backgroundColor`, at `detailedBackgroundColorOpacity` else
+`backgroundColorOpacity` (`TagModule.ResolveBackground`). So `m_TransparentTagBackground:1`
+writes no `backgroundColor`, `m_TransparentDetailedTagBackground:0` writes the symbology's
+detailed background as `detailedBackgroundColor`, and `m_UseArrDepTagBgColor:1` adds arrival and
+departure style variants (asked: EuroScope's condition is an active runway, not a catalog key).
+NeoRadar has no per-item hover highlight, so the active item background is reported. Asked:
+redundant, kIntruder, the coordination colours, differing even/odd colours, the arrival and
+departure colours. The size, line weight, style and alignment are reported, not converted; the
+other symbology sections are not read.
 
-The fixture family and its golden draft and report are in `test/fixtures/es-tags/`, made up for
-the tests; regenerate with `NEORADAR_UPDATE_ES_TAGS_GOLDEN=1`. A vAcc's own `Tags.txt` is never
-committed.
+**Anything without an exact mapping is asked, never guessed**, and saved at once to the decisions
+file (`decisions.ts`, `neoradar-es-tags-decisions` 1), keyed `item|<plugin>|<id>`,
+`function|<plugin>|<id>`, `colour|<name>` and `screen|<profile>`, with the name it was asked
+about. An older file's `tagType|`, `level|` or `option|` answer is ignored, with one note. With
+`--yes` or no terminal an open question fails the run, and the questions are written with their
+candidates.
 
-**Rollout for another vAcc:** run the command per family in a terminal, answer, keep the
-decisions file with the package environment, review the draft and the report. A new TopSky
-version is a new `topsky.json` read the same way; an id that moves is asked again because its
-name no longer matches the decision.
+The fixtures (`test/fixtures/es-tags/`) are made up; regenerate the golden outputs with
+`NEORADAR_UPDATE_ES_TAGS_GOLDEN=1`. A vAcc's own EuroScope files are never committed.
+
+**Rollout for another vAcc:** for each NeoRadar system, choose the profile its controllers load
+and the screen (ASR) whose tags it should look like; run the command in a terminal with
+`--profile`, `--asr` (or choose when asked) and `--into` the system's current `labels.json`,
+answer, keep the decisions file with the package environment, and review the output and report.
 
 ## server-dataset.json (spec ruling P6)
 
