@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.convertTags = convertTags;
+exports.structureOf = structureOf;
 exports.convertTagsCommand = convertTagsCommand;
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
@@ -11,6 +12,7 @@ const ajv_1 = __importDefault(require("ajv"));
 const decisions_1 = require("./es-tags/decisions");
 const mapper_1 = require("./es-tags/mapper");
 const prompt_1 = require("./es-tags/prompt");
+const structure_1 = require("./es-tags/structure");
 const tables_1 = require("./es-tags/tables");
 const tags_file_1 = require("./es-tags/tags-file");
 const validateLabels = new ajv_1.default({ allErrors: true, strict: false }).compile(tables_1.LABELS_SCHEMA);
@@ -28,8 +30,9 @@ async function convertTags(tagsFile, options, io) {
         open: [],
     };
     const print = io?.print ?? ((text) => console.log(text));
+    const structure = structureOf(options);
     const family = (0, tags_file_1.findFamily)((0, tags_file_1.parseTagsFile)(fs_1.default.readFileSync(tagsFile, "latin1")), options.family);
-    const questions = (0, mapper_1.planQuestions)(family);
+    const questions = (0, mapper_1.planQuestions)(family, structure);
     const decisions = (0, decisions_1.readDecisions)(result.decisions);
     let open = (0, mapper_1.openQuestions)(questions, decisions);
     const interactive = !options.yes && (io !== undefined || process.stdin.isTTY === true);
@@ -52,7 +55,7 @@ async function convertTags(tagsFile, options, io) {
         print(`Answer them by running again in a terminal without --yes, or write them into ${result.decisions}.`);
         return result;
     }
-    const conversion = (0, mapper_1.convertFamily)(family, questions, decisions);
+    const conversion = (0, mapper_1.convertFamily)(family, questions, decisions, structure);
     if (!validateLabels(conversion.labels)) {
         throw new Error(`the draft for ${family.name} does not validate against labels.schema.json: ${JSON.stringify(validateLabels.errors)}`);
     }
@@ -63,6 +66,14 @@ async function convertTags(tagsFile, options, io) {
     print(`Wrote ${result.out} and ${result.report}.`);
     result.ok = true;
     return result;
+}
+function structureOf(options) {
+    const screen = options.screen ?? "radar";
+    if (screen !== "radar" && screen !== "ground")
+        throw new Error(`--screen is radar or ground, not ${screen}`);
+    if (options.noRadar && screen !== "ground")
+        throw new Error("--no-radar is for a ground screen (--screen ground)");
+    return { screen, noRadar: options.noRadar === true, settings: options.esSettings ? (0, structure_1.readEsSettings)(options.esSettings) : (0, structure_1.defaultSettings)() };
 }
 async function convertTagsCommand(tagsFile, options) {
     try {

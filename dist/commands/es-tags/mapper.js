@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.openQuestions = exports.functionKey = exports.itemKey = exports.HIDDEN_TOGGLE_GROUP = exports.LABELS_SCHEMA_URL = void 0;
+exports.openQuestions = exports.functionKey = exports.itemKey = exports.LABELS_SCHEMA_URL = void 0;
 exports.planQuestions = planQuestions;
 exports.answers = answers;
 exports.convertFamily = convertFamily;
@@ -10,51 +10,11 @@ exports.formatQuestionsMarkdown = formatQuestionsMarkdown;
 exports.formatReportMarkdown = formatReportMarkdown;
 const rank_1 = require("./rank");
 const tables_1 = require("./tables");
+const structure_1 = require("./structure");
 const tags_file_1 = require("./tags-file");
 exports.LABELS_SCHEMA_URL = "https://raw.githubusercontent.com/neoradar-project/schemas/refs/heads/main/systems/labels.schema.json";
-const MODE_S = ["AND", [[">=", "radarCoverage", "4"], ["in", "surveillanceCapability", "3 4"]]];
-const FILED_MODE_S = ["in", "surveillanceCapability", "3 4"];
-const CORRELATED = ["in", "correlationState", "2 3"];
-// The five radar types are EuroScope's decision tree in catalog keys; 5 to 7 are asked.
-const EXACT_TYPE_SELECTORS = {
-    0: ["==", "correlationState", "0"],
-    1: ["AND", [["==", "correlationState", "1"], ["NOT", [MODE_S]]]],
-    2: ["AND", [["==", "correlationState", "1"], MODE_S]],
-    3: ["AND", [CORRELATED, ["NOT", [FILED_MODE_S]]]],
-    4: ["AND", [CORRELATED, FILED_MODE_S]],
-};
-const UNCORRELATED_TYPES = [0, 1, 2];
-const TYPE_CHOICES = {
-    5: [
-        { id: "coasting", label: "airborne, correlationState 3 (coasting)", section: "airborne", applyWhen: ["==", "correlationState", "3"], differs: "a correlated track whose position is older than the coasting window; EuroScope's flight plan track is a plan dead-reckoned with no radar target at all, which NeoRadar never draws" },
-        { id: "leave-out", label: "leave out", section: "airborne", differs: "coasting tracks take the correlated tags" },
-    ],
-    6: [
-        { id: "ground", label: "the ground section, every aircraft on the ground", section: "ground", differs: "EuroScope picks its ground types by the screen's mode, not by whether the aircraft is on the ground" },
-        { id: "leave-out", label: "leave out", section: "ground", differs: "aircraft on the ground take the airborne tags, as on a EuroScope radar screen" },
-    ],
-    7: [
-        { id: "ground-no-coverage", label: "the ground section, aircraft on the ground out of radar coverage (isInCoverage 0)", section: "ground", applyWhen: ["==", "isInCoverage", "0"], differs: "EuroScope picks it by a screen with no radar, not per aircraft" },
-        { id: "leave-out", label: "leave out", section: "ground", differs: "aircraft on the ground take the Ground S mode tags if kept, else the airborne ones" },
-    ],
-};
-const UNCONCERNED_SIDE = ["kUnconcerned", "kNotified", "kIntruder", "kConcerned"];
-const ASSUMED_SIDE = ["kIncomingTransfer", "kAssumed", "kOutgoingTransfer"];
-const CONCERNED = ["kNotified", "kIncomingTransfer", "kAssumed", "kOutgoingTransfer", "kIntruder", "kConcerned"];
-const LEVEL_CHOICES = [
-    { id: "handoff-and-assumed", label: "Tagged while a handoff is in progress or assumed (kIncomingTransfer, kAssumed, kOutgoingTransfer); Untagged otherwise", untagged: UNCONCERNED_SIDE, tagged: ASSUMED_SIDE, differs: "EuroScope's defaults force Tagged exactly then, but its level is per aircraft and a double click tags any other flight up or down; NeoRadar has no per-aircraft level" },
-    { id: "concerned", label: "Tagged for the six concerned states; Untagged for kUnconcerned", untagged: ["kUnconcerned"], tagged: CONCERNED, differs: "notified, intruder and concerned flights are Tagged where EuroScope leaves them at the level the controller chose" },
-    { id: "untagged-only", label: "Untagged for every state; Tagged left out", untagged: "all", differs: "the Tagged rows are never shown" },
-    { id: "tagged-only", label: "Tagged for every state; Untagged left out", tagged: "all", differs: "the Untagged rows are never shown" },
-];
-const HIDDEN_CHOICES = [
-    { id: "leave-out", label: "leave them out of the Untagged and Tagged rows (the Detailed rows keep them)", differs: "EuroScope shows one for one aircraft after a Toggle item display click; NeoRadar cannot" },
-    { id: "toggle-group", label: "keep them, in the toggle group HIDDEN", differs: "the view's tagTogglesMenu hides or shows them for every aircraft on that view, and they start shown" },
-    { id: "always", label: "keep them, always shown", differs: "shown from the start, for every aircraft" },
-];
-exports.HIDDEN_TOGGLE_GROUP = "HIDDEN";
-const HIDDEN_KEY = "option|default-hidden";
-const LEVEL_KEY = "level|untagged-tagged";
+// Keys an older decisions file may hold for tag types, tagging levels and options, which are no longer asked.
+const STRUCTURAL_KEY = /^(tagType|level|option)\|/;
 const isLineBreak = (item) => item.itemPlugin === "" && item.itemId === 0;
 const isLineBreakIfNotEmpty = (item) => item.itemPlugin === "" && item.itemId === 33;
 const itemKey = (provider, id) => `item|${(0, tables_1.tableKey)(provider, id)}`;
@@ -88,12 +48,24 @@ function functionDoes(provider, id) {
 function slotWhere(family, slot, row) {
     return `${family.name}, ${tags_file_1.TAG_TYPES[slot.tagType]}, ${slot.level}, row ${row}`;
 }
-// The slots a conversion uses: never an uncorrelated type's Tagged level, which EuroScope never shows.
-function usedSlots(family) {
-    return family.slots.filter((slot) => !(UNCORRELATED_TYPES.includes(slot.tagType) && slot.level === "tagged"));
+const LEVEL_INDEX = { untagged: 0, tagged: 1, detailed: 2 };
+// The slots the fixed rule draws on this screen: a level never shown (an empty state list) is not drawn.
+function usedSlots(family, structure) {
+    const slots = [];
+    for (const { tagType } of (0, structure_1.usedTypes)(structure)) {
+        const states = (0, structure_1.levelStates)(tagType, structure.settings);
+        for (const level of ["untagged", "tagged", "detailed"]) {
+            if (states[level]?.length === 0)
+                continue;
+            const slot = family.slots.find((candidate) => candidate.slot === tags_file_1.SLOTS_BY_TYPE[tagType][LEVEL_INDEX[level]]);
+            if (slot)
+                slots.push(slot);
+        }
+    }
+    return slots;
 }
-// Every question the family raises, each once with every place it was met.
-function planQuestions(family) {
+// Every item and click function the drawn slots hold with no exact mapping, each once with every place it was met.
+function planQuestions(family, structure = (0, structure_1.defaultStructure)()) {
     const questions = new Map();
     const meet = (question, where) => {
         const existing = questions.get(question.key);
@@ -104,15 +76,7 @@ function planQuestions(family) {
         }
         questions.set(question.key, { ...question, where: [where] });
     };
-    for (const tagType of [5, 6, 7]) {
-        if (!family.slots.some((slot) => slot.tagType === tagType && slot.items.length > 0))
-            continue;
-        meet({ key: `tagType|${tagType}`, kind: "tagType", name: `tag type ${tagType}: ${tags_file_1.TAG_TYPES[tagType]}`, shows: tagTypeShows(tagType), choices: TYPE_CHOICES[tagType] }, family.name);
-    }
-    if (family.slots.some((slot) => !UNCORRELATED_TYPES.includes(slot.tagType) && slot.level !== "detailed")) {
-        meet({ key: LEVEL_KEY, kind: "level", name: "tagging levels Untagged and Tagged", shows: "Untagged for aircraft the controller has not tagged up, Tagged once tagged up by a double click or forced by a handoff or an assume; Detailed is the hovered tag", choices: LEVEL_CHOICES }, family.name);
-    }
-    for (const slot of usedSlots(family)) {
+    for (const slot of usedSlots(family, structure)) {
         // Rows counted as the draft writes them, so a question's row is the row of the draft.
         let row = 1;
         let lineHasItems = false;
@@ -131,11 +95,11 @@ function planQuestions(family) {
                 }
                 continue;
             }
+            // A default-hidden item is left out of the Untagged and Tagged rows, so it raises no question there.
+            if (hidden)
+                continue;
             if (!drawsNothing(item))
                 lineHasItems = true;
-            if (hidden && !drawsNothing(item)) {
-                meet({ key: HIDDEN_KEY, kind: "option", name: "items hidden by default", shows: "Items EuroScope hides in the Untagged and Tagged levels until a Toggle item display click shows one for one aircraft", choices: HIDDEN_CHOICES }, `${where}: ${itemName((0, tables_1.providerOf)(item.itemPlugin), item.itemId)}`);
-            }
             const itemQuestion = questionForItem(item);
             if (itemQuestion)
                 meet(itemQuestion, where);
@@ -159,16 +123,6 @@ function drawsNothing(item) {
     if (row.kind === "exact")
         return row.render.length === 0;
     return row.kind === "staticText" && item.text === "";
-}
-function tagTypeShows(tagType) {
-    switch (tagType) {
-        case 5:
-            return "A flight plan EuroScope moves by dead reckoning, with no correlated radar target";
-        case 6:
-            return "Aircraft on a screen in a ground mode with Mode S radar";
-        default:
-            return "Aircraft on a screen in the ground mode with no radar at all";
-    }
 }
 function questionForItem(item) {
     const provider = (0, tables_1.providerOf)(item.itemPlugin);
@@ -211,106 +165,91 @@ function answers(question, decision) {
         return false;
     const answer = decision.answer;
     if ("leaveOut" in answer)
-        return question.kind === "item" || question.kind === "function";
+        return true;
     if ("use" in answer)
         return question.kind === "item" && answer.use.every((item) => item.itemName === "text" || (0, tables_1.isCatalogKey)(item.itemName));
     if ("text" in answer)
         return question.kind === "item";
     if ("action" in answer)
         return question.kind === "function" && tables_1.LABEL_CLICK_ACTIONS.includes(answer.action);
-    return (question.choices ?? []).some((choice) => choice.id === answer.choice);
+    return false;
 }
 const openQuestions = (questions, decisions) => questions.filter((question) => !answers(question, decisions[question.key]));
 exports.openQuestions = openQuestions;
-function convertFamily(family, questions, decisions) {
+function convertFamily(family, questions, decisions, structure = (0, structure_1.defaultStructure)()) {
     const open = (0, exports.openQuestions)(questions, decisions);
     if (open.length > 0)
         throw new Error(`${open.length} question(s) are not decided: ${open.map((question) => question.key).join(", ")}`);
     const report = [];
     const decided = new Map(questions.map((question) => [question.key, decisions[question.key]]));
     for (const question of questions) {
-        report.push({ section: "decision", text: `${question.name}: ${describeAnswer(question, decided.get(question.key))} (decisions file)` });
+        report.push({ section: "decision", text: `${question.name}: ${describeAnswer(decided.get(question.key))} (decisions file)` });
     }
-    const levelChoice = LEVEL_CHOICES.find((choice) => choice.id === choiceOf(decided.get(LEVEL_KEY)));
-    const hiddenChoice = choiceOf(decided.get(HIDDEN_KEY)) ?? "leave-out";
-    const context = { family, decided, hiddenChoice, report, exactSeen: new Set() };
-    const variantsOf = (tagType, applyWhen) => {
-        const variants = [];
+    const context = { family, decided, report, exactSeen: new Set() };
+    const variants = [];
+    for (const { tagType, applyWhen } of (0, structure_1.usedTypes)(structure)) {
+        const states = (0, structure_1.levelStates)(tagType, structure.settings);
         for (const level of ["detailed", "tagged", "untagged"]) {
-            const slotNumber = tags_file_1.SLOTS_BY_TYPE[tagType][["untagged", "tagged", "detailed"].indexOf(level)];
-            const slot = family.slots.find((candidate) => candidate.slot === slotNumber);
+            const slotNumber = tags_file_1.SLOTS_BY_TYPE[tagType][LEVEL_INDEX[level]];
             const label = `${tags_file_1.TAG_TYPES[tagType]}, ${level} (slot ${slotNumber})`;
+            const served = states[level];
+            if (served?.length === 0) {
+                report.push({ section: "not carried", text: `${family.name}: ${label} is never shown: ${neverShownWhy(tagType, level)}` });
+                continue;
+            }
+            const slot = family.slots.find((candidate) => candidate.slot === slotNumber);
             if (!slot) {
                 report.push({ section: "not carried", text: `${family.name}: ${label} is not in the family` });
                 continue;
             }
-            let states;
-            if (level !== "detailed" && !UNCORRELATED_TYPES.includes(tagType)) {
-                const side = level === "untagged" ? levelChoice?.untagged : levelChoice?.tagged;
-                if (side === undefined) {
-                    report.push({ section: "not carried", text: `${family.name}: ${label} left out by the tagging level decision` });
-                    continue;
-                }
-                states = side === "all" ? undefined : side;
-            }
-            if (level === "tagged" && UNCORRELATED_TYPES.includes(tagType)) {
-                report.push({ section: "not carried", text: `${family.name}: ${label} is never shown, because EuroScope cannot tag an unidentified track up` });
-                continue;
-            }
-            const variant = { description: `${family.name}: ${label}`, rows: [] };
+            const selectors = { description: `${family.name}: ${label}` };
             if (level === "detailed")
-                variant.detailed = true;
+                selectors.detailed = true;
             if (applyWhen)
-                variant.applyWhen = applyWhen;
-            if (states)
-                variant.applyToAttentionStates = states;
-            const { rows: _placeholder, ...selectors } = variant;
+                selectors.applyWhen = applyWhen;
+            if (served)
+                selectors.applyToAttentionStates = served;
             variants.push({ ...selectors, rows: buildRows(context, slot) });
         }
-        return variants;
-    };
-    const airborne = [];
-    const ground = [];
-    const typeChoice = (tagType) => TYPE_CHOICES[tagType].find((choice) => choice.id === choiceOf(decided.get(`tagType|${tagType}`)));
-    const typeHasItems = (tagType) => family.slots.some((slot) => slot.tagType === tagType && slot.items.length > 0);
-    for (const tagType of [5, 0, 1, 2, 3, 4]) {
-        if (tagType === 5) {
-            const choice = typeChoice(5);
-            if (!typeHasItems(5))
-                continue;
-            if (!choice || choice.id === "leave-out") {
-                report.push({ section: "not carried", text: `${family.name}: ${tags_file_1.TAG_TYPES[5]} left out` });
-                continue;
-            }
-            airborne.push(...variantsOf(5, choice.applyWhen));
-            continue;
+    }
+    for (const { tagType, why } of (0, structure_1.typesLeftOut)(structure)) {
+        if (family.slots.some((slot) => slot.tagType === tagType && slot.items.length > 0)) {
+            report.push({ section: "not carried", text: `${family.name}: ${tags_file_1.TAG_TYPES[tagType]} left out: ${why}` });
         }
-        airborne.push(...variantsOf(tagType, EXACT_TYPE_SELECTORS[tagType]));
     }
-    for (const tagType of [7, 6]) {
-        if (!typeHasItems(tagType))
-            continue;
-        const choice = typeChoice(tagType);
-        if (!choice || choice.id === "leave-out") {
-            report.push({ section: "not carried", text: `${family.name}: ${tags_file_1.TAG_TYPES[tagType]} left out; aircraft on the ground take the airborne tags` });
-            continue;
-        }
-        ground.push(...variantsOf(tagType, choice.applyWhen));
+    for (const { tagType, applyWhen } of (0, structure_1.usedTypes)(structure)) {
+        report.push({ section: "decision", text: `tag type ${tagType}: ${tags_file_1.TAG_TYPES[tagType]}: ${applyWhen ? `applyWhen ${JSON.stringify(applyWhen)}` : "every aircraft on this ground screen"} (fixed rule)` });
     }
-    for (const [tagType, selector] of Object.entries(EXACT_TYPE_SELECTORS)) {
-        report.push({ section: "decision", text: `tag type ${tagType}: ${tags_file_1.TAG_TYPES[Number(tagType)]}: applyWhen ${JSON.stringify(selector)} (exact table)` });
-    }
-    report.push({ section: "decision", text: "tagging level Detailed: detailed: true, the hovered tag (exact table)" });
+    const sample = (0, structure_1.levelStates)(3, structure.settings);
+    report.push({ section: "decision", text: `tagging level Untagged: ${statesText(sample.untagged)}; an unidentified track's Untagged rows serve every state (fixed rule)` });
+    report.push({ section: "decision", text: `tagging level Tagged: ${statesText(sample.tagged)} (fixed rule)` });
+    report.push({ section: "decision", text: `tagging level Detailed: detailed: true, the hovered tag, for ${statesText(sample.detailed)} (fixed rule)` });
+    report.push({ section: "note", text: `Screen: ${structure.screen}${structure.screen === "ground" ? (structure.noRadar ? ", no radar" : ", with radar") : ""}; the ground section holds the same variants as the airborne one` });
+    for (const line of (0, structure_1.settingLines)(structure.settings))
+        report.push({ section: "note", text: `EuroScope option ${line}` });
+    report.push({ section: "note", text: "An assumed flight is Tagged whatever m_AllowAssumedACTagDown says, because EuroScope tags a flight up when it is assumed" });
+    report.push({ section: "note", text: "m_AllowConcernedACTagDown 0 moves kNotified and kConcerned to Tagged (EuroScope's states 1 and 2); kIntruder stays Untagged, as EuroScope has no such state to force" });
     report.push({ section: "note", text: "No variant names applyToFilterStates, so traffic outside the profile's altitude filters draws no tag, as EuroScope draws no filtered target" });
+    const ignored = Object.keys(decisions).filter((key) => STRUCTURAL_KEY.test(key)).sort();
+    if (ignored.length > 0) {
+        report.push({ section: "note", text: `The decisions file's answers for ${ignored.join(", ")} are ignored: tag types, tagging levels and default-hidden items follow the fixed rule` });
+    }
     const labels = {
         $schema: exports.LABELS_SCHEMA_URL,
-        ground: { labels: [...ground, ...airborne.map((variant) => ({ ...variant }))] },
-        airborne: { labels: airborne },
+        ground: { labels: variants.map((variant) => structuredClone(variant)) },
+        airborne: { labels: variants },
     };
     return { labels, report: dedupe(report) };
 }
-const choiceOf = (decision) => (decision && "choice" in decision.answer ? decision.answer.choice : undefined);
-function describeAnswer(question, decision) {
+function neverShownWhy(tagType, level) {
+    if (structure_1.UNIDENTIFIED_TYPES.includes(tagType) && level === "tagged")
+        return "EuroScope cannot tag an unidentified track up";
+    if (level === "detailed")
+        return "an unidentified track is only ever Untagged and m_ShowDetailedOverUntagged is 0";
+    return "m_AllowCorrelatedTAGDown is 0, so every correlated flight is Tagged";
+}
+const statesText = (states) => (states === undefined ? "every attention state" : states.join(", "));
+function describeAnswer(decision) {
     const answer = decision.answer;
     if ("leaveOut" in answer)
         return "left out";
@@ -320,7 +259,7 @@ function describeAnswer(question, decision) {
         return `static text ${JSON.stringify(answer.text)}`;
     if ("action" in answer)
         return answer.action;
-    return (question.choices ?? []).find((choice) => choice.id === answer.choice)?.label ?? answer.choice;
+    return JSON.stringify(answer);
 }
 function buildRows(context, slot) {
     const { family, report } = context;
@@ -349,8 +288,10 @@ function buildRows(context, slot) {
             }
             continue;
         }
-        if (hidden && context.hiddenChoice === "leave-out" && !drawsNothing(item)) {
-            report.push({ section: "not carried", text: `${where}: ${itemName(provider, item.itemId)} is hidden by default and left out` });
+        // EuroScope shows a default-hidden item at these levels only after a Toggle item display click on that aircraft.
+        if (hidden) {
+            if (!drawsNothing(item))
+                report.push({ section: "not carried", text: `${where}: ${itemName(provider, item.itemId)} is hidden by default and left out` });
             continue;
         }
         const rendered = renderItem(context, item, where).map((rendered) => ({ ...rendered }));
@@ -364,8 +305,6 @@ function buildRows(context, slot) {
                 rendered[index].leftClick = clicks.leftClick;
             if (clicks.rightClick)
                 rendered[index].rightClick = clicks.rightClick;
-            if (hidden && context.hiddenChoice === "toggle-group")
-                rendered[index].toggleGroup = exports.HIDDEN_TOGGLE_GROUP;
         }
         if (item.minimumPosition > 0)
             report.push({ section: "not carried", text: `${where}: ${itemName(provider, item.itemId)} starts at column ${item.minimumPosition} at the earliest; NeoRadar has no minimum position` });
@@ -476,8 +415,7 @@ function formatQuestion(question, index, total) {
     const shownWhere = question.where.slice(0, 4);
     lines.push(`  Where: ${shownWhere.join("; ")}${question.where.length > shownWhere.length ? `; and ${question.where.length - shownWhere.length} more` : ""}`);
     optionsOf(question).forEach((option, offset) => lines.push(`  ${offset + 1}) ${option.label}: ${option.differs}`));
-    if (question.kind === "item" || question.kind === "function")
-        lines.push("  0) leave out");
+    lines.push("  0) leave out");
     if (question.kind === "item")
         lines.push('  Or type a catalog item name, or text:"..." for static text.');
     if (question.kind === "function")
@@ -485,11 +423,7 @@ function formatQuestion(question, index, total) {
     return lines.join("\n");
 }
 function optionsOf(question) {
-    if (question.items)
-        return question.items;
-    if (question.actions)
-        return question.actions;
-    return question.choices ?? [];
+    return question.items ?? question.actions ?? [];
 }
 function formatQuestionsMarkdown(family, questions) {
     const lines = [
@@ -503,8 +437,7 @@ function formatQuestionsMarkdown(family, questions) {
         question.where.forEach((where) => lines.push(`- ${where}`));
         lines.push("", "Candidates:", "");
         optionsOf(question).forEach((option, offset) => lines.push(`${offset + 1}. \`${option.label}\`: ${option.differs}`));
-        if (question.kind === "item" || question.kind === "function")
-            lines.push("0. leave out");
+        lines.push("0. leave out");
         lines.push("");
     });
     return lines.join("\n");
