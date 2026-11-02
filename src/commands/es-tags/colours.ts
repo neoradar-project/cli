@@ -88,7 +88,8 @@ export function colourQuestions(symbology: Symbology, settings: EsSettings, draw
       { id: "notified", label: "notified", differs: "as a flight concerned with my sector" },
     ],
   });
-  const coordinationWhere = where(({ item }) => item.itemId in COORDINATION_ITEMS);
+  // A colouring field of 2 to 9 comes first in EuroScope, so such an item never shows a coordination colour.
+  const coordinationWhere = where(({ item }) => item.itemId in COORDINATION_ITEMS && item.colourMode < 2);
   if (coordinationWhere.length > 0 && ["ongoing requested by me", "ongoing requested by other", "ongoing accepted", "ongoing refused"].some((name) => colour(name))) {
     questions.push({
       key: COLOUR_KEYS.coordination,

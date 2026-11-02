@@ -167,3 +167,10 @@ test("every Datablock line is reported: what it became, or why it is not a label
   assert.ok(texts.some((text) => text.startsWith("Datablock:active item background (line 27)") && text.includes("NeoRadar has no per-item hover highlight")));
   assert.ok(texts.some((text) => text.startsWith("The other sections of") && text.includes("Airports (1)")));
 });
+
+test("CoordinationColours_AreNotAsked_ForAnItemWhoseColouringFieldComesFirst", () => {
+  const userColoured = [{ item: item(52, 5), slot: slot(), where: "row 1" }];
+  assert.ok(!colourQuestions(symbology(), settings(), userColoured).some((question) => question.key === COLOUR_KEYS.coordination));
+  const attentionColoured = [{ item: item(52, 1), slot: slot(), where: "row 1" }];
+  assert.ok(colourQuestions(symbology(), settings(), attentionColoured).some((question) => question.key === COLOUR_KEYS.coordination));
+});
