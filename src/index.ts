@@ -14,6 +14,7 @@ import { createPluginArchives } from "./commands/create-plugin-archives";
 import { generateAtlas } from "./commands/atlas-generator";
 import { buildAirwaysCommand } from "./commands/build-airways";
 import { migrateLabels } from "./commands/migrate-labels";
+import { convertTagsCommand } from "./commands/convert-tags";
 
 console.log(
   figlet.textSync("NeoRadar CLI", {
@@ -97,6 +98,24 @@ program
   .option("--no-confirmation", "Skip confirmation prompt")
   .action((packagePath: string, options: { confirmation?: boolean }) => {
     migrateLabels(packagePath || process.cwd(), options.confirmation === false);
+  });
+
+program
+  .command("convert-tags")
+  .description(
+    "Converts one EuroScope tag family (TAGFAMILY in a Tags.txt) to a labels.json draft. Every item, click function and tag level " +
+      "with no exact NeoRadar equivalent is asked, with the closest catalog items or click actions offered; the answers are saved " +
+      "to the decisions file, so a rerun asks only what is new. A report lists every decision and everything not carried."
+  )
+  .argument("<tagsFile>", "Path to the EuroScope Tags.txt")
+  .requiredOption("--family <name>", "The TAGFAMILY to convert, e.g. AC-TopSky")
+  .option("--out <file>", "The labels.json draft, defaults to <family>.labels.json")
+  .option("--report <file>", "The report, defaults to <family>.report.md")
+  .option("--decisions <file>", "The decisions file read and written, defaults to es-tags-decisions.json")
+  .option("--questions <file>", "Where open questions are written when the run cannot ask them, defaults to <family>.questions.md")
+  .option("--yes", "Never ask: use the decisions file and fail, listing the open questions, if anything is undecided")
+  .action((tagsFile: string, options: { family: string; out?: string; report?: string; decisions?: string; questions?: string; yes?: boolean }) => {
+    convertTagsCommand(tagsFile, options);
   });
 
 program

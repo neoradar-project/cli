@@ -39,7 +39,7 @@ const RULES: [RegExp, string[]][] = [
   [/\brelease/, ["release"]],
   [/\bstand\b/, ["stand"]],
   [/\b(cpdlc|datalink|dcl|pdc|hoppie)\b/, ["datalink"]],
-  [/\bintention\b/, ["exit", "route"]],
+  [/\bintention\b/, ["exit", "point"]],
   [/\b(menu|popup|list|dialog)\b/, ["menu"]],
   [/\bedit\b/, ["edit"]],
   [/\b(assume|track an aircraft)\b/, ["track", "controller"]],

@@ -567,7 +567,12 @@ export function optionsOf(question: Question): { label: string; differs: string 
 }
 
 export function formatQuestionsMarkdown(family: TagFamily, questions: Question[]): string {
-  const lines = [`# ${family.name}: open questions`, "", `${questions.length} question(s) need an answer before the draft can be written.`, ""];
+  const lines = [
+    `# ${family.name}: open questions`,
+    "",
+    `${questions.length} question(s) need an answer before the draft can be written. Run \`neoradar-cli convert-tags <Tags.txt> --family "${family.name}"\` in a terminal, without --yes, to be asked each one with these candidates; the answers go to the decisions file, so a rerun asks only what is new.`,
+    "",
+  ];
   questions.forEach((question, index) => {
     lines.push(`## ${index + 1}. ${question.name}`, "", `Key: \`${question.key}\``, "", `Shows: ${question.shows}`, "", "Where:", "");
     question.where.forEach((where) => lines.push(`- ${where}`));
