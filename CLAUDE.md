@@ -388,19 +388,33 @@ actions' tags, never by string similarity. TopSky's CFL, PEL, XFL and CFL/PEL it
 exact; EuroScope's Sector exit level is `sectorExitLevel`, Sector entry/exit altitude
 `sectorEntryExitLevel` and Temporary altitude `temporaryAltitude`.
 
-**Anything without an exact mapping is asked, never guessed** (`mapper.ts` `planQuestions`): an
-item, a click function, tag types 5 to 7, the Untagged/Tagged split and the default-hidden items.
-Types 0 to 4 are EuroScope's decision tree in catalog keys (`correlationState`, `radarCoverage`
-for a Mode S return, `surveillanceCapability` for a Mode S flight plan); the detailed level is
-`detailed: true`; an unidentified track has no Tagged level (the manual: it cannot be tagged
-up), so its Untagged rows serve every state. No variant names `applyToFilterStates`. Every
-answer is saved at once to the decisions file (`decisions.ts`, format
-`neoradar-es-tags-decisions` 1), keyed `item|<plugin>|<id>`, `function|<plugin>|<id>`,
-`tagType|<n>`, `level|untagged-tagged` and `option|default-hidden`, with the name it was asked
-about; a renamed table entry is asked again. With `--yes` or no terminal an open question fails
-the run, and the questions are written with their candidates. Both sections are written (the
-schema requires both): kept ground types first in `ground`, then a copy of the airborne variants,
-because on a EuroScope radar screen an aircraft on the ground takes the radar types.
+**Tag types and tagging levels are a fixed rule, never asked** (`structure.ts`). Types 0 to 4
+are EuroScope's decision tree in catalog keys (`correlationState`, `radarCoverage` for a Mode S
+return, `surveillanceCapability` for a Mode S flight plan). The flight plan track is always left
+out (NeoRadar draws no flight-plan-only track). EuroScope picks its two ground types by the
+screen's simulation mode, not per aircraft, so `--screen radar` (default) leaves both out and
+writes the airborne variants to both sections, and `--screen ground` uses Ground S mode for both,
+Ground no radar with `--no-radar`; that is the manual's Easy ground and Ground without radar
+modes (under Ground with S-mode radar a flight that is not Mode S equipped takes Ground no radar,
+and under Ground with transponder only a target with no transponder gets no tag). Untagged
+serves kUnconcerned, kNotified, kIntruder and kConcerned, Tagged kAssumed, kIncomingTransfer and
+kOutgoingTransfer, Detailed (`detailed: true`) every state. `--es-settings` reads the screen's
+General settings file: `m_AllowConcernedACTagDown:0` moves kNotified and kConcerned (EuroScope's
+states 1 and 2) to Tagged and leaves kIntruder, `m_AllowCorrelatedTAGDown:0` tags every correlated
+flight, `m_ShowDetailedOverUntagged:0` limits Detailed to the Tagged states and drops an
+unidentified track's, and `m_AllowAssumedACTagDown` changes nothing (assuming tags a flight up);
+the defaults are the UK AC values (0, 1, 1, 1) and the report prints each value with its source.
+An unidentified track has no Tagged level (the manual: it cannot be tagged up), so its Untagged
+rows serve every state. Items hidden by default are left out of the Untagged and Tagged rows. No
+variant names `applyToFilterStates`.
+
+**Every item and click function without an exact mapping is asked, never guessed**
+(`mapper.ts` `planQuestions`, only over the slots the rule draws). Every answer is saved at once
+to the decisions file (`decisions.ts`, format `neoradar-es-tags-decisions` 1), keyed
+`item|<plugin>|<id>` and `function|<plugin>|<id>`, with the name it was asked about; a renamed
+table entry is asked again. An older file's `tagType|`, `level|` or `option|` answer is ignored,
+with one note in the report. With `--yes` or no terminal an open question fails the run, and the
+questions are written with their candidates.
 
 The fixture family and its golden draft and report are in `test/fixtures/es-tags/`, made up for
 the tests; regenerate with `NEORADAR_UPDATE_ES_TAGS_GOLDEN=1`. A vAcc's own `Tags.txt` is never
