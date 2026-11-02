@@ -70,6 +70,14 @@ test("the two no-usable-route rows a vAcc may set are carried, in range", () => 
   });
 });
 
+test("the planned path's level grace, level floor and timing switch a vAcc may set are carried, the switch a boolean", () => {
+  withEnvironment((envDir) => {
+    const rows = { vacc: "egxx", rules: { monitorLevelGraceSeconds: 0, monitorLevelFloorFt: 1500, monitorRaisesTimingState: true } };
+    write(envDir, JSON.stringify(rows));
+    assert.deepEqual(JSON.parse(emitted(envDir)).pathRules, rows);
+  });
+});
+
 const refused: [string, string, RegExp][] = [
   ["not JSON", "{ nope", /pathRules\.json.*JSON/],
   ["a row that does not exist", JSON.stringify({ vacc: "egxx", rules: { levelBand: 1 } }), /rules\/levelBand/],
@@ -83,6 +91,10 @@ const refused: [string, string, RegExp][] = [
   ["a runway with no airport", JSON.stringify({ vacc: "egxx", runways: { "27L": { finalApproachNm: 8 } } }), /runways/],
   ["a zero meaningful route", JSON.stringify({ vacc: "egxx", rules: { meaningfulRouteMinNm: 0 } }), /rules\/meaningfulRouteMinNm/],
   ["a no-route row per airport", JSON.stringify({ vacc: "egxx", airports: { EGLL: { localFlightHorizonMinutes: 5 } } }), /airports\/EGLL\/localFlightHorizonMinutes/],
+  ["a level grace over a minute", JSON.stringify({ vacc: "egxx", rules: { monitorLevelGraceSeconds: 61 } }), /rules\/monitorLevelGraceSeconds/],
+  ["a negative level floor", JSON.stringify({ vacc: "egxx", rules: { monitorLevelFloorFt: -1 } }), /rules\/monitorLevelFloorFt/],
+  ["a number for the timing switch", JSON.stringify({ vacc: "egxx", rules: { monitorRaisesTimingState: 1 } }), /rules\/monitorRaisesTimingState/],
+  ["a timing switch per airport", JSON.stringify({ vacc: "egxx", airports: { EGLL: { monitorRaisesTimingState: true } } }), /airports\/EGLL\/monitorRaisesTimingState/],
   ["no vacc", JSON.stringify({ rules: {} }), /vacc/],
   ["another vAcc", JSON.stringify({ vacc: "ebbu", rules: {} }), /vacc.*"ebbu".*"egxx"/],
 ];
