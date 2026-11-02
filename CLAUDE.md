@@ -37,7 +37,7 @@ sources (SCT2/ESE, ASR profiles, TopSky data files, symbol PNGs) into the client
 format, indexes GeoJSON features, zips packages for distribution, and builds the
 server-only artifacts. Node/TypeScript (commonjs), commander-based; commands live in
 `src/commands/`, shared helpers in `src/helper/`. Commands: `init`, `convert`,
-`topsky-convert`, `index`, `distribute`, `migrate-labels`, `create-plugin-archives`,
+`topsky-convert`, `index`, `distribute`, `migrate-labels`, `convert-tags`, `create-plugin-archives`,
 `generate-symbols`, `build-airways`.
 
 ## The convert pipeline
@@ -353,6 +353,63 @@ which `convert`'s confirmation text names.
 
 **Rollout for another vAcc:** copy its TopSky data files into `topsky/` and run `convert`. A vAcc
 without TopSky gets none of these datasets, and the client's explainers say so (no MSAW, no APW).
+
+## convert-tags: a EuroScope tag family becomes a labels.json draft
+
+`convert-tags <Tags.txt> --family <name>` (`src/commands/convert-tags.ts`, the parts in
+`src/commands/es-tags/`) reads one `TAGFAMILY` and writes a draft `labels.json`, a report, and the
+answers it was given to a decisions file. It never writes into a package; the draft is reviewed
+before it replaces a system's file.
+
+**The file format is EuroScope 3.2.3.2's own writer** (0x511790, `tags-file.ts`):
+`TAGTYPE:<slot>:<primary item index>:<its line>` and `TAGITEM:` id, free text, primary, separator
+before, left function, right function, item plugin, minimum position, default visibility, left
+function plugin, right function plugin, colouring. The text may hold a colon, so the ten fields
+after it are counted from the end. **A slot is a tag type and a tagging level by CTagHierarchy's
+table** (0x50ece0, `SLOTS_BY_TYPE`): type 0 Primary only 3/8/9 (untagged/tagged/detailed), 1
+Uncorrelated A+C 10/11/12, 2 Uncorrelated S 13/14/15, 3 Correlated A+C 0/1/2, 4 Correlated S
+4/16/17, 5 Flight plan track 5/18/19, 6 Ground S mode 6/20/21, 7 Ground no radar 7/22/23. The
+tag drawer (0x438e20) shows every item at the detailed level and hides a default-invisible one at
+the other two, and only `Next line` (id 0, no plugin) breaks a line whatever its visibility.
+
+**The tables** (`src/definitions/es-tags/`, pinned by `test/es-tags-tables.test.ts`): EuroScope's
+109 items and 46 functions with what each shows, from the reverse-engineering study; TopSky
+2.5.0.0's 590 items and 129 functions, read statically from `TopSky.dll` (the immediates pushed
+before each call through the `RegisterTagItemType` and `RegisterTagItemFunction` imports; names
+and ids only, the DLL is never committed; the four UK TopSky profiles carry one file); the UK
+Controller Plugin's ids from its source at a pinned commit; CCDS-R's two items from its DLL; the
+client's 235 aircraft catalog keys (compared with `@client` when it resolves) and the labels
+schema (compared with `@schemas`). `mapping.json` says what each item and function becomes:
+`exact` is written without asking, `near` is asked with its candidates first and how each
+differs, anything absent is asked with candidates ranked by `rank.ts`. **Ranking is by what an
+item shows**: a small set of semantic tags read from its name (level, cleared, entry, exit,
+speed, heading, squawk, sector, time and so on), compared with the catalog keys' and the click
+actions' tags, never by string similarity. TopSky's CFL, PEL, XFL and CFL/PEL items are never
+exact; EuroScope's Sector exit level is `sectorExitLevel`, Sector entry/exit altitude
+`sectorEntryExitLevel` and Temporary altitude `temporaryAltitude`.
+
+**Anything without an exact mapping is asked, never guessed** (`mapper.ts` `planQuestions`): an
+item, a click function, tag types 5 to 7, the Untagged/Tagged split and the default-hidden items.
+Types 0 to 4 are EuroScope's decision tree in catalog keys (`correlationState`, `radarCoverage`
+for a Mode S return, `surveillanceCapability` for a Mode S flight plan); the detailed level is
+`detailed: true`; an unidentified track has no Tagged level (the manual: it cannot be tagged
+up), so its Untagged rows serve every state. No variant names `applyToFilterStates`. Every
+answer is saved at once to the decisions file (`decisions.ts`, format
+`neoradar-es-tags-decisions` 1), keyed `item|<plugin>|<id>`, `function|<plugin>|<id>`,
+`tagType|<n>`, `level|untagged-tagged` and `option|default-hidden`, with the name it was asked
+about; a renamed table entry is asked again. With `--yes` or no terminal an open question fails
+the run, and the questions are written with their candidates. Both sections are written (the
+schema requires both): kept ground types first in `ground`, then a copy of the airborne variants,
+because on a EuroScope radar screen an aircraft on the ground takes the radar types.
+
+The fixture family and its golden draft and report are in `test/fixtures/es-tags/`, made up for
+the tests; regenerate with `NEORADAR_UPDATE_ES_TAGS_GOLDEN=1`. A vAcc's own `Tags.txt` is never
+committed.
+
+**Rollout for another vAcc:** run the command per family in a terminal, answer, keep the
+decisions file with the package environment, review the draft and the report. A new TopSky
+version is a new `topsky.json` read the same way; an id that moves is asked again because its
+name no longer matches the decision.
 
 ## server-dataset.json (spec ruling P6)
 

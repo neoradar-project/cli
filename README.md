@@ -133,6 +133,20 @@ If `-o` is omitted, the database is written to `server-artifacts/airways.db` nex
 
 `airways.db` is a **licensed, server-only artifact** (Navigraph-derived) — it is uploaded privately for the NeoRadar server, never shipped inside a distributed package. Do not point `-o` at anything under `package/`: `distribute` defensively warns and strips any `airways.db` it finds inside the package before zipping, but the file should never be produced there in the first place.
 
+### Converting a EuroScope tag family to labels.json
+
+`neoradar-cli convert-tags <Tags.txt> --family "AC-TopSky"`
+
+Converts one `TAGFAMILY` of a EuroScope `Settings/Tags.txt` into a `labels.json` draft for a system, and writes a report beside it. Options: `--out <file>` (default `<family>.labels.json`), `--report <file>` (default `<family>.report.md`), `--decisions <file>` (default `es-tags-decisions.json`), `--questions <file>` (default `<family>.questions.md`) and `--yes`.
+
+What the converter knows is exact is written without asking: EuroScope's own items with a catalog twin, line breaks, static text, TopSky's dummy markers, the radar tag types and the click functions the client has. Everything else is **asked**, one question at a time, in a terminal: a plugin item, an item whose NeoRadar near match shows something different, a click function, the flight plan track and ground tag types, how the Untagged and Tagged levels split, and what to do with items EuroScope hides by default. Each question names the item and what it shows, says where it sits (family, tag type, level, row) and offers the closest NeoRadar candidates, each with one line on how it differs. Answer with the candidate's number, `0` to leave it out, a catalog item name or `text:"..."` (an item), or a click action name (a function). An unknown name is refused. `q` stops; the answers so far are kept.
+
+Every answer is saved to the decisions file at once. The file is keyed by plugin and id (`item|TopSky plugin|43`, `function|EuroScope|8`), so one file serves every family of a vAcc and a rerun asks only what is new. With `--yes`, or with no terminal, nothing is asked: if the decisions file leaves a question open, the run writes the open questions with their candidates to the questions file, lists them and fails without a draft.
+
+The report lists every decision and where it came from (the exact table or the decisions file), and everything the draft does not carry: items and functions left out, the tag levels EuroScope never shows, minimum positions, EuroScope's colouring modes, blank lines. The draft uses catalog keys only, never a package's own `$expressions`, and is checked against `labels.schema.json` before it is written. Colours are not converted; they come from the system's style variants.
+
+**For another vAcc:** copy the vAcc's `Tags.txt` somewhere outside the package, run the command once per family in a terminal and answer the questions, keep the decisions file with the package environment so the next run (a new TopSky, a changed family) asks only what changed, then review the draft and its report before it replaces a system's `labels.json`. A plugin the converter has no table for is asked about by plugin name and id.
+
 ## Development
 
 Run the test suite with `pnpm test` (uses the built-in `node:test` runner).
