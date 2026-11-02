@@ -3,7 +3,8 @@ import path from "path";
 import Ajv from "ajv";
 
 import { readDecisions, writeDecisions } from "./es-tags/decisions";
-import { convertFamily, formatQuestionsMarkdown, formatReportMarkdown, openQuestions, planQuestions } from "./es-tags/mapper";
+import { replaceAirborne } from "./es-tags/into";
+import { Conversion, convertFamily, formatQuestionsMarkdown, formatReportMarkdown, openQuestions, planQuestions } from "./es-tags/mapper";
 import { PromptIo, askQuestions, terminalIo } from "./es-tags/prompt";
 import { Structure, defaultSettings, readEsSettings } from "./es-tags/structure";
 import { LABELS_SCHEMA } from "./es-tags/tables";
@@ -17,12 +18,10 @@ export interface ConvertTagsOptions {
   questions?: string;
   // Never ask: the decisions file must answer everything.
   yes?: boolean;
-  // The EuroScope screen the family is used on: radar (default) or ground.
-  screen?: string;
-  // On a ground screen, the screen has no radar: Ground no radar instead of Ground S mode.
-  noRadar?: boolean;
-  // A EuroScope General settings file whose four tag-down options adjust the tagging levels.
+  // A EuroScope General settings file whose tag-down and background options adjust the draft.
   esSettings?: string;
+  // An existing labels.json: the output is a copy of it with only airborne replaced.
+  into?: string;
 }
 
 export interface ConvertTagsResult {
@@ -34,17 +33,19 @@ export interface ConvertTagsResult {
   open: string[];
 }
 
-const validateLabels = new Ajv({ allErrors: true, strict: false }).compile(LABELS_SCHEMA);
+const ajv = new Ajv({ allErrors: true, strict: false });
+const validateLabels = ajv.compile(LABELS_SCHEMA);
+const validateSection = ajv.compile({ $ref: "#/$defs/section", $defs: (LABELS_SCHEMA as { $defs: object }).$defs });
 
 const slug = (name: string): string => name.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "family";
 
-// Asks what the tables cannot decide (unless told not to, or there is no terminal), then writes the draft and the
-// report. Undecided questions leave no draft: they are written to the questions file and the run fails.
+// Asks what the tables cannot decide (unless told not to, or there is no terminal), then writes the airborne
+// section and the report. Undecided questions leave no draft: they are written to the questions file and the run fails.
 export async function convertTags(tagsFile: string, options: ConvertTagsOptions, io?: PromptIo): Promise<ConvertTagsResult> {
   const base = slug(options.family);
   const result: ConvertTagsResult = {
     ok: false,
-    out: options.out ?? `${base}.labels.json`,
+    out: options.out ?? (options.into ? `${base}.labels.json` : `${base}.airborne.json`),
     report: options.report ?? `${base}.report.md`,
     decisions: options.decisions ?? "es-tags-decisions.json",
     questions: options.questions ?? `${base}.questions.md`,
@@ -80,11 +81,9 @@ export async function convertTags(tagsFile: string, options: ConvertTagsOptions,
   }
 
   const conversion = convertFamily(family, questions, decisions, structure);
-  if (!validateLabels(conversion.labels)) {
-    throw new Error(`the draft for ${family.name} does not validate against labels.schema.json: ${JSON.stringify(validateLabels.errors)}`);
-  }
+  const output = options.into ? intoExisting(options.into, conversion) : airborneAlone(family.name, conversion);
   fs.mkdirSync(path.dirname(path.resolve(result.out)), { recursive: true });
-  fs.writeFileSync(result.out, `${JSON.stringify(conversion.labels, null, 2)}\n`);
+  fs.writeFileSync(result.out, output);
   fs.mkdirSync(path.dirname(path.resolve(result.report)), { recursive: true });
   fs.writeFileSync(result.report, formatReportMarkdown(family, conversion, path.basename(tagsFile)));
   print(`Wrote ${result.out} and ${result.report}.`);
@@ -92,11 +91,26 @@ export async function convertTags(tagsFile: string, options: ConvertTagsOptions,
   return result;
 }
 
+// A copy of the vAcc's labels.json with only airborne replaced; the ground section and every other key survive.
+function intoExisting(file: string, conversion: Conversion): string {
+  const output = replaceAirborne(fs.readFileSync(file, "utf-8"), conversion.section);
+  if (!validateLabels(JSON.parse(output))) {
+    throw new Error(`${file} with the converted airborne section does not validate against labels.schema.json: ${JSON.stringify(validateLabels.errors)}`);
+  }
+  conversion.report.push({ section: "note", text: `Written into a copy of ${file}: only the value of airborne is replaced; every other key, the ground section included, keeps its text` });
+  return output;
+}
+
+function airborneAlone(familyName: string, conversion: Conversion): string {
+  if (!validateSection(conversion.section)) {
+    throw new Error(`the airborne section for ${familyName} does not validate against labels.schema.json: ${JSON.stringify(validateSection.errors)}`);
+  }
+  conversion.report.push({ section: "note", text: "Written as the airborne section alone: the ground section and the root keys come from the vAcc's existing labels.json (or run with --into)" });
+  return `${JSON.stringify(conversion.section, null, 2)}\n`;
+}
+
 export function structureOf(options: ConvertTagsOptions): Structure {
-  const screen = options.screen ?? "radar";
-  if (screen !== "radar" && screen !== "ground") throw new Error(`--screen is radar or ground, not ${screen}`);
-  if (options.noRadar && screen !== "ground") throw new Error("--no-radar is for a ground screen (--screen ground)");
-  return { screen, noRadar: options.noRadar === true, settings: options.esSettings ? readEsSettings(options.esSettings) : defaultSettings() };
+  return { settings: options.esSettings ? readEsSettings(options.esSettings) : defaultSettings() };
 }
 
 export async function convertTagsCommand(tagsFile: string, options: ConvertTagsOptions): Promise<void> {

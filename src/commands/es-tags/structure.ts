@@ -4,47 +4,59 @@ import { TAG_TYPES } from "./tags-file";
 
 // Tag types and tagging levels are EuroScope structure every family has, so they map by a fixed rule and are
 // never asked. The rule follows the manual's TAG Editor page and the level forcing at 0x43aad0, adjusted by the
-// four options of the screen's General settings file.
+// options of the screen's General settings file.
 
 type Condition = unknown[];
 
-export type Screen = "radar" | "ground";
+export type SettingName =
+  | "allowAssumedTagDown"
+  | "allowConcernedTagDown"
+  | "allowCorrelatedTagDown"
+  | "showDetailedOverUntagged"
+  | "doNotUseAcceptedColor"
+  | "doNotUseRefusedColor"
+  | "transparentTagBackground"
+  | "transparentDetailedTagBackground"
+  | "transparentDetailedTagSelectedItemBackground"
+  | "useArrDepTagBgColor"
+  | "transparentAcListBackground"
+  | "transparentAcListSelectedBackground";
 
-export interface EsSettings {
-  allowAssumedTagDown: boolean;
-  allowConcernedTagDown: boolean;
-  allowCorrelatedTagDown: boolean;
-  showDetailedOverUntagged: boolean;
+export type EsSettings = Record<SettingName, boolean> & {
   // Where each value came from: the file and line, or the default.
   sources: Record<SettingName, string>;
-}
-
-type SettingName = "allowAssumedTagDown" | "allowConcernedTagDown" | "allowCorrelatedTagDown" | "showDetailedOverUntagged";
-
-const SETTING_KEYS: [SettingName, string][] = [
-  ["allowAssumedTagDown", "m_AllowAssumedACTagDown"],
-  ["allowConcernedTagDown", "m_AllowConcernedACTagDown"],
-  ["allowCorrelatedTagDown", "m_AllowCorrelatedTAGDown"],
-  ["showDetailedOverUntagged", "m_ShowDetailedOverUntagged"],
-];
-
-// The UK AC screen's values (Settings/AC/AC_General.txt).
-const DEFAULTS: Record<SettingName, boolean> = {
-  allowAssumedTagDown: false,
-  allowConcernedTagDown: true,
-  allowCorrelatedTagDown: true,
-  showDetailedOverUntagged: true,
 };
+
+// The setting's key in the file and the UK AC screen's value (Settings/AC/AC_General.txt), the default.
+const SETTINGS: [SettingName, string, boolean][] = [
+  ["allowAssumedTagDown", "m_AllowAssumedACTagDown", false],
+  ["allowConcernedTagDown", "m_AllowConcernedACTagDown", true],
+  ["allowCorrelatedTagDown", "m_AllowCorrelatedTAGDown", true],
+  ["showDetailedOverUntagged", "m_ShowDetailedOverUntagged", true],
+  ["doNotUseAcceptedColor", "m_DoNotUseAcceptedColor", false],
+  ["doNotUseRefusedColor", "m_DoNotUseRefusedColor", false],
+  ["transparentTagBackground", "m_TransparentTagBackground", true],
+  ["transparentDetailedTagBackground", "m_TransparentDetailedTagBackground", false],
+  ["transparentDetailedTagSelectedItemBackground", "m_TransparentDetailedTagSelectedItemBackground", true],
+  ["useArrDepTagBgColor", "m_UseArrDepTagBgColor", false],
+  ["transparentAcListBackground", "SET_TransparentAcListBackground", true],
+  ["transparentAcListSelectedBackground", "m_TransparentAcListSelectedBackground", false],
+];
 
 export const DEFAULT_SOURCE = "default, the UK AC screen's value";
 
+export const settingKey = (name: SettingName): string => SETTINGS.find(([candidate]) => candidate === name)![1];
+
 export function defaultSettings(): EsSettings {
-  const sources = {} as Record<SettingName, string>;
-  for (const [name] of SETTING_KEYS) sources[name] = DEFAULT_SOURCE;
-  return { ...DEFAULTS, sources };
+  const settings = { sources: {} } as EsSettings;
+  for (const [name, , value] of SETTINGS) {
+    settings[name] = value;
+    settings.sources[name] = DEFAULT_SOURCE;
+  }
+  return settings;
 }
 
-// Reads the four options from a EuroScope General settings file (key:value lines); an option the file does not
+// Reads the options from a EuroScope General settings file (key:value lines); an option the file does not
 // hold keeps its default, and a value other than 0 or 1 is refused.
 export function readEsSettings(file: string): EsSettings {
   const settings = defaultSettings();
@@ -54,7 +66,7 @@ export function readEsSettings(file: string): EsSettings {
       const separator = line.indexOf(":");
       if (separator < 0) return;
       const key = line.slice(0, separator).trim();
-      const known = SETTING_KEYS.find(([, settingKey]) => settingKey === key);
+      const known = SETTINGS.find(([, settingKey]) => settingKey === key);
       if (!known) return;
       const value = line.slice(separator + 1).trim();
       if (value !== "0" && value !== "1") throw new Error(`${file} line ${index + 1}: ${key} is ${value}, not 0 or 1`);
@@ -64,17 +76,19 @@ export function readEsSettings(file: string): EsSettings {
   return settings;
 }
 
-export function settingLines(settings: EsSettings): string[] {
-  return SETTING_KEYS.map(([name, key]) => `${key}: ${settings[name] ? 1 : 0} (${settings.sources[name]})`);
+export const settingLine = (settings: EsSettings, name: SettingName): string => `${settingKey(name)}: ${settings[name] ? 1 : 0} (${settings.sources[name]})`;
+
+export function settingLines(settings: EsSettings, names: SettingName[]): string[] {
+  return names.map((name) => settingLine(settings, name));
 }
 
+export const LEVEL_SETTINGS: SettingName[] = ["allowAssumedTagDown", "allowConcernedTagDown", "allowCorrelatedTagDown", "showDetailedOverUntagged"];
+
 export interface Structure {
-  screen: Screen;
-  noRadar: boolean;
   settings: EsSettings;
 }
 
-export const defaultStructure = (): Structure => ({ screen: "radar", noRadar: false, settings: defaultSettings() });
+export const defaultStructure = (): Structure => ({ settings: defaultSettings() });
 
 const MODE_S: Condition = ["AND", [[">=", "radarCoverage", "4"], ["in", "surveillanceCapability", "3 4"]]];
 const FILED_MODE_S: Condition = ["in", "surveillanceCapability", "3 4"];
@@ -96,26 +110,19 @@ export const GROUND_NO_RADAR = 7;
 
 export interface UsedType {
   tagType: number;
-  applyWhen?: Condition;
+  applyWhen: Condition;
 }
 
-// The tag types the screen draws: the five radar types on a radar screen, the one ground type on a ground screen.
-export function usedTypes(structure: Structure): UsedType[] {
-  if (structure.screen === "ground") return [{ tagType: structure.noRadar ? GROUND_NO_RADAR : GROUND_S_MODE }];
+// The converter writes the airborne section alone, from the five radar types.
+export function usedTypes(): UsedType[] {
   return [0, 1, 2, 3, 4].map((tagType) => ({ tagType, applyWhen: RADAR_TYPE_SELECTORS[tagType] }));
 }
 
-export function typesLeftOut(structure: Structure): { tagType: number; why: string }[] {
-  const leftOut = [{ tagType: FLIGHT_PLAN_TRACK, why: "NeoRadar draws no flight-plan-only track" }];
-  if (structure.screen === "radar") {
-    leftOut.push({ tagType: GROUND_S_MODE, why: "EuroScope uses it only on a screen in a ground mode, and this is a radar screen (--screen radar)" });
-    leftOut.push({ tagType: GROUND_NO_RADAR, why: "EuroScope uses it only on a screen in a ground mode, and this is a radar screen (--screen radar)" });
-  } else {
-    const other = structure.noRadar ? GROUND_S_MODE : GROUND_NO_RADAR;
-    leftOut.push({ tagType: other, why: structure.noRadar ? "the screen has no radar (--no-radar)" : "the screen has radar (no --no-radar)" });
-    for (const tagType of [0, 1, 2, 3, 4]) leftOut.push({ tagType, why: "EuroScope uses the radar types only on a radar screen, and this is a ground screen (--screen ground)" });
-  }
-  return leftOut;
+export function typesLeftOut(): { tagTypes: number[]; why: string }[] {
+  return [
+    { tagTypes: [FLIGHT_PLAN_TRACK], why: "NeoRadar draws no flight-plan-only track" },
+    { tagTypes: [GROUND_S_MODE, GROUND_NO_RADAR], why: "ground tags are authored separately: a Tags.txt cannot describe NeoRadar's ground section" },
+  ];
 }
 
 const NOT_ASSUMED = ["kUnconcerned", "kNotified", "kIntruder", "kConcerned"];

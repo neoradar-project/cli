@@ -109,17 +109,15 @@ program
   )
   .argument("<tagsFile>", "Path to the EuroScope Tags.txt")
   .requiredOption("--family <name>", "The TAGFAMILY to convert, e.g. AC-TopSky")
-  .option("--out <file>", "The labels.json draft, defaults to <family>.labels.json")
+  .option("--out <file>", "The output: with --into a copy of that labels.json, defaults to <family>.labels.json; without it the airborne section alone, defaults to <family>.airborne.json")
   .option("--report <file>", "The report, defaults to <family>.report.md")
   .option("--decisions <file>", "The decisions file read and written, defaults to es-tags-decisions.json")
   .option("--questions <file>", "Where open questions are written when the run cannot ask them, defaults to <family>.questions.md")
   .option("--yes", "Never ask: use the decisions file and fail, listing the open questions, if anything is undecided")
-  .option("--screen <kind>", "The EuroScope screen the family is used on: radar (the five radar tag types) or ground (Ground S mode)", "radar")
-  .option("--no-radar", "With --screen ground: the screen has no radar, so Ground no radar supplies the tags")
   .option("--es-settings <file>", "A EuroScope General settings file (e.g. Settings/AC/AC_General.txt) whose tag-down options adjust the tagging levels; the defaults are the UK AC values")
-  .action((tagsFile: string, options: { family: string; out?: string; report?: string; decisions?: string; questions?: string; yes?: boolean; screen: string; radar: boolean; esSettings?: string }) => {
-    const { radar, ...rest } = options;
-    convertTagsCommand(tagsFile, { ...rest, noRadar: radar === false });
+  .option("--into <labels.json>", "An existing labels.json: the output is a copy of it with only airborne replaced, its ground section and other keys kept as written")
+  .action((tagsFile: string, options: { family: string; out?: string; report?: string; decisions?: string; questions?: string; yes?: boolean; esSettings?: string; into?: string }) => {
+    convertTagsCommand(tagsFile, options);
   });
 
 program

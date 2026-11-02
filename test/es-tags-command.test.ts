@@ -20,7 +20,7 @@ function inTempDir(run: (dir: string) => Promise<void>): Promise<void> {
 }
 
 const files = (dir: string) => ({
-  out: path.join(dir, "out", "Fixture.labels.json"),
+  out: path.join(dir, "out", "Fixture.airborne.json"),
   report: path.join(dir, "out", "Fixture.report.md"),
   decisions: path.join(dir, "decisions.json"),
   questions: path.join(dir, "Fixture.questions.md"),
@@ -67,14 +67,16 @@ test("the prompt asks each open question, refuses an unknown name, and saves eve
     assert.ok(fs.existsSync(paths.out) && fs.existsSync(paths.report));
   }));
 
-test("a rerun with the decisions file asks nothing and writes the same draft", () =>
+test("a rerun with the decisions file asks nothing and writes the same airborne section", () =>
   inTempDir(async (dir) => {
     const paths = files(dir);
     fs.copyFileSync(path.join(fixtures, "decisions.json"), paths.decisions);
     const result = await convertTags(tagsFile, { family: "Fixture", ...paths }, neverAsks);
     assert.equal(result.ok, true);
-    assert.equal(lf(paths.out), lf(path.join(fixtures, "Fixture.labels.json")));
-    assert.equal(lf(paths.report), lf(path.join(fixtures, "Fixture.report.md")));
+    assert.equal(lf(paths.out), lf(path.join(fixtures, "Fixture.airborne.json")));
+    const golden = lf(path.join(fixtures, "Fixture.report.md"));
+    assert.ok(lf(paths.report).startsWith(golden.slice(0, golden.indexOf("## Notes"))));
+    assert.ok(lf(paths.report).includes("Written as the airborne section alone: the ground section and the root keys come from the vAcc's existing labels.json (or run with --into)"));
   }));
 
 test("a run told not to ask fails on an open question, lists it and writes no draft", () =>
@@ -128,7 +130,37 @@ test("a decisions file that is not one is refused, never read as empty", () =>
     assert.throws(() => readDecisions(file), /is not readable JSON/);
   }));
 
-test("a screen that is neither radar nor ground, or --no-radar on a radar screen, is refused before anything is read", async () => {
-  await assert.rejects(convertTags(tagsFile, { family: "Fixture", screen: "tower", yes: true }, neverAsks), /--screen is radar or ground, not tower/);
-  await assert.rejects(convertTags(tagsFile, { family: "Fixture", noRadar: true, yes: true }, neverAsks), /--no-radar is for a ground screen/);
+test("IntoExisting_ReplacesOnlyAirborne_AndKeepsTheGroundSectionAndEveryOtherKeyAsWritten", () =>
+  inTempDir(async (dir) => {
+    const paths = { ...files(dir), out: path.join(dir, "labels.json") };
+    fs.copyFileSync(path.join(fixtures, "decisions.json"), paths.decisions);
+    const existingFile = path.join(fixtures, "existing.labels.json");
+    const existing = lf(existingFile);
+    const result = await convertTags(tagsFile, { family: "Fixture", into: existingFile, ...paths }, neverAsks);
+    assert.equal(result.ok, true);
+    const written = lf(paths.out);
+    const before = existing.slice(0, existing.indexOf('"airborne": ') + '"airborne": '.length);
+    const after = existing.slice(existing.indexOf('\n    "altitudeFormat"') - 1);
+    assert.ok(written.startsWith(before), "everything before airborne is unchanged");
+    assert.ok(written.endsWith(after), "everything after airborne is unchanged");
+    assert.deepEqual(JSON.parse(written).airborne, JSON.parse(lf(path.join(fixtures, "Fixture.airborne.json"))));
+    assert.deepEqual(JSON.parse(written).ground, JSON.parse(existing).ground);
+    assert.ok(lf(paths.report).includes("only the value of airborne is replaced"));
+  }));
+
+test("a labels.json to convert into that the schema refuses afterwards is refused, and nothing is written", () =>
+  inTempDir(async (dir) => {
+    const paths = files(dir);
+    fs.copyFileSync(path.join(fixtures, "decisions.json"), paths.decisions);
+    const into = path.join(dir, "no-ground.labels.json");
+    fs.writeFileSync(into, JSON.stringify({ airborne: { labels: [] } }, null, 2));
+    await assert.rejects(convertTags(tagsFile, { family: "Fixture", into, ...paths }, neverAsks), /does not validate against labels.schema.json/);
+    assert.ok(!fs.existsSync(paths.out));
+  }));
+
+test("a labels.json with no airborne key gets one, last, and keeps the rest as written", () => {
+  const { replaceAirborne } = require("../src/commands/es-tags/into") as typeof import("../src/commands/es-tags/into");
+  const text = '{\n  "ground": { "labels": [] }\n}\n';
+  const written = replaceAirborne(text, { labels: [] });
+  assert.equal(written, '{\n  "ground": { "labels": [] },\n  "airborne": {\n    "labels": []\n  }\n}\n');
 });

@@ -12,10 +12,8 @@ import {
   providerOf,
   tableKey,
 } from "./tables";
-import { Structure, UNIDENTIFIED_TYPES, defaultStructure, levelStates, settingLines, typesLeftOut, usedTypes } from "./structure";
+import { LEVEL_SETTINGS, Structure, UNIDENTIFIED_TYPES, defaultStructure, levelStates, settingLines, typesLeftOut, usedTypes } from "./structure";
 import { SLOTS_BY_TYPE, TAG_TYPES, TagFamily, TagItemLine, TagSlot, TaggingLevel } from "./tags-file";
-
-export const LABELS_SCHEMA_URL = "https://raw.githubusercontent.com/neoradar-project/schemas/refs/heads/main/systems/labels.schema.json";
 
 type Condition = unknown[];
 
@@ -91,10 +89,10 @@ function slotWhere(family: TagFamily, slot: TagSlot, row: number): string {
 
 const LEVEL_INDEX: Record<TaggingLevel, number> = { untagged: 0, tagged: 1, detailed: 2 };
 
-// The slots the fixed rule draws on this screen: a level never shown (an empty state list) is not drawn.
+// The slots the fixed rule draws: a level never shown (an empty state list) is not drawn.
 function usedSlots(family: TagFamily, structure: Structure): TagSlot[] {
   const slots: TagSlot[] = [];
-  for (const { tagType } of usedTypes(structure)) {
+  for (const { tagType } of usedTypes()) {
     const states = levelStates(tagType, structure.settings);
     for (const level of ["untagged", "tagged", "detailed"] as TaggingLevel[]) {
       if (states[level]?.length === 0) continue;
@@ -219,7 +217,8 @@ export interface ReportLine {
 }
 
 export interface Conversion {
-  labels: Record<string, unknown>;
+  // The airborne section of labels.json: the converter writes nothing else.
+  section: { labels: unknown[]; styleVariants?: unknown[] };
   report: ReportLine[];
 }
 
@@ -242,7 +241,7 @@ export function convertFamily(family: TagFamily, questions: Question[], decision
   const context: BuildContext = { family, decided, report, exactSeen: new Set() };
 
   const variants: Variant[] = [];
-  for (const { tagType, applyWhen } of usedTypes(structure)) {
+  for (const { tagType, applyWhen } of usedTypes()) {
     const states = levelStates(tagType, structure.settings);
     for (const level of ["detailed", "tagged", "untagged"] as TaggingLevel[]) {
       const slotNumber = SLOTS_BY_TYPE[tagType][LEVEL_INDEX[level]];
@@ -259,26 +258,24 @@ export function convertFamily(family: TagFamily, questions: Question[], decision
       }
       const selectors: Omit<Variant, "rows"> = { description: `${family.name}: ${label}` };
       if (level === "detailed") selectors.detailed = true;
-      if (applyWhen) selectors.applyWhen = applyWhen;
+      selectors.applyWhen = applyWhen;
       if (served) selectors.applyToAttentionStates = served;
       variants.push({ ...selectors, rows: buildRows(context, slot) });
     }
   }
 
-  for (const { tagType, why } of typesLeftOut(structure)) {
-    if (family.slots.some((slot) => slot.tagType === tagType && slot.items.length > 0)) {
-      report.push({ section: "not carried", text: `${family.name}: ${TAG_TYPES[tagType]} left out: ${why}` });
-    }
+  for (const { tagTypes, why } of typesLeftOut()) {
+    const present = tagTypes.filter((tagType) => family.slots.some((slot) => slot.tagType === tagType && slot.items.length > 0));
+    if (present.length > 0) report.push({ section: "not carried", text: `${family.name}: ${present.map((tagType) => TAG_TYPES[tagType]).join(" and ")} left out: ${why}` });
   }
-  for (const { tagType, applyWhen } of usedTypes(structure)) {
-    report.push({ section: "decision", text: `tag type ${tagType}: ${TAG_TYPES[tagType]}: ${applyWhen ? `applyWhen ${JSON.stringify(applyWhen)}` : "every aircraft on this ground screen"} (fixed rule)` });
+  for (const { tagType, applyWhen } of usedTypes()) {
+    report.push({ section: "decision", text: `tag type ${tagType}: ${TAG_TYPES[tagType]}: applyWhen ${JSON.stringify(applyWhen)} (fixed rule)` });
   }
   const sample = levelStates(3, structure.settings);
   report.push({ section: "decision", text: `tagging level Untagged: ${statesText(sample.untagged)}; an unidentified track's Untagged rows serve every state (fixed rule)` });
   report.push({ section: "decision", text: `tagging level Tagged: ${statesText(sample.tagged)} (fixed rule)` });
   report.push({ section: "decision", text: `tagging level Detailed: detailed: true, the hovered tag, for ${statesText(sample.detailed)} (fixed rule)` });
-  report.push({ section: "note", text: `Screen: ${structure.screen}${structure.screen === "ground" ? (structure.noRadar ? ", no radar" : ", with radar") : ""}; the ground section holds the same variants as the airborne one` });
-  for (const line of settingLines(structure.settings)) report.push({ section: "note", text: `EuroScope option ${line}` });
+  for (const line of settingLines(structure.settings, LEVEL_SETTINGS)) report.push({ section: "note", text: `EuroScope option ${line}` });
   report.push({ section: "note", text: "An assumed flight is Tagged whatever m_AllowAssumedACTagDown says, because EuroScope tags a flight up when it is assumed" });
   report.push({ section: "note", text: "m_AllowConcernedACTagDown 0 moves kNotified and kConcerned to Tagged (EuroScope's states 1 and 2); kIntruder stays Untagged, as EuroScope has no such state to force" });
   report.push({ section: "note", text: "No variant names applyToFilterStates, so traffic outside the profile's altitude filters draws no tag, as EuroScope draws no filtered target" });
@@ -287,12 +284,7 @@ export function convertFamily(family: TagFamily, questions: Question[], decision
     report.push({ section: "note", text: `The decisions file's answers for ${ignored.join(", ")} are ignored: tag types, tagging levels and default-hidden items follow the fixed rule` });
   }
 
-  const labels = {
-    $schema: LABELS_SCHEMA_URL,
-    ground: { labels: variants.map((variant) => structuredClone(variant)) },
-    airborne: { labels: variants },
-  };
-  return { labels, report: dedupe(report) };
+  return { section: { labels: variants }, report: dedupe(report) };
 }
 
 function neverShownWhy(tagType: number, level: TaggingLevel): string {

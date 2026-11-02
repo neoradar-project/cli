@@ -35,7 +35,7 @@ Source: Tags.txt, TAGFAMILY Fixture (line 2).
 - tagging level Tagged: kIncomingTransfer, kAssumed, kOutgoingTransfer (fixed rule)
 - tagging level Detailed: detailed: true, the hovered tag, for every attention state (fixed rule)
 
-## Not carried (16)
+## Not carried (15)
 
 - Fixture: Primary only, tagged (slot 8) is never shown: EuroScope cannot tag an unidentified track up
 - Fixture: Uncorrelated A+C mode, tagged (slot 11) is never shown: EuroScope cannot tag an unidentified track up
@@ -51,12 +51,10 @@ Source: Tags.txt, TAGFAMILY Fixture (line 2).
 - Fixture, Correlated S mode, untagged, row 2: UK Controller Plugin item 101: Intention Code is hidden by default and left out
 - Fixture, Correlated S mode, untagged, row 2: EuroScope item 19: Scratch pad is coloured in user colour 1; a catalog-only labels.json cannot say that, a package rule can
 - Fixture: Flight plan track left out: NeoRadar draws no flight-plan-only track
-- Fixture: Ground S mode left out: EuroScope uses it only on a screen in a ground mode, and this is a radar screen (--screen radar)
-- Fixture: Ground no radar left out: EuroScope uses it only on a screen in a ground mode, and this is a radar screen (--screen radar)
+- Fixture: Ground S mode and Ground no radar left out: ground tags are authored separately: a Tags.txt cannot describe NeoRadar's ground section
 
-## Notes (9)
+## Notes (8)
 
-- Screen: radar; the ground section holds the same variants as the airborne one
 - EuroScope option m_AllowAssumedACTagDown: 0 (default, the UK AC screen's value)
 - EuroScope option m_AllowConcernedACTagDown: 1 (default, the UK AC screen's value)
 - EuroScope option m_AllowCorrelatedTAGDown: 1 (default, the UK AC screen's value)

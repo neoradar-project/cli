@@ -13,12 +13,12 @@ import { TagFamily, findFamily, parseTagsFile } from "../src/commands/es-tags/ta
 const fixtures = path.resolve(__dirname, "..", "..", "test", "fixtures", "es-tags");
 const family = (): TagFamily => findFamily(parseTagsFile(fs.readFileSync(path.join(fixtures, "Tags.txt"), "latin1")), "Fixture");
 const decisions = (): Decisions => JSON.parse(fs.readFileSync(path.join(fixtures, "decisions.json"), "utf-8")).decisions;
-const validate = new Ajv({ allErrors: true, strict: false }).compile(LABELS_SCHEMA);
+const ajv = new Ajv({ allErrors: true, strict: false });
+const validateSection = ajv.compile({ $ref: "#/$defs/section", $defs: (LABELS_SCHEMA as { $defs: object }).$defs });
 
 type Variant = { description: string; detailed?: boolean; applyWhen?: unknown; applyToAttentionStates?: string[]; rows: Record<string, unknown>[][] };
 type Labels = Record<string, unknown>;
 const airborne = (labels: Labels): Variant[] => (labels.airborne as { labels: Variant[] }).labels;
-const ground = (labels: Labels): Variant[] => (labels.ground as { labels: Variant[] }).labels;
 const descriptions = (labels: Labels): string[] => airborne(labels).map((candidate) => candidate.description);
 const variant = (labels: Labels, description: string): Variant => {
   const found = airborne(labels).find((candidate) => candidate.description === description);
@@ -26,40 +26,40 @@ const variant = (labels: Labels, description: string): Variant => {
   return found;
 };
 
+// The conversion, with its airborne section under labels.airborne as a labels.json would hold it.
 function convert(structure: Structure = defaultStructure(), given: Decisions = decisions()) {
   const fam = family();
-  return convertFamily(fam, planQuestions(fam, structure), given, structure);
+  const conversion = convertFamily(fam, planQuestions(fam, structure), given, structure);
+  return { ...conversion, labels: { airborne: conversion.section } as Labels };
 }
 
 const withSettings = (changes: Partial<ReturnType<typeof defaultSettings>>): Structure => ({ ...defaultStructure(), settings: { ...defaultSettings(), ...changes } });
 
-test("the fixture family converts to the golden draft and report", () => {
+test("the fixture family converts to the golden airborne section and report", () => {
   const fam = family();
   const conversion = convert();
-  const labels = `${JSON.stringify(conversion.labels, null, 2)}\n`;
+  const section = `${JSON.stringify(conversion.section, null, 2)}\n`;
   const report = formatReportMarkdown(fam, conversion, "Tags.txt");
-  const goldenLabels = path.join(fixtures, "Fixture.labels.json");
+  const goldenSection = path.join(fixtures, "Fixture.airborne.json");
   const goldenReport = path.join(fixtures, "Fixture.report.md");
   if (process.env.NEORADAR_UPDATE_ES_TAGS_GOLDEN === "1") {
-    fs.writeFileSync(goldenLabels, labels);
+    fs.writeFileSync(goldenSection, section);
     fs.writeFileSync(goldenReport, report);
   }
   // A core.autocrlf checkout writes the golden files with CRLF; the converter writes LF.
-  assert.equal(labels, fs.readFileSync(goldenLabels, "utf-8").replace(/\r\n/g, "\n"));
+  assert.equal(section, fs.readFileSync(goldenSection, "utf-8").replace(/\r\n/g, "\n"));
   assert.equal(report, fs.readFileSync(goldenReport, "utf-8").replace(/\r\n/g, "\n"));
 });
 
-test("the draft validates against labels.schema.json on a radar screen, a ground screen and one with no radar", () => {
-  for (const structure of [defaultStructure(), { ...defaultStructure(), screen: "ground" as const }, { ...defaultStructure(), screen: "ground" as const, noRadar: true }]) {
-    const { labels } = convert(structure);
-    assert.ok(validate(labels), JSON.stringify(validate.errors, null, 2));
+test("the airborne section validates against labels.schema.json's section", () => {
+  for (const structure of [defaultStructure(), withSettings({ allowCorrelatedTagDown: false, showDetailedOverUntagged: false })]) {
+    const { section } = convert(structure);
+    assert.ok(validateSection(section), JSON.stringify(validateSection.errors, null, 2));
   }
 });
 
 test("TagTypesAndLevels_AreNeverAsked: only items and click functions are questions", () => {
-  for (const structure of [defaultStructure(), { ...defaultStructure(), screen: "ground" as const }]) {
-    for (const question of planQuestions(family(), structure)) assert.ok(question.kind === "item" || question.kind === "function", question.key);
-  }
+  for (const question of planQuestions(family())) assert.ok(question.kind === "item" || question.kind === "function", question.key);
 });
 
 test("SavedTagTypeAndLevelAnswers_AreIgnored_WithOneNote", () => {
@@ -75,27 +75,14 @@ test("FlightPlanTrack_IsAlwaysLeftOut, with one line in the report", () => {
   assert.ok(report.some((line) => line.text === "Fixture: Flight plan track left out: NeoRadar draws no flight-plan-only track"));
 });
 
-test("RadarScreen_LeavesOutTheGroundTypes_AndTheGroundSectionRepeatsTheAirborneVariants", () => {
-  const { labels } = convert();
+test("AirborneOnly_TheGroundTypesAreLeftOut_AndNoGroundSectionIsWritten", () => {
+  const { labels, section, report } = convert();
+  assert.deepEqual(Object.keys(section), ["labels"]);
   assert.ok(!descriptions(labels).some((description) => description.includes("Ground")));
-  assert.deepEqual(ground(labels), airborne(labels));
+  assert.ok(report.some((line) => line.text === "Fixture: Ground S mode and Ground no radar left out: ground tags are authored separately: a Tags.txt cannot describe NeoRadar's ground section"));
   assert.deepEqual(variant(labels, "Fixture: Primary only, untagged (slot 3)").applyWhen, ["==", "correlationState", "0"]);
   assert.deepEqual(variant(labels, "Fixture: Correlated S mode, untagged (slot 4)").applyWhen, ["AND", [["in", "correlationState", "2 3"], ["in", "surveillanceCapability", "3 4"]]]);
-  assert.ok(!/"\$(?!schema")/.test(JSON.stringify(labels)), "no package expression is named");
-});
-
-test("GroundScreen_GroundSMode_SuppliesBothSections, for every aircraft", () => {
-  const { labels, report } = convert({ ...defaultStructure(), screen: "ground" });
-  assert.deepEqual(descriptions(labels), ["Fixture: Ground S mode, detailed (slot 21)", "Fixture: Ground S mode, tagged (slot 20)", "Fixture: Ground S mode, untagged (slot 6)"]);
-  assert.deepEqual(ground(labels), airborne(labels));
-  assert.ok(airborne(labels).every((candidate) => candidate.applyWhen === undefined));
-  assert.ok(report.some((line) => line.text === "Fixture: Ground no radar left out: the screen has radar (no --no-radar)"));
-});
-
-test("GroundScreenWithNoRadar_UsesGroundNoRadar", () => {
-  const { labels } = convert({ ...defaultStructure(), screen: "ground", noRadar: true });
-  assert.deepEqual(descriptions(labels), ["Fixture: Ground no radar, detailed (slot 23)", "Fixture: Ground no radar, tagged (slot 22)", "Fixture: Ground no radar, untagged (slot 7)"]);
-  assert.deepEqual(airborne(labels)[2].rows, [[{ itemName: "callsign", truncate: [0, 3] }, { itemName: "acShortType", separatorBefore: true }]]);
+  assert.ok(!/"\$/.test(JSON.stringify(section)), "no package expression is named");
 });
 
 test("the default levels: Untagged the four states that are not assumed, Tagged the three assumed ones, Detailed every state", () => {
