@@ -1,5 +1,6 @@
 import fs from "fs";
 
+import { Symbology } from "./symbology";
 import { TAG_TYPES } from "./tags-file";
 
 // Tag types and tagging levels are EuroScope structure every family has, so they map by a fixed rule and are
@@ -86,6 +87,8 @@ export const LEVEL_SETTINGS: SettingName[] = ["allowAssumedTagDown", "allowConce
 
 export interface Structure {
   settings: EsSettings;
+  // The Datablock colours, when a symbology file is given.
+  symbology?: Symbology;
 }
 
 export const defaultStructure = (): Structure => ({ settings: defaultSettings() });

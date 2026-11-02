@@ -8,6 +8,7 @@ import { replaceAirborne } from "./es-tags/into";
 import { Conversion, Decisions, Question, convertFamily, formatQuestionsMarkdown, formatReportMarkdown, openQuestions, planQuestions } from "./es-tags/mapper";
 import { PromptIo, askQuestions, terminalIo } from "./es-tags/prompt";
 import { Structure, defaultSettings, readEsSettings } from "./es-tags/structure";
+import { parseSymbology } from "./es-tags/symbology";
 import { LABELS_SCHEMA } from "./es-tags/tables";
 import { findFamily, parseTagsFile } from "./es-tags/tags-file";
 
@@ -20,6 +21,7 @@ export interface ConvertTagsOptions {
   tags?: string;
   family?: string;
   esSettings?: string;
+  symbology?: string;
   // An existing labels.json: the output is a copy of it with only airborne replaced.
   into?: string;
   out?: string;
@@ -48,6 +50,7 @@ const slug = (name: string): string => name.replace(/[^A-Za-z0-9_-]+/g, "-").rep
 interface Inputs {
   tags: ResolvedFile;
   esSettings?: ResolvedFile;
+  symbology?: ResolvedFile;
   profile?: string;
   asr?: string;
 }
@@ -80,7 +83,10 @@ export async function convertTags(options: ConvertTagsOptions, io?: PromptIo): P
     return result;
   }
 
-  const structure: Structure = { settings: inputs.esSettings ? readEsSettings(inputs.esSettings.path) : defaultSettings() };
+  const structure: Structure = {
+    settings: inputs.esSettings ? readEsSettings(inputs.esSettings.path) : defaultSettings(),
+    symbology: inputs.symbology ? parseSymbology(inputs.symbology.path) : undefined,
+  };
   const family = findFamily(parseTagsFile(fs.readFileSync(inputs.tags.path, "latin1")), chosen.family);
   const questions = planQuestions(family, structure);
   let open = openQuestions(questions, decisions);
@@ -121,7 +127,12 @@ function resolveInputs(options: ConvertTagsOptions): Inputs {
   if (!options.profile) {
     if (!options.tags) throw new Error("--tags is required without --profile");
     if (!options.family && !options.asr) throw new Error("--family or --asr is required without --profile");
-    return { tags: override(options.tags), esSettings: options.esSettings ? override(options.esSettings) : undefined, asr: options.asr };
+    return {
+      tags: override(options.tags),
+      esSettings: options.esSettings ? override(options.esSettings) : undefined,
+      symbology: options.symbology ? override(options.symbology) : undefined,
+      asr: options.asr,
+    };
   }
   const profile = readProfile(options.profile);
   return {
@@ -129,6 +140,12 @@ function resolveInputs(options: ConvertTagsOptions): Inputs {
     asr: options.asr,
     tags: options.tags ? override(options.tags) : { path: profileSetting(profile, "SettingsfileTAGS"), source: "profile" },
     esSettings: options.esSettings ? override(options.esSettings) : { path: profileSetting(profile, "Settingsfile"), source: "profile" },
+    // A profile without a symbology line converts no colours; one naming a missing file is refused.
+    symbology: options.symbology
+      ? override(options.symbology)
+      : profile.settings.has("SettingsfileSYMBOLOGY")
+        ? { path: profileSetting(profile, "SettingsfileSYMBOLOGY"), source: "profile" }
+        : undefined,
   };
 }
 
@@ -195,6 +212,7 @@ function reportInputs(conversion: Conversion, inputs: Inputs, chosen: ChosenFami
   if (inputs.profile) lines.push(`Profile: ${inputs.profile}`);
   lines.push(`Tags.txt: ${inputs.tags.path} (${inputs.tags.source})`);
   lines.push(inputs.esSettings ? `General settings: ${inputs.esSettings.path} (${inputs.esSettings.source})` : "General settings: none, so the UK AC values");
+  lines.push(inputs.symbology ? `Symbology: ${inputs.symbology.path} (${inputs.symbology.source})` : "Symbology: none, so no colours are converted");
   lines.push(`Tag family: ${chosen.family} (${chosen.source}${chosen.asr ? ` ${chosen.asr}` : ""})`);
   conversion.report.unshift(...lines.map((text) => ({ section: "note" as const, text: `Input ${text}` })));
 }

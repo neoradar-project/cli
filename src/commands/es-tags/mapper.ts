@@ -12,6 +12,7 @@ import {
   providerOf,
   tableKey,
 } from "./tables";
+import { COLOUR_KEYS, ColourContext, DrawnItem, colourQuestions, colourRendered, colourStyleVariants, datablockReport, newColourContext } from "./colours";
 import { LEVEL_SETTINGS, Structure, UNIDENTIFIED_TYPES, defaultStructure, levelStates, settingLines, typesLeftOut, usedTypes } from "./structure";
 import { SLOTS_BY_TYPE, TAG_TYPES, TagFamily, TagItemLine, TagSlot, TaggingLevel } from "./tags-file";
 
@@ -39,7 +40,7 @@ export type Decisions = Record<string, Decision>;
 // Questions
 
 // screen: which of a profile's screens (ASRs) to convert; colour: a symbology colour with no exact equivalent.
-export type QuestionKind = "item" | "function" | "screen";
+export type QuestionKind = "item" | "function" | "screen" | "colour";
 
 export interface Choice {
   id: string;
@@ -123,6 +124,7 @@ export function planQuestions(family: TagFamily, structure: Structure = defaultS
     questions.set(question.key, { ...question, where: [where] });
   };
 
+  const drawn: DrawnItem[] = [];
   for (const slot of usedSlots(family, structure)) {
     // Rows counted as the draft writes them, so a question's row is the row of the draft.
     let row = 1;
@@ -145,6 +147,7 @@ export function planQuestions(family: TagFamily, structure: Structure = defaultS
       // A default-hidden item is left out of the Untagged and Tagged rows, so it raises no question there.
       if (hidden) continue;
       if (!drawsNothing(item)) lineHasItems = true;
+      drawn.push({ item, slot, where: `${where}: ${itemName(providerOf(item.itemPlugin), item.itemId)}` });
       const itemQuestion = questionForItem(item);
       if (itemQuestion) meet(itemQuestion, where);
       for (const [fn, plugin] of [
@@ -156,6 +159,9 @@ export function planQuestions(family: TagFamily, structure: Structure = defaultS
         if (functionQuestion) meet(functionQuestion, `${where}, on ${itemName(providerOf(item.itemPlugin), item.itemId)}`);
       }
     }
+  }
+  if (structure.symbology) {
+    for (const question of colourQuestions(structure.symbology, structure.settings, drawn)) questions.set(question.key, { ...question, kind: "colour" });
   }
   return [...questions.values()];
 }
@@ -220,7 +226,7 @@ export const openQuestions = (questions: Question[], decisions: Decisions): Ques
 // Building the labels.json draft
 
 export interface ReportLine {
-  section: "decision" | "not carried" | "note";
+  section: "decision" | "not carried" | "note" | "symbology";
   text: string;
 }
 
@@ -246,7 +252,13 @@ export function convertFamily(family: TagFamily, questions: Question[], decision
   for (const question of questions) {
     report.push({ section: "decision", text: `${question.name}: ${describeAnswer(decided.get(question.key)!)} (decisions file)` });
   }
-  const context: BuildContext = { family, decided, report, exactSeen: new Set() };
+  const colours = structure.symbology
+    ? newColourContext(structure.symbology, structure.settings, (key) => {
+        const answer = decided.get(key)?.answer;
+        return answer && "choice" in answer ? answer.choice : undefined;
+      })
+    : undefined;
+  const context: BuildContext = { family, decided, report, exactSeen: new Set(), colours };
 
   const variants: Variant[] = [];
   for (const { tagType, applyWhen } of usedTypes()) {
@@ -292,7 +304,22 @@ export function convertFamily(family: TagFamily, questions: Question[], decision
     report.push({ section: "note", text: `The decisions file's answers for ${ignored.join(", ")} are ignored: tag types, tagging levels and default-hidden items follow the fixed rule` });
   }
 
-  return { section: { labels: variants }, report: dedupe(report) };
+  const section: Conversion["section"] = { labels: variants };
+  if (colours) {
+    section.styleVariants = colourStyleVariants(colours);
+    reportSymbology(colours, report);
+  }
+  return { section, report: dedupe(report) };
+}
+
+function reportSymbology(colours: ColourContext, report: ReportLine[]): void {
+  for (const line of datablockReport(colours)) report.push({ section: "symbology", text: line });
+  const others = [...colours.symbology.otherSections.entries()].map(([name, count]) => `${name} (${count})`).join(", ");
+  if (others) report.push({ section: "symbology", text: `The other sections of ${colours.symbology.file} are not label settings and are not read: ${others}` });
+  const s = colours.settings;
+  const lines = settingLines(s, ["doNotUseAcceptedColor", "doNotUseRefusedColor", "transparentTagBackground", "transparentDetailedTagBackground", "transparentDetailedTagSelectedItemBackground", "useArrDepTagBgColor", "transparentAcListBackground", "transparentAcListSelectedBackground"]);
+  for (const line of lines) report.push({ section: "symbology", text: `EuroScope option ${line}` });
+  report.push({ section: "symbology", text: `Untagged and Tagged tags: ${s.transparentTagBackground ? "no backgroundColor, so no background (transparent tag background)" : "a background, as the tag background question decided"}. The hovered tag: ${s.transparentDetailedTagBackground ? "no detailedBackgroundColor, so none" : "detailedBackgroundColor, the detailed background colour"}` });
 }
 
 function neverShownWhy(tagType: number, level: TaggingLevel): string {
@@ -317,6 +344,7 @@ interface BuildContext {
   decided: Map<string, Decision>;
   report: ReportLine[];
   exactSeen: Set<string>;
+  colours?: ColourContext;
 }
 
 function buildRows(context: BuildContext, slot: TagSlot): TagItemRender[][] {
@@ -357,6 +385,10 @@ function buildRows(context: BuildContext, slot: TagSlot): TagItemRender[][] {
       if (clicks.leftClick) rendered[index].leftClick = clicks.leftClick;
       if (clicks.rightClick) rendered[index].rightClick = clicks.rightClick;
     }
+    const coloured = context.colours ? colourRendered(context.colours, item, slot, rendered, `${where}: ${itemName(provider, item.itemId)}`) : rendered;
+    rendered.splice(0, rendered.length, ...coloured);
+    if (context.colours && provider !== EUROSCOPE) report.push({ section: "symbology", text: `${itemName(provider, item.itemId)} is a plugin item: it takes the attention-state colours, as EuroScope gives a plugin item; the plugin's own colouring is not converted` });
+    if (context.colours && provider === EUROSCOPE && item.colourMode === 1 && !UNIDENTIFIED_TYPES.includes(slot.tagType)) report.push({ section: "not carried", text: `${where}: ${itemName(provider, item.itemId)} is coloured by EuroScope's second attention mode (a handoff to me in notified, a handoff from me in assumed, an early notified flight in non concerned); the draft colours it by the style variant` });
     if (item.minimumPosition > 0) report.push({ section: "not carried", text: `${where}: ${itemName(provider, item.itemId)} starts at column ${item.minimumPosition} at the earliest; NeoRadar has no minimum position` });
     if (provider === EUROSCOPE && item.colourMode >= 2) report.push({ section: "not carried", text: `${where}: ${itemName(provider, item.itemId)} is coloured ${colourModeName(item.colourMode)}; a catalog-only labels.json cannot say that, a package rule can` });
     rows[rows.length - 1].push(...rendered);
@@ -489,10 +521,12 @@ export function formatReportMarkdown(family: TagFamily, conversion: Conversion, 
   const sections: [ReportLine["section"], string][] = [
     ["decision", "Decisions"],
     ["not carried", "Not carried"],
+    ["symbology", "Symbology"],
     ["note", "Notes"],
   ];
   for (const [section, title] of sections) {
     const entries = conversion.report.filter((line) => line.section === section);
+    if (section === "symbology" && entries.length === 0) continue;
     lines.push(`## ${title} (${entries.length})`, "");
     entries.forEach((line) => lines.push(`- ${line.text}`));
     lines.push("");
