@@ -39,14 +39,19 @@ async function askQuestions(questions, decisions, io, save) {
 function parseReply(question, reply) {
     if (/^\d+$/.test(reply)) {
         const number = Number(reply);
-        if (number === 0)
+        const choosesOnly = question.kind !== "item" && question.kind !== "function";
+        if (number === 0 && !choosesOnly)
             return { answer: { leaveOut: true } };
         if (question.items && number <= question.items.length)
             return { answer: { use: question.items[number - 1].render } };
         if (question.actions && number <= question.actions.length)
             return { answer: { action: question.actions[number - 1].action } };
+        if (question.choices && number >= 1 && number <= question.choices.length)
+            return { answer: { choice: question.choices[number - 1].id } };
         return { refused: `${number} is not one of the options` };
     }
+    if (question.kind !== "item" && question.kind !== "function")
+        return { refused: "type the number of an option" };
     if (question.kind === "item") {
         const text = /^text:\s*"(.*)"$/.exec(reply) ?? /^text:(.*)$/.exec(reply);
         if (text)

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.openQuestions = exports.functionKey = exports.itemKey = exports.LABELS_SCHEMA_URL = void 0;
+exports.openQuestions = exports.functionKey = exports.itemKey = void 0;
 exports.planQuestions = planQuestions;
 exports.answers = answers;
 exports.convertFamily = convertFamily;
@@ -10,9 +10,9 @@ exports.formatQuestionsMarkdown = formatQuestionsMarkdown;
 exports.formatReportMarkdown = formatReportMarkdown;
 const rank_1 = require("./rank");
 const tables_1 = require("./tables");
+const colours_1 = require("./colours");
 const structure_1 = require("./structure");
 const tags_file_1 = require("./tags-file");
-exports.LABELS_SCHEMA_URL = "https://raw.githubusercontent.com/neoradar-project/schemas/refs/heads/main/systems/labels.schema.json";
 // Keys an older decisions file may hold for tag types, tagging levels and options, which are no longer asked.
 const STRUCTURAL_KEY = /^(tagType|level|option)\|/;
 const isLineBreak = (item) => item.itemPlugin === "" && item.itemId === 0;
@@ -49,10 +49,10 @@ function slotWhere(family, slot, row) {
     return `${family.name}, ${tags_file_1.TAG_TYPES[slot.tagType]}, ${slot.level}, row ${row}`;
 }
 const LEVEL_INDEX = { untagged: 0, tagged: 1, detailed: 2 };
-// The slots the fixed rule draws on this screen: a level never shown (an empty state list) is not drawn.
+// The slots the fixed rule draws: a level never shown (an empty state list) is not drawn.
 function usedSlots(family, structure) {
     const slots = [];
-    for (const { tagType } of (0, structure_1.usedTypes)(structure)) {
+    for (const { tagType } of (0, structure_1.usedTypes)()) {
         const states = (0, structure_1.levelStates)(tagType, structure.settings);
         for (const level of ["untagged", "tagged", "detailed"]) {
             if (states[level]?.length === 0)
@@ -76,6 +76,7 @@ function planQuestions(family, structure = (0, structure_1.defaultStructure)()) 
         }
         questions.set(question.key, { ...question, where: [where] });
     };
+    const drawn = [];
     for (const slot of usedSlots(family, structure)) {
         // Rows counted as the draft writes them, so a question's row is the row of the draft.
         let row = 1;
@@ -100,6 +101,7 @@ function planQuestions(family, structure = (0, structure_1.defaultStructure)()) 
                 continue;
             if (!drawsNothing(item))
                 lineHasItems = true;
+            drawn.push({ item, slot, where: `${where}: ${itemName((0, tables_1.providerOf)(item.itemPlugin), item.itemId)}` });
             const itemQuestion = questionForItem(item);
             if (itemQuestion)
                 meet(itemQuestion, where);
@@ -114,6 +116,10 @@ function planQuestions(family, structure = (0, structure_1.defaultStructure)()) 
                     meet(functionQuestion, `${where}, on ${itemName((0, tables_1.providerOf)(item.itemPlugin), item.itemId)}`);
             }
         }
+    }
+    if (structure.symbology) {
+        for (const question of (0, colours_1.colourQuestions)(structure.symbology, structure.settings, drawn))
+            questions.set(question.key, { ...question, kind: "colour" });
     }
     return [...questions.values()];
 }
@@ -165,14 +171,14 @@ function answers(question, decision) {
         return false;
     const answer = decision.answer;
     if ("leaveOut" in answer)
-        return true;
+        return question.kind === "item" || question.kind === "function";
     if ("use" in answer)
         return question.kind === "item" && answer.use.every((item) => item.itemName === "text" || (0, tables_1.isCatalogKey)(item.itemName));
     if ("text" in answer)
         return question.kind === "item";
     if ("action" in answer)
         return question.kind === "function" && tables_1.LABEL_CLICK_ACTIONS.includes(answer.action);
-    return false;
+    return (question.choices ?? []).some((choice) => choice.id === answer.choice);
 }
 const openQuestions = (questions, decisions) => questions.filter((question) => !answers(question, decisions[question.key]));
 exports.openQuestions = openQuestions;
@@ -185,9 +191,15 @@ function convertFamily(family, questions, decisions, structure = (0, structure_1
     for (const question of questions) {
         report.push({ section: "decision", text: `${question.name}: ${describeAnswer(decided.get(question.key))} (decisions file)` });
     }
-    const context = { family, decided, report, exactSeen: new Set() };
+    const colours = structure.symbology
+        ? (0, colours_1.newColourContext)(structure.symbology, structure.settings, (key) => {
+            const answer = decided.get(key)?.answer;
+            return answer && "choice" in answer ? answer.choice : undefined;
+        })
+        : undefined;
+    const context = { family, decided, report, exactSeen: new Set(), colours };
     const variants = [];
-    for (const { tagType, applyWhen } of (0, structure_1.usedTypes)(structure)) {
+    for (const { tagType, applyWhen } of (0, structure_1.usedTypes)()) {
         const states = (0, structure_1.levelStates)(tagType, structure.settings);
         for (const level of ["detailed", "tagged", "untagged"]) {
             const slotNumber = tags_file_1.SLOTS_BY_TYPE[tagType][LEVEL_INDEX[level]];
@@ -205,27 +217,25 @@ function convertFamily(family, questions, decisions, structure = (0, structure_1
             const selectors = { description: `${family.name}: ${label}` };
             if (level === "detailed")
                 selectors.detailed = true;
-            if (applyWhen)
-                selectors.applyWhen = applyWhen;
+            selectors.applyWhen = applyWhen;
             if (served)
                 selectors.applyToAttentionStates = served;
             variants.push({ ...selectors, rows: buildRows(context, slot) });
         }
     }
-    for (const { tagType, why } of (0, structure_1.typesLeftOut)(structure)) {
-        if (family.slots.some((slot) => slot.tagType === tagType && slot.items.length > 0)) {
-            report.push({ section: "not carried", text: `${family.name}: ${tags_file_1.TAG_TYPES[tagType]} left out: ${why}` });
-        }
+    for (const { tagTypes, why } of (0, structure_1.typesLeftOut)()) {
+        const present = tagTypes.filter((tagType) => family.slots.some((slot) => slot.tagType === tagType && slot.items.length > 0));
+        if (present.length > 0)
+            report.push({ section: "not carried", text: `${family.name}: ${present.map((tagType) => tags_file_1.TAG_TYPES[tagType]).join(" and ")} left out: ${why}` });
     }
-    for (const { tagType, applyWhen } of (0, structure_1.usedTypes)(structure)) {
-        report.push({ section: "decision", text: `tag type ${tagType}: ${tags_file_1.TAG_TYPES[tagType]}: ${applyWhen ? `applyWhen ${JSON.stringify(applyWhen)}` : "every aircraft on this ground screen"} (fixed rule)` });
+    for (const { tagType, applyWhen } of (0, structure_1.usedTypes)()) {
+        report.push({ section: "decision", text: `tag type ${tagType}: ${tags_file_1.TAG_TYPES[tagType]}: applyWhen ${JSON.stringify(applyWhen)} (fixed rule)` });
     }
     const sample = (0, structure_1.levelStates)(3, structure.settings);
     report.push({ section: "decision", text: `tagging level Untagged: ${statesText(sample.untagged)}; an unidentified track's Untagged rows serve every state (fixed rule)` });
     report.push({ section: "decision", text: `tagging level Tagged: ${statesText(sample.tagged)} (fixed rule)` });
     report.push({ section: "decision", text: `tagging level Detailed: detailed: true, the hovered tag, for ${statesText(sample.detailed)} (fixed rule)` });
-    report.push({ section: "note", text: `Screen: ${structure.screen}${structure.screen === "ground" ? (structure.noRadar ? ", no radar" : ", with radar") : ""}; the ground section holds the same variants as the airborne one` });
-    for (const line of (0, structure_1.settingLines)(structure.settings))
+    for (const line of (0, structure_1.settingLines)(structure.settings, structure_1.LEVEL_SETTINGS))
         report.push({ section: "note", text: `EuroScope option ${line}` });
     report.push({ section: "note", text: "An assumed flight is Tagged whatever m_AllowAssumedACTagDown says, because EuroScope tags a flight up when it is assumed" });
     report.push({ section: "note", text: "m_AllowConcernedACTagDown 0 moves kNotified and kConcerned to Tagged (EuroScope's states 1 and 2); kIntruder stays Untagged, as EuroScope has no such state to force" });
@@ -234,12 +244,24 @@ function convertFamily(family, questions, decisions, structure = (0, structure_1
     if (ignored.length > 0) {
         report.push({ section: "note", text: `The decisions file's answers for ${ignored.join(", ")} are ignored: tag types, tagging levels and default-hidden items follow the fixed rule` });
     }
-    const labels = {
-        $schema: exports.LABELS_SCHEMA_URL,
-        ground: { labels: variants.map((variant) => structuredClone(variant)) },
-        airborne: { labels: variants },
-    };
-    return { labels, report: dedupe(report) };
+    const section = { labels: variants };
+    if (colours) {
+        section.styleVariants = (0, colours_1.colourStyleVariants)(colours);
+        reportSymbology(colours, report);
+    }
+    return { section, report: dedupe(report) };
+}
+function reportSymbology(colours, report) {
+    for (const line of (0, colours_1.datablockReport)(colours))
+        report.push({ section: "symbology", text: line });
+    const others = [...colours.symbology.otherSections.entries()].map(([name, count]) => `${name} (${count})`).join(", ");
+    if (others)
+        report.push({ section: "symbology", text: `The other sections of ${colours.symbology.file} are not label settings and are not read: ${others}` });
+    const s = colours.settings;
+    const lines = (0, structure_1.settingLines)(s, ["doNotUseAcceptedColor", "doNotUseRefusedColor", "transparentTagBackground", "transparentDetailedTagBackground", "transparentDetailedTagSelectedItemBackground", "useArrDepTagBgColor", "transparentAcListBackground", "transparentAcListSelectedBackground"]);
+    for (const line of lines)
+        report.push({ section: "symbology", text: `EuroScope option ${line}` });
+    report.push({ section: "symbology", text: `Untagged and Tagged tags: ${s.transparentTagBackground ? "no backgroundColor, so no background (transparent tag background)" : "a background, as the tag background question decided"}. The hovered tag: ${s.transparentDetailedTagBackground ? "no detailedBackgroundColor, so none" : "detailedBackgroundColor, the detailed background colour"}` });
 }
 function neverShownWhy(tagType, level) {
     if (structure_1.UNIDENTIFIED_TYPES.includes(tagType) && level === "tagged")
@@ -306,6 +328,12 @@ function buildRows(context, slot) {
             if (clicks.rightClick)
                 rendered[index].rightClick = clicks.rightClick;
         }
+        const coloured = context.colours ? (0, colours_1.colourRendered)(context.colours, item, slot, rendered, `${where}: ${itemName(provider, item.itemId)}`) : rendered;
+        rendered.splice(0, rendered.length, ...coloured);
+        if (context.colours && provider !== tables_1.EUROSCOPE)
+            report.push({ section: "symbology", text: `${itemName(provider, item.itemId)} is a plugin item: it takes the attention-state colours, as EuroScope gives a plugin item; the plugin's own colouring is not converted` });
+        if (context.colours && provider === tables_1.EUROSCOPE && item.colourMode === 1 && !structure_1.UNIDENTIFIED_TYPES.includes(slot.tagType))
+            report.push({ section: "not carried", text: `${where}: ${itemName(provider, item.itemId)} is coloured by EuroScope's second attention mode (a handoff to me in notified, a handoff from me in assumed, an early notified flight in non concerned); the draft colours it by the style variant` });
         if (item.minimumPosition > 0)
             report.push({ section: "not carried", text: `${where}: ${itemName(provider, item.itemId)} starts at column ${item.minimumPosition} at the earliest; NeoRadar has no minimum position` });
         if (provider === tables_1.EUROSCOPE && item.colourMode >= 2)
@@ -415,7 +443,8 @@ function formatQuestion(question, index, total) {
     const shownWhere = question.where.slice(0, 4);
     lines.push(`  Where: ${shownWhere.join("; ")}${question.where.length > shownWhere.length ? `; and ${question.where.length - shownWhere.length} more` : ""}`);
     optionsOf(question).forEach((option, offset) => lines.push(`  ${offset + 1}) ${option.label}: ${option.differs}`));
-    lines.push("  0) leave out");
+    if (question.kind === "item" || question.kind === "function")
+        lines.push("  0) leave out");
     if (question.kind === "item")
         lines.push('  Or type a catalog item name, or text:"..." for static text.');
     if (question.kind === "function")
@@ -423,13 +452,13 @@ function formatQuestion(question, index, total) {
     return lines.join("\n");
 }
 function optionsOf(question) {
-    return question.items ?? question.actions ?? [];
+    return question.items ?? question.actions ?? question.choices ?? [];
 }
 function formatQuestionsMarkdown(family, questions) {
     const lines = [
         `# ${family.name}: open questions`,
         "",
-        `${questions.length} question(s) need an answer before the draft can be written. Run \`neoradar-cli convert-tags <Tags.txt> --family "${family.name}"\` in a terminal, without --yes, to be asked each one with these candidates; the answers go to the decisions file, so a rerun asks only what is new.`,
+        `${questions.length} question(s) need an answer before the draft can be written. Run the same \`neoradar-cli convert-tags\` command in a terminal, without --yes, to be asked each one with these candidates; the answers go to the decisions file, so a rerun asks only what is new.`,
         "",
     ];
     questions.forEach((question, index) => {
@@ -437,7 +466,8 @@ function formatQuestionsMarkdown(family, questions) {
         question.where.forEach((where) => lines.push(`- ${where}`));
         lines.push("", "Candidates:", "");
         optionsOf(question).forEach((option, offset) => lines.push(`${offset + 1}. \`${option.label}\`: ${option.differs}`));
-        lines.push("0. leave out");
+        if (question.kind === "item" || question.kind === "function")
+            lines.push("0. leave out");
         lines.push("");
     });
     return lines.join("\n");
@@ -447,10 +477,13 @@ function formatReportMarkdown(family, conversion, sourceFile) {
     const sections = [
         ["decision", "Decisions"],
         ["not carried", "Not carried"],
+        ["symbology", "Symbology"],
         ["note", "Notes"],
     ];
     for (const [section, title] of sections) {
         const entries = conversion.report.filter((line) => line.section === section);
+        if (section === "symbology" && entries.length === 0)
+            continue;
         lines.push(`## ${title} (${entries.length})`, "");
         entries.forEach((line) => lines.push(`- ${line.text}`));
         lines.push("");

@@ -1,0 +1,296 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.COLOUR_KEYS = void 0;
+exports.colourQuestions = colourQuestions;
+exports.newColourContext = newColourContext;
+exports.colourRendered = colourRendered;
+exports.colourStyleVariants = colourStyleVariants;
+exports.datablockReport = datablockReport;
+const structure_1 = require("./structure");
+// Built-in items EuroScope colours "information" (0x480d30): radio failure, hijack, squawk error, DUPE, the
+// compound warning, CLAM, RAM, non-RVSM, MSAW and the manual coordination flag.
+const INFORMATION_ITEMS = [6, 7, 18, 27, 42, 65, 67, 68, 77, 89];
+const ASSIGNED_SQUAWK = 60;
+// Coordination-coloured items and the negotiation kind each shows (1 level, 2 point, undefined either).
+const COORDINATION_ITEMS = { 26: undefined, 64: undefined, 28: "2", 48: "2", 51: "2", 29: "1", 31: "1", 49: "1", 52: "1", 75: "1" };
+const UNIDENTIFIED = [0, 1, 2];
+const isBuiltin = (item) => item.itemPlugin === "";
+const NOT_EMERGENCY = ["NOT", [["==", "squawk", "7700"]]];
+exports.COLOUR_KEYS = {
+    redundant: "colour|redundant",
+    intruder: "colour|kIntruder",
+    coordination: "colour|coordination",
+    evenOdd: "colour|even-odd",
+    arrivalsDepartures: "colour|arrivals-departures",
+    arrDepBackground: "colour|arrival-departure-background",
+    tagBackground: "colour|tag-background",
+};
+const ARR_DEP_CHOICES = [
+    { id: "my-airports", label: "isMyArrival and isMyDeparture (an arrival at, a departure from one of my airports)", differs: "EuroScope asks whether the airport has an active arrival or departure runway; NeoRadar whether it is one of my airports" },
+    { id: "station", label: "isArrival and isDeparture (an arrival at, a departure from a station airport)", differs: "EuroScope asks whether the airport has an active arrival or departure runway; NeoRadar whether it is a station airport" },
+    { id: "none", label: "nothing: these items keep the attention colours", differs: "the arrival and departure colours are not used" },
+];
+// What the colouring asks: only what has no exact equivalent and is used by what the draft draws.
+function colourQuestions(symbology, settings, drawn) {
+    const questions = [];
+    const colour = (name) => symbology.datablock.get(name);
+    const correlated = drawn.filter(({ slot, item }) => !UNIDENTIFIED.includes(slot.tagType) && isBuiltin(item));
+    const where = (filter) => [...new Set(correlated.filter(filter).map((entry) => entry.where))];
+    if (colour("redundant")) {
+        questions.push({
+            key: exports.COLOUR_KEYS.redundant,
+            name: "the Datablock colour redundant",
+            shows: "EuroScope's colour for a flight handed off by me (its states 6 and 7) and, in the default colouring, one I am handing off (state 4)",
+            where: [`${symbology.file} line ${colour("redundant").line}`],
+            choices: [
+                { id: "outgoing-transfer", label: "kOutgoingTransfer takes it", differs: "NeoRadar has no state for a flight already handed off; EuroScope's second colouring mode shows a handoff from me in the assumed colour" },
+                { id: "none", label: "not used: kOutgoingTransfer takes the assumed colour", differs: "a handoff from me looks assumed, as in EuroScope's second colouring mode" },
+            ],
+        });
+    }
+    questions.push({
+        key: exports.COLOUR_KEYS.intruder,
+        name: "the colour of the kIntruder attention state",
+        shows: "NeoRadar's kIntruder (in my airspace, not tracked by me) has no EuroScope state of its own",
+        where: [symbology.file],
+        choices: [
+            { id: "non-concerned", label: "non concerned", differs: "as a flight that is not mine" },
+            { id: "notified", label: "notified", differs: "as a flight concerned with my sector" },
+        ],
+    });
+    const coordinationWhere = where(({ item }) => item.itemId in COORDINATION_ITEMS);
+    if (coordinationWhere.length > 0 && ["ongoing requested by me", "ongoing requested by other", "ongoing accepted", "ongoing refused"].some((name) => colour(name))) {
+        questions.push({
+            key: exports.COLOUR_KEYS.coordination,
+            name: "the Datablock coordination colours",
+            shows: "ongoing requested by me, requested by other, accepted and refused, on the sector indicator and the entry and exit point and level items",
+            where: coordinationWhere,
+            choices: [
+                { id: "by-negotiation", label: "copies of each item coloured by coordinationState (2 by me, 1 by other, 3 accepted, 4 refused), a level or point item also by coordinationKind", differs: "NeoRadar holds one negotiation per flight, not one for the entry and one for the exit; a manual (telephone) coordination has no state of its own" },
+                { id: "none", label: "nothing: these items keep the attention colours", differs: "the coordination colours are not used" },
+            ],
+        });
+    }
+    const evenOddWhere = where(({ item }) => item.colourMode === 2);
+    const even = colour("even flight level");
+    const odd = colour("odd flight level");
+    if (evenOddWhere.length > 0 && !(even && odd && sameRgb(even.rgb, odd.rgb))) {
+        questions.push({
+            key: exports.COLOUR_KEYS.evenOdd,
+            name: "the Datablock colours even flight level and odd flight level",
+            shows: "EuroScope picks one by whether the temporary or final altitude in thousands of feet is even or odd",
+            where: evenOddWhere,
+            choices: [
+                { id: "even", label: "the even colour always", differs: "no catalog key gives the parity of a level" },
+                { id: "odd", label: "the odd colour always", differs: "no catalog key gives the parity of a level" },
+                { id: "none", label: "nothing: these items keep the attention colours", differs: "the even and odd colours are not used" },
+            ],
+        });
+    }
+    const arrDepWhere = where(({ item }) => item.colourMode === 9);
+    if (arrDepWhere.length > 0) {
+        questions.push({ key: exports.COLOUR_KEYS.arrivalsDepartures, name: "the Datablock colours arrivals and departures", shows: "EuroScope's colour for a flight to an airport with an active arrival runway, or from one with an active departure runway", where: arrDepWhere, choices: ARR_DEP_CHOICES });
+    }
+    if (settings.useArrDepTagBgColor) {
+        questions.push({ key: exports.COLOUR_KEYS.arrDepBackground, name: "the Datablock colours arrival background and departure background", shows: `EuroScope's tag background for an arrival or a departure (${(0, structure_1.settingLine)(settings, "useArrDepTagBgColor")})`, where: [symbology.file], choices: ARR_DEP_CHOICES });
+    }
+    if (!settings.transparentTagBackground) {
+        questions.push({
+            key: exports.COLOUR_KEYS.tagBackground,
+            name: "the background of an Untagged or Tagged tag",
+            shows: `EuroScope draws one (${(0, structure_1.settingLine)(settings, "transparentTagBackground")}); the study does not say which colour`,
+            where: [symbology.file],
+            choices: [
+                { id: "detailed-background", label: "the detailed background colour", differs: "the colour EuroScope uses for this is not known" },
+                { id: "none", label: "no background", differs: "as with a transparent tag background" },
+            ],
+        });
+    }
+    return questions;
+}
+const sameRgb = (a, b) => a.every((value, index) => value === b[index]);
+function newColourContext(symbology, settings, choice) {
+    return { symbology, settings, choice, uses: new Map() };
+}
+function use(context, name, what) {
+    const entry = context.symbology.datablock.get(name);
+    if (!entry)
+        return undefined;
+    if (!context.uses.has(name))
+        context.uses.set(name, new Set());
+    context.uses.get(name).add(what);
+    return entry.rgb;
+}
+// The branches an item's colour takes, in EuroScope's order; none: the style variant's colour stands.
+function branches(context, item, slot, label) {
+    if (!isBuiltin(item) || UNIDENTIFIED.includes(slot.tagType))
+        return [];
+    const mode = item.colourMode;
+    if (mode === 2) {
+        const even = context.symbology.datablock.get("even flight level");
+        const odd = context.symbology.datablock.get("odd flight level");
+        if (even && odd && sameRgb(even.rgb, odd.rgb)) {
+            use(context, "odd flight level", `${label} (colouring even/odd level, the same colour as even)`);
+            return [{ color: use(context, "even flight level", `${label} (colouring even/odd level)`) }];
+        }
+        const picked = context.choice(exports.COLOUR_KEYS.evenOdd);
+        if (picked === "even" || picked === "odd")
+            return [{ color: use(context, `${picked} flight level`, `${label} (colouring even/odd level, always ${picked})`) }].filter((branch) => branch.color);
+        return [];
+    }
+    if (mode === 9) {
+        const picked = context.choice(exports.COLOUR_KEYS.arrivalsDepartures);
+        if (picked !== "my-airports" && picked !== "station")
+            return [];
+        const [arrival, departure] = picked === "my-airports" ? ["isMyArrival", "isMyDeparture"] : ["isArrival", "isDeparture"];
+        const result = [];
+        const arrivalColour = use(context, "arrivals", `${label} while ${arrival} is 1`);
+        if (arrivalColour)
+            result.push({ when: ["==", arrival, "1"], color: arrivalColour });
+        const departureColour = use(context, "departures", `${label} while ${departure} is 1`);
+        if (departureColour)
+            result.push({ when: ["==", departure, "1"], color: departureColour });
+        return result;
+    }
+    if (mode >= 3 && mode <= 8) {
+        const color = use(context, `user ${mode - 2}`, label);
+        return color ? [{ color }] : [];
+    }
+    if (INFORMATION_ITEMS.includes(item.itemId)) {
+        const color = use(context, "information", label);
+        return color ? [{ color }] : [];
+    }
+    if (item.itemId === ASSIGNED_SQUAWK) {
+        const color = use(context, "information", `${label} while squawkMatchesAssigned is 0`);
+        return color ? [{ when: ["==", "squawkMatchesAssigned", "0"], color }] : [];
+    }
+    if (item.itemId in COORDINATION_ITEMS && context.choice(exports.COLOUR_KEYS.coordination) === "by-negotiation") {
+        const kind = COORDINATION_ITEMS[item.itemId];
+        const states = [
+            ["2", "ongoing requested by me", true],
+            ["1", "ongoing requested by other", true],
+            ["3", "ongoing accepted", !context.settings.doNotUseAcceptedColor],
+            ["4", "ongoing refused", !context.settings.doNotUseRefusedColor],
+        ];
+        const result = [];
+        for (const [state, name, used] of states) {
+            if (!used)
+                continue;
+            const condition = ["==", "coordinationState", state];
+            const when = kind ? ["AND", [condition, ["==", "coordinationKind", kind]]] : condition;
+            const color = use(context, name, `${label} while coordinationState is ${state}${kind ? ` and coordinationKind ${kind}` : ""}`);
+            if (color)
+                result.push({ when, color });
+        }
+        return result;
+    }
+    return [];
+}
+// The rendered items with their EuroScope colour: one copy per colour, guarded so squawk 7700 always falls to the
+// emergency style variant, and one uncoloured copy for the rest. An item with no colour of its own is unchanged.
+function colourRendered(context, item, slot, rendered, label) {
+    const found = branches(context, item, slot, label);
+    if (found.length === 0)
+        return rendered;
+    const result = [];
+    for (const render of rendered) {
+        const own = render.applyWhen;
+        for (const branch of found) {
+            const parts = [...(own ? [own] : []), ...(branch.when ? [branch.when] : []), NOT_EMERGENCY];
+            result.push({ ...render, applyWhen: parts.length === 1 ? parts[0] : ["AND", parts], color: [...branch.color] });
+        }
+        const coloured = found.filter((branch) => branch.when).map((branch) => branch.when);
+        const rest = coloured.length === 0 ? ["==", "squawk", "7700"] : ["OR", [["==", "squawk", "7700"], ["NOT", coloured]]];
+        result.push({ ...render, applyWhen: own ? ["AND", [own, rest]] : rest });
+    }
+    return result;
+}
+// Style variants, first match wins: an unidentified track, squawk 7700, any arrival and departure backgrounds,
+// then the attention states. Every one carries the detailed background unless that is transparent.
+function colourStyleVariants(context) {
+    const { settings } = context;
+    const backgrounds = {};
+    if (!settings.transparentDetailedTagBackground) {
+        const detailed = use(context, "detailed background", `detailedBackgroundColor of every style variant (${(0, structure_1.settingLine)(settings, "transparentDetailedTagBackground")})`);
+        if (detailed)
+            backgrounds.detailedBackgroundColor = detailed;
+    }
+    if (!settings.transparentTagBackground && context.choice(exports.COLOUR_KEYS.tagBackground) === "detailed-background") {
+        const normal = use(context, "detailed background", "backgroundColor of every style variant (a tag background, chosen)");
+        if (normal)
+            backgrounds.backgroundColor = normal;
+    }
+    const variants = [];
+    const nonConcerned = use(context, "non concerned", "textColor of every style variant, and kUnconcerned");
+    const unidentified = { description: "EuroScope: an unidentified track's items are all non concerned", applyWhen: ["in", "correlationState", "0 1"], ...(nonConcerned ? { textColor: nonConcerned } : {}), ...backgrounds };
+    variants.push(unidentified);
+    const emergency = use(context, "emergency", "textColor while squawk is 7700, the style variant ahead of the attention colours");
+    if (emergency)
+        variants.push({ description: "EuroScope: squawk 7700 makes every item emergency", applyWhen: ["==", "squawk", "7700"], textColor: emergency, ...backgrounds });
+    const forState = {};
+    const set = (state, name) => {
+        const color = use(context, name, `textColorForState ${state}`);
+        if (color)
+            forState[state] = color;
+    };
+    set("kUnconcerned", "non concerned");
+    set("kNotified", "notified");
+    set("kConcerned", "notified");
+    set("kIncomingTransfer", "transfer to me initiated");
+    set("kAssumed", "assumed");
+    if (context.choice(exports.COLOUR_KEYS.redundant) === "outgoing-transfer")
+        set("kOutgoingTransfer", "redundant");
+    else
+        set("kOutgoingTransfer", "assumed");
+    set("kIntruder", context.choice(exports.COLOUR_KEYS.intruder) === "notified" ? "notified" : "non concerned");
+    const attention = { ...(nonConcerned ? { textColor: nonConcerned } : {}), textColorForState: forState, ...backgrounds };
+    if (settings.useArrDepTagBgColor) {
+        const picked = context.choice(exports.COLOUR_KEYS.arrDepBackground);
+        if (picked === "my-airports" || picked === "station") {
+            const [arrival, departure] = picked === "my-airports" ? ["isMyArrival", "isMyDeparture"] : ["isArrival", "isDeparture"];
+            const arrivalBackground = use(context, "arrival background", `backgroundColor of the style variant for ${arrival}`);
+            if (arrivalBackground)
+                variants.push({ description: "EuroScope: an arrival's tag background", applyWhen: ["==", arrival, "1"], ...attention, backgroundColor: arrivalBackground });
+            const departureBackground = use(context, "departure background", `backgroundColor of the style variant for ${departure}`);
+            if (departureBackground)
+                variants.push({ description: "EuroScope: a departure's tag background", applyWhen: ["==", departure, "1"], ...attention, backgroundColor: departureBackground });
+        }
+    }
+    variants.push({ description: "EuroScope: the attention-state colours", ...attention });
+    return variants;
+}
+const STYLE_NAMES = ["solid", "dash", "dot", "dash-dot", "dash-dot-dot"];
+// One line per Datablock entry: its colour and what it became, or why it is not carried.
+function datablockReport(context) {
+    const { symbology, settings } = context;
+    const notLabel = {
+        "active item background": settings.transparentDetailedTagSelectedItemBackground
+            ? `not used: ${(0, structure_1.settingLine)(settings, "transparentDetailedTagSelectedItemBackground")}, and NeoRadar has no per-item hover highlight`
+            : `not carried: NeoRadar has no per-item hover highlight (${(0, structure_1.settingLine)(settings, "transparentDetailedTagSelectedItemBackground")})`,
+        "AC list background": `not a label setting: an aircraft list's style in lists.yaml (${(0, structure_1.settingLine)(settings, "transparentAcListBackground")})`,
+        "AC list selected background": `not a label setting: an aircraft list's style in lists.yaml (${(0, structure_1.settingLine)(settings, "transparentAcListSelectedBackground")})`,
+        "dimmed at conflict detection": "not a label setting: the conflict detection display",
+        "SCTA warning rectangle": "not a label setting: STCA visuals belong to the mapstyle or policy",
+        "SCTA CFL used warning rectangle": "not a label setting: STCA visuals belong to the mapstyle or policy",
+        "SCTA warning leader": "not a label setting: STCA visuals belong to the mapstyle or policy",
+        "SCTA CFL used warning leader": "not a label setting: STCA visuals belong to the mapstyle or policy",
+    };
+    const lines = [];
+    for (const entry of symbology.datablock.values()) {
+        const uses = context.uses.get(entry.name);
+        const became = uses && uses.size > 0 ? [...uses].join("; ") : notLabel[entry.name] ?? unusedWhy(entry, settings);
+        lines.push(`Datablock:${entry.name} (line ${entry.line}) rgb(${entry.rgb.join(", ")}): ${became}. ${extras(entry)}`);
+    }
+    return lines;
+}
+function unusedWhy(entry, settings) {
+    if (entry.name === "detailed background")
+        return `not used: ${(0, structure_1.settingLine)(settings, "transparentDetailedTagBackground")}`;
+    if (entry.name === "arrival background" || entry.name === "departure background")
+        return `not used: ${(0, structure_1.settingLine)(settings, "useArrDepTagBgColor")}`;
+    if (entry.name.startsWith("ongoing "))
+        return "not used: no drawn item is coordination coloured, or the coordination colours were left out";
+    return "used by no item the draft draws";
+}
+const extras = (entry) => `Size ${entry.size} not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight ${entry.lineWeight}, line style ${STYLE_NAMES[entry.lineStyle] ?? entry.lineStyle} and text alignment ${entry.textAlign} are not label settings`;
+//# sourceMappingURL=colours.js.map

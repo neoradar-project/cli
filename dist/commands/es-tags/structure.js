@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.typeName = exports.GROUND_NO_RADAR = exports.GROUND_S_MODE = exports.FLIGHT_PLAN_TRACK = exports.UNIDENTIFIED_TYPES = exports.RADAR_TYPE_SELECTORS = exports.defaultStructure = exports.DEFAULT_SOURCE = void 0;
+exports.typeName = exports.GROUND_NO_RADAR = exports.GROUND_S_MODE = exports.FLIGHT_PLAN_TRACK = exports.UNIDENTIFIED_TYPES = exports.RADAR_TYPE_SELECTORS = exports.defaultStructure = exports.LEVEL_SETTINGS = exports.settingLine = exports.settingKey = exports.DEFAULT_SOURCE = void 0;
 exports.defaultSettings = defaultSettings;
 exports.readEsSettings = readEsSettings;
 exports.settingLines = settingLines;
@@ -12,27 +12,33 @@ exports.typesLeftOut = typesLeftOut;
 exports.levelStates = levelStates;
 const fs_1 = __importDefault(require("fs"));
 const tags_file_1 = require("./tags-file");
-const SETTING_KEYS = [
-    ["allowAssumedTagDown", "m_AllowAssumedACTagDown"],
-    ["allowConcernedTagDown", "m_AllowConcernedACTagDown"],
-    ["allowCorrelatedTagDown", "m_AllowCorrelatedTAGDown"],
-    ["showDetailedOverUntagged", "m_ShowDetailedOverUntagged"],
+// The setting's key in the file and the UK AC screen's value (Settings/AC/AC_General.txt), the default.
+const SETTINGS = [
+    ["allowAssumedTagDown", "m_AllowAssumedACTagDown", false],
+    ["allowConcernedTagDown", "m_AllowConcernedACTagDown", true],
+    ["allowCorrelatedTagDown", "m_AllowCorrelatedTAGDown", true],
+    ["showDetailedOverUntagged", "m_ShowDetailedOverUntagged", true],
+    ["doNotUseAcceptedColor", "m_DoNotUseAcceptedColor", false],
+    ["doNotUseRefusedColor", "m_DoNotUseRefusedColor", false],
+    ["transparentTagBackground", "m_TransparentTagBackground", true],
+    ["transparentDetailedTagBackground", "m_TransparentDetailedTagBackground", false],
+    ["transparentDetailedTagSelectedItemBackground", "m_TransparentDetailedTagSelectedItemBackground", true],
+    ["useArrDepTagBgColor", "m_UseArrDepTagBgColor", false],
+    ["transparentAcListBackground", "SET_TransparentAcListBackground", true],
+    ["transparentAcListSelectedBackground", "m_TransparentAcListSelectedBackground", false],
 ];
-// The UK AC screen's values (Settings/AC/AC_General.txt).
-const DEFAULTS = {
-    allowAssumedTagDown: false,
-    allowConcernedTagDown: true,
-    allowCorrelatedTagDown: true,
-    showDetailedOverUntagged: true,
-};
 exports.DEFAULT_SOURCE = "default, the UK AC screen's value";
+const settingKey = (name) => SETTINGS.find(([candidate]) => candidate === name)[1];
+exports.settingKey = settingKey;
 function defaultSettings() {
-    const sources = {};
-    for (const [name] of SETTING_KEYS)
-        sources[name] = exports.DEFAULT_SOURCE;
-    return { ...DEFAULTS, sources };
+    const settings = { sources: {} };
+    for (const [name, , value] of SETTINGS) {
+        settings[name] = value;
+        settings.sources[name] = exports.DEFAULT_SOURCE;
+    }
+    return settings;
 }
-// Reads the four options from a EuroScope General settings file (key:value lines); an option the file does not
+// Reads the options from a EuroScope General settings file (key:value lines); an option the file does not
 // hold keeps its default, and a value other than 0 or 1 is refused.
 function readEsSettings(file) {
     const settings = defaultSettings();
@@ -43,7 +49,7 @@ function readEsSettings(file) {
         if (separator < 0)
             return;
         const key = line.slice(0, separator).trim();
-        const known = SETTING_KEYS.find(([, settingKey]) => settingKey === key);
+        const known = SETTINGS.find(([, settingKey]) => settingKey === key);
         if (!known)
             return;
         const value = line.slice(separator + 1).trim();
@@ -54,10 +60,13 @@ function readEsSettings(file) {
     });
     return settings;
 }
-function settingLines(settings) {
-    return SETTING_KEYS.map(([name, key]) => `${key}: ${settings[name] ? 1 : 0} (${settings.sources[name]})`);
+const settingLine = (settings, name) => `${(0, exports.settingKey)(name)}: ${settings[name] ? 1 : 0} (${settings.sources[name]})`;
+exports.settingLine = settingLine;
+function settingLines(settings, names) {
+    return names.map((name) => (0, exports.settingLine)(settings, name));
 }
-const defaultStructure = () => ({ screen: "radar", noRadar: false, settings: defaultSettings() });
+exports.LEVEL_SETTINGS = ["allowAssumedTagDown", "allowConcernedTagDown", "allowCorrelatedTagDown", "showDetailedOverUntagged"];
+const defaultStructure = () => ({ settings: defaultSettings() });
 exports.defaultStructure = defaultStructure;
 const MODE_S = ["AND", [[">=", "radarCoverage", "4"], ["in", "surveillanceCapability", "3 4"]]];
 const FILED_MODE_S = ["in", "surveillanceCapability", "3 4"];
@@ -74,25 +83,15 @@ exports.UNIDENTIFIED_TYPES = [0, 1, 2];
 exports.FLIGHT_PLAN_TRACK = 5;
 exports.GROUND_S_MODE = 6;
 exports.GROUND_NO_RADAR = 7;
-// The tag types the screen draws: the five radar types on a radar screen, the one ground type on a ground screen.
-function usedTypes(structure) {
-    if (structure.screen === "ground")
-        return [{ tagType: structure.noRadar ? exports.GROUND_NO_RADAR : exports.GROUND_S_MODE }];
+// The converter writes the airborne section alone, from the five radar types.
+function usedTypes() {
     return [0, 1, 2, 3, 4].map((tagType) => ({ tagType, applyWhen: exports.RADAR_TYPE_SELECTORS[tagType] }));
 }
-function typesLeftOut(structure) {
-    const leftOut = [{ tagType: exports.FLIGHT_PLAN_TRACK, why: "NeoRadar draws no flight-plan-only track" }];
-    if (structure.screen === "radar") {
-        leftOut.push({ tagType: exports.GROUND_S_MODE, why: "EuroScope uses it only on a screen in a ground mode, and this is a radar screen (--screen radar)" });
-        leftOut.push({ tagType: exports.GROUND_NO_RADAR, why: "EuroScope uses it only on a screen in a ground mode, and this is a radar screen (--screen radar)" });
-    }
-    else {
-        const other = structure.noRadar ? exports.GROUND_S_MODE : exports.GROUND_NO_RADAR;
-        leftOut.push({ tagType: other, why: structure.noRadar ? "the screen has no radar (--no-radar)" : "the screen has radar (no --no-radar)" });
-        for (const tagType of [0, 1, 2, 3, 4])
-            leftOut.push({ tagType, why: "EuroScope uses the radar types only on a radar screen, and this is a ground screen (--screen ground)" });
-    }
-    return leftOut;
+function typesLeftOut() {
+    return [
+        { tagTypes: [exports.FLIGHT_PLAN_TRACK], why: "NeoRadar draws no flight-plan-only track" },
+        { tagTypes: [exports.GROUND_S_MODE, exports.GROUND_NO_RADAR], why: "ground tags are authored separately: a Tags.txt cannot describe NeoRadar's ground section" },
+    ];
 }
 const NOT_ASSUMED = ["kUnconcerned", "kNotified", "kIntruder", "kConcerned"];
 const ASSUMED = ["kIncomingTransfer", "kAssumed", "kOutgoingTransfer"];
