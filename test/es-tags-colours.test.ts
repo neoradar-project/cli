@@ -145,7 +145,8 @@ test("the fixture family with its symbology converts to the golden airborne sect
   const fam = family();
   const conversion = convertFamily(fam, planQuestions(fam, structure()), colourDecisions(), structure());
   const section = `${JSON.stringify(conversion.section, null, 2)}\n`;
-  const report = formatReportMarkdown(fam, conversion, "Tags.txt").split(fixtures).join("<fixtures>");
+  // The fixture folder is the machine's, and its separator the platform's.
+  const report = formatReportMarkdown(fam, conversion, "Tags.txt").split(fixtures + path.sep).join("<fixtures>/");
   const goldenSection = path.join(fixtures, "Fixture.symbology.airborne.json");
   const goldenReport = path.join(fixtures, "Fixture.symbology.report.md");
   if (process.env.NEORADAR_UPDATE_ES_TAGS_GOLDEN === "1") {

@@ -104,7 +104,7 @@ Source: Tags.txt, TAGFAMILY Fixture (line 2).
 - Datablock:dimmed at conflict detection (line 32) rgb(80, 80, 80): not a label setting: the conflict detection display. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
 - Datablock:SCTA warning rectangle (line 33) rgb(255, 0, 0): not a label setting: STCA visuals belong to the mapstyle or policy. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
 - Datablock:SCTA warning leader (line 34) rgb(255, 0, 0): not a label setting: STCA visuals belong to the mapstyle or policy. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style dash-dot and text alignment 7 are not label settings
-- The other sections of <fixtures>\Symbology.txt are not label settings and are not read: Airports (1), Fixes (1)
+- The other sections of <fixtures>/Symbology.txt are not label settings and are not read: Airports (1), Fixes (1)
 - EuroScope option m_DoNotUseAcceptedColor: 0 (default, the UK AC screen's value)
 - EuroScope option m_DoNotUseRefusedColor: 0 (default, the UK AC screen's value)
 - EuroScope option m_TransparentTagBackground: 1 (default, the UK AC screen's value)
