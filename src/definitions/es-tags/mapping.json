@@ -1,0 +1,387 @@
+{
+  "$comment": "How each EuroScope or plugin tag item and tag function becomes NeoRadar labels.json. Keys are '<plugin>|<id>', the plugin being the name a TAGITEM line carries ('EuroScope' for a built-in id). kind exact: written without asking. kind near: asked, these candidates offered first, each saying how it differs. Anything not listed here is asked with candidates ranked by what it shows. Item renders are one or more labels.json tag items, catalog keys only.",
+  "sources": {
+    "euroscope": "EuroScope 3.2.3.2 reverse-engineering study (euroscope-builtin.json source)",
+    "topsky": "TopSky plugin for EuroScope 2.6: General (Setup A) Appendix 1 for what an item shows, Developer Guide 1.7.1 for (2+), (0-1) and (unselected track)",
+    "client": "@client ExpressionCatalog and TagClickActions"
+  },
+  "items": {
+    "EuroScope|0": { "kind": "lineBreak" },
+    "EuroScope|33": { "kind": "lineBreakIfNotEmpty" },
+    "EuroScope|1": { "kind": "staticText" },
+    "EuroScope|2": { "kind": "exact", "render": [{ "itemName": "squawk" }] },
+    "EuroScope|5": { "kind": "exact", "render": [{ "itemName": "text", "value": "EMG", "applyWhen": ["==", "squawk", "7700"] }] },
+    "EuroScope|6": { "kind": "exact", "render": [{ "itemName": "text", "value": "RAD", "applyWhen": ["==", "squawk", "7600"] }] },
+    "EuroScope|7": { "kind": "exact", "render": [{ "itemName": "text", "value": "HIJ", "applyWhen": ["==", "squawk", "7500"] }] },
+    "EuroScope|9": { "kind": "exact", "render": [{ "itemName": "callsign" }] },
+    "EuroScope|13": { "kind": "exact", "render": [{ "itemName": "groundSpeed", "prefix": "N", "padWithZeroLeft": 3 }] },
+    "EuroScope|15": { "kind": "exact", "render": [{ "itemName": "ownedByID", "placeholder": "--" }] },
+    "EuroScope|16": { "kind": "exact", "render": [{ "itemName": "acShortType" }] },
+    "EuroScope|17": { "kind": "exact", "render": [{ "itemName": "destination" }] },
+    "EuroScope|18": { "kind": "exact", "render": [{ "itemName": "assignedSquawk", "prefix": "A", "applyWhen": ["AND", [["==", "squawkMatchesAssigned", "0"], ["notEmpty", "assignedSquawk"]]] }] },
+    "EuroScope|19": { "kind": "exact", "render": [{ "itemName": "scratchpad" }] },
+    "EuroScope|20": { "kind": "exact", "render": [{ "itemName": "temporaryAltitude", "format": "altitude", "placeholder": "---" }], "note": "An ILS or visual approach clearance reads 1 or 2 where EuroScope draws its glyph; a package maps them with its own rule." },
+    "EuroScope|21": { "kind": "exact", "render": [{ "itemName": "text", "value": "I", "applyWhen": ["notEmpty", "scratchpad"] }] },
+    "EuroScope|26": { "kind": "exact", "render": [{ "itemName": "sectorIndicator" }] },
+    "EuroScope|27": { "kind": "exact", "render": [{ "itemName": "text", "value": "DUPE", "applyWhen": ["==", "isDuplicateSquawk", "1"] }] },
+    "EuroScope|29": { "kind": "exact", "render": [{ "itemName": "sectorEntryExitLevel", "format": "flightLevel" }] },
+    "EuroScope|34": { "kind": "exact", "render": [{ "itemName": "assignedDirect" }] },
+    "EuroScope|39": { "kind": "exact", "render": [{ "itemName": "text", "value": "TSSR" }] },
+    "EuroScope|40": { "kind": "exact", "render": [{ "itemName": "groundSpeed", "padWithZeroLeft": 3 }] },
+    "EuroScope|52": { "kind": "exact", "render": [{ "itemName": "sectorExitLevel", "format": "flightLevel" }] },
+    "EuroScope|55": { "kind": "exact", "render": [{ "itemName": "star" }] },
+    "EuroScope|56": { "kind": "exact", "render": [{ "itemName": "sid" }] },
+    "EuroScope|60": { "kind": "exact", "render": [{ "itemName": "assignedSquawk" }] },
+    "EuroScope|61": { "kind": "exact", "render": [{ "itemName": "origin" }] },
+    "EuroScope|63": { "kind": "exact", "render": [{ "itemName": "flightRule" }] },
+    "EuroScope|66": { "kind": "exact", "render": [{ "itemName": "scratchpad", "placeholder": "TXT" }] },
+    "EuroScope|35": { "kind": "sameAs", "of": "EuroScope|13" },
+    "EuroScope|36": { "kind": "sameAs", "of": "EuroScope|30" },
+    "EuroScope|37": { "kind": "sameAs", "of": "EuroScope|17" },
+    "EuroScope|38": { "kind": "sameAs", "of": "EuroScope|16" },
+    "EuroScope|41": { "kind": "sameAs", "of": "EuroScope|40" },
+    "EuroScope|79": { "kind": "sameAs", "of": "EuroScope|78" },
+    "EuroScope|92": { "kind": "sameAs", "of": "EuroScope|25" },
+    "EuroScope|4": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "computedAltitude", "format": "altitude" }], "differs": "truncates to hundreds of feet where EuroScope rounds; at or below the transition altitude it is the QNH altitude to 25 ft first" }
+    ] },
+    "EuroScope|10": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "icaoWakeCategory" }], "differs": "the filed ICAO letter; EuroScope draws the symbol its settings give each category" }
+    ] },
+    "EuroScope|11": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "voiceType", "mapping": { "0": "  ", "1": "/r", "2": "/t" } }], "differs": "an unknown capability reads as voice" }
+    ] },
+    "EuroScope|12": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "verticalSpeed", "applyWhen": ["NOT", [["==", "isLevel", "1"]]] }], "differs": "the rate in ft/min, signed, where EuroScope shows hundreds of ft/min unsigned" }
+    ] },
+    "EuroScope|14": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "futureOwnerCallsign" }], "differs": "the next owner's callsign (set next, else predicted), not the position ID of a handoff in progress" }
+    ] },
+    "EuroScope|22": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "plannedFlightLevel", "format": "flightLevel" }], "differs": "the filed level, which a controller's final altitude amends; EuroScope also steps to the next level filed in the route" }
+    ] },
+    "EuroScope|23": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "computedAssignedSpeed", "placeholder": "ASP" }], "differs": "the first two digits of the speed (25 for 250 kt), M and the Mach, HS for high speed; EuroScope shows S and the whole IAS" },
+      { "render": [{ "itemName": "assignedSpeed", "prefix": "S", "placeholder": "ASP" }], "differs": "a Mach assignment shows ASP" }
+    ] },
+    "EuroScope|24": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "assignedVerticalRate", "prefix": "R", "placeholder": "ARC" }], "differs": "the rate as stored, in ft/min" }
+    ] },
+    "EuroScope|25": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "assignedDirect" }, { "itemName": "assignedHeading", "prefix": "H", "padWithZeroLeft": 3, "placeholder": "AHDG", "applyWhen": ["isEmpty", "assignedDirect"] }], "differs": "two items: the direct-to point, else H and the heading, else AHDG" }
+    ] },
+    "EuroScope|28": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "sectorEntryExitPoint", "placeholder": "COPX" }], "differs": "blank when no point is ahead, shown as COPX; EuroScope first falls back to the first COPX name on the route" }
+    ] },
+    "EuroScope|30": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "firExitPoint" }], "differs": "the point the route leaves the FIR by the client's sector data, not the first FIR_COPX line" }
+    ] },
+    "EuroScope|32": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "temporaryAltitude", "format": "altitude" }], "differs": "always shown; EuroScope hides it while it equals the sector entry/exit level, and no catalog key compares the two" }
+    ] },
+    "EuroScope|42": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "alertText" }], "differs": "the highest alert of NeoRadar's own nets in the policy's order, worded by the net" }
+    ] },
+    "EuroScope|43": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "clearedFlightLevel", "format": "altitude", "placeholder": "" }], "differs": "an ILS or visual approach clearance shows its code 1 or 2 where EuroScope draws its glyph" },
+      { "render": [{ "itemName": "computedCFL", "format": "altitude" }], "differs": "blank while within 80 ft of the actual altitude; EuroScope shows it whenever one is set" }
+    ] },
+    "EuroScope|44": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "computedAssignedSpeed" }], "differs": "the first two digits of the speed (25 for 250 kt), M and the Mach, HS for high speed; EuroScope shows S and the whole IAS" },
+      { "render": [{ "itemName": "assignedSpeed", "prefix": "S", "placeholder": "" }], "differs": "a Mach assignment shows nothing" }
+    ] },
+    "EuroScope|45": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "assignedVerticalRate", "prefix": "R", "placeholder": "" }], "differs": "the rate as stored, in ft/min" }
+    ] },
+    "EuroScope|46": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "assignedDirect" }, { "itemName": "assignedHeading", "prefix": "H", "padWithZeroLeft": 3, "placeholder": "", "applyWhen": ["isEmpty", "assignedDirect"] }], "differs": "two items: the direct-to point, else H and the heading" }
+    ] },
+    "EuroScope|47": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "depRunway", "applyWhen": ["==", "isDeparture", "1"] }, { "itemName": "arrRunway", "applyWhen": ["NOT", [["==", "isDeparture", "1"]]] }], "differs": "departure is the client's isDeparture (from one of the station's airports), not EuroScope's own classification" }
+    ] },
+    "EuroScope|48": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "sectorEntryPoint", "placeholder": "COPN" }], "differs": "the client's entry into our airspace from the coordination summary; blank when none, shown as COPN" }
+    ] },
+    "EuroScope|49": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "sectorEntryLevel", "format": "flightLevel" }], "differs": "falls back to the filed cruise level where EuroScope shows nothing past the ESE level" }
+    ] },
+    "EuroScope|50": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "sectorEntryTime" }], "differs": "the predicted entry crossing time, not the agreed point's minute" }
+    ] },
+    "EuroScope|51": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "sectorExitPoint", "placeholder": "COPX" }], "differs": "blank when none, shown as COPX; EuroScope first falls back to the first COPX name on the route" }
+    ] },
+    "EuroScope|53": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "sectorExitTime" }], "differs": "the predicted exit crossing time, not the agreed point's minute" }
+    ] },
+    "EuroScope|59": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "groundStatus" }], "differs": "a numeric code; the package's mapping gives the letters" }
+    ] },
+    "EuroScope|64": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "sectorIndicator" }], "differs": "the client's sector indicator, whose ID/frequency switch has no toggle" }
+    ] },
+    "EuroScope|67": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "text", "value": "CLAM", "applyWhen": [">=", "alertClam", "1"] }], "differs": "NeoRadar's own CLAM net, policy.json safetyNets.clam" }
+    ] },
+    "EuroScope|68": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "text", "value": "RAM", "applyWhen": [">=", "alertRam", "1"] }], "differs": "NeoRadar's own RAM net, measured against the leg the server's route expansion gives" }
+    ] },
+    "EuroScope|75": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "sectorEntryExitLevel", "format": "flightLevel" }], "differs": "always shown; EuroScope hides it while it equals the cleared level and marks a level not yet reached" }
+    ] },
+    "EuroScope|76": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "icaoWakeCategory", "prefix": "/" }], "differs": "the filed ICAO letter, not EuroScope's configured symbol" }
+    ] },
+    "EuroScope|78": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "acShortType" }, { "itemName": "icaoWakeCategory", "prefix": "/" }], "differs": "the filed ICAO wake letter, not EuroScope's configured symbol" }
+    ] },
+    "EuroScope|80": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "voiceType", "mapping": { "0": "", "1": "/r", "2": "/t" } }], "differs": "an unknown capability reads as voice, where EuroScope shows /?" }
+    ] },
+    "EuroScope|81": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "callsign", "truncate": [0, 3] }], "differs": "always the first three letters; EuroScope shows ??? when the airline has no record in ICAO_Airlines.txt" }
+    ] },
+    "EuroScope|89": { "kind": "near", "candidates": [
+      { "render": [{ "itemName": "text", "value": "MSAW", "applyWhen": [">=", "alertMsaw", "1"] }], "differs": "NeoRadar's own MSAW net over datasets/msaw.geojson" }
+    ] },
+    "TopSky plugin|72": { "kind": "exact", "render": [], "note": "TopSky's marker for an untagged or tagged tag; it draws nothing." },
+    "TopSky plugin|78": { "kind": "exact", "render": [], "note": "TopSky's marker for a detailed tag; it draws nothing." },
+    "TopSky plugin|22": { "kind": "near", "shows": "The callsign; < first when the label is minimised, + after it for several aircraft, * after it for a primary or non-discrete track, in brackets when CPDLC connected", "candidates": [
+      { "render": [{ "itemName": "callsign" }], "differs": "the callsign alone, without TopSky's <, +, * or CPDLC brackets" }
+    ] },
+    "TopSky plugin|23": { "kind": "near", "shows": "The alert: MSAW, APW, AIW, CLAM, RAM, MTCD or DUPE, in that priority", "candidates": [
+      { "render": [{ "itemName": "alertText" }], "differs": "the highest alert of NeoRadar's own nets in policy.json safetyNets.priority, which also holds STCA, TCT, BUST, RIMCAS and the emergency squawk" }
+    ] },
+    "TopSky plugin|24": { "kind": "near", "shows": "As ALRT, only while the track is in a state other than unconcerned or notified", "candidates": [
+      { "render": [{ "itemName": "alertText", "applyWhen": ["NOT", [["in", "attentionState", "0 1"]]] }], "differs": "the board's highest alert; TopSky's track states are read as NeoRadar attention states other than unconcerned (0) and notified (1)" }
+    ] },
+    "TopSky plugin|40": { "kind": "near", "shows": "The ground speed, 3 digits in knots (K and km/h in metric)", "candidates": [
+      { "render": [{ "itemName": "groundSpeed", "padWithZeroLeft": 3 }], "differs": "the pilot client's reported ground speed; TopSky may use its own calculation (Local Settings) and shows km/h in metric" }
+    ] },
+    "TopSky plugin|114": { "kind": "near", "shows": "As GS, in the unselected label", "candidates": [
+      { "render": [{ "itemName": "groundSpeed", "padWithZeroLeft": 3 }], "differs": "the pilot client's reported ground speed; TopSky may use its own calculation (Local Settings) and shows km/h in metric" }
+    ] },
+    "TopSky plugin|43": { "kind": "near", "shows": "The cleared flight level; CA or VA for an approach clearance; the field name CFL when none in the selected label", "candidates": [
+      { "render": [{ "itemName": "clearedFlightLevel", "format": "altitude", "placeholder": "CFL" }], "differs": "an approach clearance shows its code 1 or 2 where TopSky shows CA or VA" },
+      { "render": [{ "itemName": "computedCFL", "format": "altitude" }], "differs": "blank within 80 ft of the actual altitude" }
+    ] },
+    "TopSky plugin|246": { "kind": "near", "shows": "The cleared flight level in the unselected label, hidden while equal to the AFL, only while the track is in a state other than unconcerned or notified", "candidates": [
+      { "render": [{ "itemName": "computedCFL", "format": "altitude", "applyWhen": ["NOT", [["in", "attentionState", "0 1"]]] }], "differs": "blank within 80 ft of the actual altitude where TopSky hides it when equal; an approach clearance shows its code 1 or 2 where TopSky shows CA or VA; TopSky's states read as attention states" }
+    ] },
+    "TopSky plugin|50": { "kind": "near", "shows": "In the unselected label: the PEL for a flight in the coordinated or ongoing coordination state, else the CFL; hidden while equal to the AFL", "candidates": [
+      { "render": [{ "itemName": "sectorEntryLevel", "format": "flightLevel", "applyWhen": ["in", "attentionState", "1 6"] }, { "itemName": "computedCFL", "format": "altitude", "applyWhen": ["NOT", [["in", "attentionState", "1 6"]]] }], "differs": "two items switched by attention state: TopSky's coordinated and ongoing coordination states are read as notified (1) and concerned (6); the PEL is the entry level of the client's coordination summary" },
+      { "render": [{ "itemName": "computedCFL", "format": "altitude" }], "differs": "the CFL alone, never the PEL" },
+      { "render": [{ "itemName": "sectorEntryLevel", "format": "flightLevel" }], "differs": "the planned entry level alone, never the CFL" }
+    ] },
+    "TopSky plugin|64": { "kind": "near", "shows": "The planned entry level in the unselected label, hidden while equal to the AFL with no coordination ongoing; CA or VA for an approach clearance", "candidates": [
+      { "render": [{ "itemName": "sectorEntryLevel", "format": "flightLevel" }], "differs": "always shown, falling back to the filed cruise level; the entry level of the client's coordination summary" }
+    ] },
+    "TopSky plugin|47": { "kind": "near", "shows": "The assigned speed: N and 3 digits in knots, or M and 3 digits for Mach; the field name ASP when none in the selected label", "candidates": [
+      { "render": [{ "itemName": "assignedSpeed", "prefix": "N", "padWithZeroLeft": 3, "placeholder": "ASP" }], "differs": "a Mach assignment shows ASP, where TopSky shows M and 3 digits" },
+      { "render": [{ "itemName": "computedAssignedSpeed", "placeholder": "ASP" }], "differs": "the first two digits of the speed, M and the Mach as a decimal, HS for high speed" }
+    ] },
+    "TopSky plugin|169": { "kind": "near", "shows": "As ASP in the unselected label, only while the track is in a state other than unconcerned or notified", "candidates": [
+      { "render": [{ "itemName": "assignedSpeed", "prefix": "N", "padWithZeroLeft": 3, "placeholder": "", "applyWhen": ["NOT", [["in", "attentionState", "0 1"]]] }], "differs": "a Mach assignment shows nothing; TopSky's states read as attention states" }
+    ] },
+    "TopSky plugin|54": { "kind": "near", "shows": "The assigned heading, H, LLZ or the direct-to point; in the selected label also the SID, STAR or next route point; the field name AHDG when none", "candidates": [
+      { "render": [{ "itemName": "assignedDirect" }, { "itemName": "assignedHeading", "prefix": "H", "padWithZeroLeft": 3, "placeholder": "AHDG", "applyWhen": ["isEmpty", "assignedDirect"] }], "differs": "the direct-to point, else H and the heading, else AHDG; no LLZ, present heading or SID, STAR and next point" }
+    ] },
+    "TopSky plugin|166": { "kind": "near", "shows": "As AHDG, only while the track is in a state other than unconcerned or notified", "candidates": [
+      { "render": [{ "itemName": "assignedDirect", "applyWhen": ["NOT", [["in", "attentionState", "0 1"]]] }, { "itemName": "assignedHeading", "prefix": "H", "padWithZeroLeft": 3, "placeholder": "", "applyWhen": ["AND", [["isEmpty", "assignedDirect"], ["NOT", [["in", "attentionState", "0 1"]]]]] }], "differs": "the direct-to point, else H and the heading; no LLZ, present heading or SID, STAR and next point; TopSky's states read as attention states" }
+    ] },
+    "TopSky plugin|167": { "kind": "near", "shows": "As AHDG in the unselected label, only while the track is in a state other than unconcerned or notified", "candidates": [
+      { "render": [{ "itemName": "assignedDirect", "applyWhen": ["NOT", [["in", "attentionState", "0 1"]]] }, { "itemName": "assignedHeading", "prefix": "H", "padWithZeroLeft": 3, "placeholder": "", "applyWhen": ["AND", [["isEmpty", "assignedDirect"], ["NOT", [["in", "attentionState", "0 1"]]]]] }], "differs": "the direct-to point, else H and the heading; TopSky's states read as attention states" }
+    ] },
+    "TopSky plugin|49": { "kind": "near", "shows": "The coordination message: ROF when a request on frequency is received; F, C, D or T for a transfer with a full, climb, descent or turn release; the last changed tactical coordination value", "candidates": [
+      { "render": [
+        { "itemName": "text", "value": "ROF", "applyWhen": ["==", "hasOnFrequencyRequest", "1"] },
+        { "itemName": "text", "value": "C", "applyWhen": ["==", "releaseClimb", "1"] },
+        { "itemName": "text", "value": "D", "applyWhen": ["==", "releaseDescent", "1"] },
+        { "itemName": "text", "value": "T", "applyWhen": ["==", "releaseTurn", "1"] }
+      ], "differs": "ROF and the release letters from NeoRadar's OLDI coordination; a full release shows as CDT rather than F; no tactical coordination value" }
+    ] },
+    "TopSky plugin|58": { "kind": "near", "shows": "The communication type: r for receive only, t for text only", "candidates": [
+      { "render": [{ "itemName": "voiceType", "mapping": { "0": "", "1": "r", "2": "t" } }], "differs": "the filed or set capability; an unknown one reads as voice" }
+    ] },
+    "TopSky plugin|66": { "kind": "near", "shows": "Assumed: the next sector's identifier or frequency, in brackets during a CPDLC transfer; other tracks: the tracking controller's identifier or frequency", "candidates": [
+      { "render": [{ "itemName": "sectorIndicator" }], "differs": "EuroScope's sector indicator as the client computes it: the frequency within 3 minutes of the exit; no CPDLC brackets and no frequency toggle" }
+    ] },
+    "TopSky plugin|107": { "kind": "near", "shows": "A dot while the aircraft has an MTCD problem", "candidates": [
+      { "render": [{ "itemName": "text", "value": "MTCD", "applyWhen": [">=", "alertMtcd", "1"] }], "differs": "NeoRadar has no MTCD net yet, so alertMtcd is never raised; the text MTCD rather than a dot" }
+    ] },
+    "TopSky plugin|152": { "kind": "near", "shows": "AIW while the aircraft infringes airspace (AIW alert)", "candidates": [
+      { "render": [{ "itemName": "text", "value": "AIW", "applyWhen": [">=", "alertAiw", "1"] }], "differs": "NeoRadar's own AIW net: a correlated track nobody tracks, off any ATC-assigned discrete code, inside airspace an online controller works" }
+    ] },
+    "UK Controller Plugin|101": { "kind": "none", "shows": "The UK intention code for the flight's exit point or destination, from the plugin's intention code rules" },
+    "UK Controller Plugin|105": { "kind": "near", "shows": "The aircraft type, / and the UK wake category", "candidates": [
+      { "render": [{ "itemName": "acShortType" }, { "itemName": "databaseIcaoWakeCat", "prefix": "/" }], "differs": "the ICAO wake category from the client's database, not the UK scheme" }
+    ] },
+    "UK Controller Plugin|108": { "kind": "near", "shows": "The enroute release type received or given for the flight", "candidates": [
+      { "render": [
+        { "itemName": "text", "value": "C", "applyWhen": ["==", "releaseClimb", "1"] },
+        { "itemName": "text", "value": "D", "applyWhen": ["==", "releaseDescent", "1"] },
+        { "itemName": "text", "value": "T", "applyWhen": ["==", "releaseTurn", "1"] }
+      ], "differs": "NeoRadar's OLDI releases between NeoRadar clients, as climb, descent and turn letters; not the plugin's release types" }
+    ] },
+    "UK Controller Plugin|111": { "kind": "none", "shows": "The point an enroute release applies from, else blank" },
+    "CCDS-R Plugin|1": { "kind": "none", "shows": "Not documented; by its name the callsign or the squawk" },
+    "CCDS-R Plugin|2": { "kind": "none", "shows": "Not documented; by its name a label" }
+  },
+  "functions": {
+    "EuroScope|1": { "kind": "exact", "action": "routeDraw" },
+    "EuroScope|7": { "kind": "exact", "action": "fpDialog" },
+    "EuroScope|11": { "kind": "exact", "action": "cfl" },
+    "EuroScope|12": { "kind": "exact", "action": "spd" },
+    "EuroScope|14": { "kind": "exact", "action": "hdg" },
+    "EuroScope|17": { "kind": "exact", "action": "sidMenu" },
+    "EuroScope|18": { "kind": "exact", "action": "starMenu" },
+    "EuroScope|20": { "kind": "exact", "action": "openNextControllerMenu" },
+    "EuroScope|21": { "kind": "exact", "action": "copnPointMenu" },
+    "EuroScope|22": { "kind": "exact", "action": "copxPointMenu" },
+    "EuroScope|23": { "kind": "exact", "action": "copnAltitudeMenu" },
+    "EuroScope|24": { "kind": "exact", "action": "copxAltitudeMenu" },
+    "EuroScope|26": { "kind": "exact", "action": "coordinationMenu" },
+    "EuroScope|27": { "kind": "exact", "action": "toggleClearanceFlag" },
+    "EuroScope|28": { "kind": "exact", "action": "groundStatusMenu" },
+    "EuroScope|29": { "kind": "exact", "action": "triggerScratchpad" },
+    "EuroScope|30": { "kind": "exact", "action": "pfl" },
+    "EuroScope|32": { "kind": "exact", "action": "voiceTypeMenu" },
+    "EuroScope|3": { "kind": "sameAs", "of": "EuroScope|2" },
+    "EuroScope|4": { "kind": "sameAs", "of": "EuroScope|2" },
+    "EuroScope|5": { "kind": "sameAs", "of": "EuroScope|2" },
+    "EuroScope|2": { "kind": "near", "candidates": [
+      { "action": "tagTogglesMenu", "differs": "opens the view's toggle groups, which hide or show items for every aircraft on that view, not this item for this aircraft" }
+    ] },
+    "EuroScope|8": { "kind": "near", "candidates": [
+      { "action": "openNextControllerMenu", "differs": "sets who takes the flight next; the handoff itself is a separate action" },
+      { "action": "handoffAircraft", "differs": "hands off at once to the next controller, with no list" },
+      { "action": "callsignMenu", "differs": "the callsign menu, which holds the track actions" }
+    ] },
+    "EuroScope|9": { "kind": "near", "candidates": [
+      { "action": "assumeAircraft", "differs": "assumes the flight; EuroScope also accepts a handoff offered to me with the same click" }
+    ] },
+    "EuroScope|10": { "kind": "near", "candidates": [
+      { "action": "directMenu", "differs": "direct-to only; the COPN and COPX point lists are copnPointMenu and copxPointMenu" }
+    ] },
+    "EuroScope|15": { "kind": "near", "candidates": [
+      { "action": "spd", "differs": "the speed popup; whether it offers Mach is the client's" }
+    ] },
+    "EuroScope|16": { "kind": "near", "candidates": [
+      { "action": "routeDraw", "differs": "draws the route; EuroScope's predicted points cycle has no twin" }
+    ] },
+    "EuroScope|19": { "kind": "near", "candidates": [
+      { "action": "depRunwayMenu", "differs": "the departure runway list only" },
+      { "action": "arrRunwayMenu", "differs": "the arrival runway list only" }
+    ] },
+    "EuroScope|31": { "kind": "near", "candidates": [
+      { "action": "assignSquawk", "differs": "assigns a code at once, with no list" },
+      { "action": "triggerManualSquawk", "differs": "types a code in the tag" }
+    ] },
+    "EuroScope|33": { "kind": "near", "candidates": [
+      { "action": "callsignMenu", "differs": "the callsign menu, from which the correlate box opens" },
+      { "action": "decorrelateTarget", "differs": "removes a correlation rather than making one" }
+    ] },
+    "EuroScope|46": { "kind": "near", "candidates": [
+      { "action": "groundStatusMenu", "differs": "the plain ground status list" }
+    ] },
+    "TopSky plugin|2": { "kind": "near", "does": "Edits OP_TEXT2, TopSky's second free text", "candidates": [
+      { "action": "triggerScratchpad", "differs": "edits the scratchpad, which other controllers see, not a second text" }
+    ] },
+    "TopSky plugin|6": { "kind": "near", "does": "Opens TopSky's Callsign menu", "candidates": [
+      { "action": "callsignMenu", "differs": "NeoRadar's callsign menu, with its own entries" }
+    ] },
+    "TopSky plugin|12": { "kind": "near", "does": "Opens TopSky's CFL menu", "candidates": [
+      { "action": "cfl", "differs": "NeoRadar's cleared level popup; no transfer confirmation" }
+    ] },
+    "TopSky plugin|14": { "kind": "near", "does": "Opens TopSky's AHDG menu", "candidates": [
+      { "action": "hdg", "differs": "NeoRadar's heading popup; no direct-to or LLZ entries" }
+    ] },
+    "TopSky plugin|15": { "kind": "near", "does": "Opens TopSky's ASP menu", "candidates": [
+      { "action": "spd", "differs": "NeoRadar's speed popup" }
+    ] },
+    "TopSky plugin|39": { "kind": "near", "does": "Toggles the route drawing with the MTCD and SAP points, hiding it again after a while", "candidates": [
+      { "action": "routeDraw", "differs": "draws the route until clicked again; no MTCD or SAP points, no autohide" }
+    ] },
+    "TopSky plugin|45": { "kind": "near", "does": "Opens TopSky's Waypoint menu (direct-to)", "candidates": [
+      { "action": "directMenu", "differs": "NeoRadar's direct-to list" }
+    ] },
+    "TopSky plugin|59": { "kind": "near", "does": "Opens TopSky's RFL menu", "candidates": [
+      { "action": "pfl", "differs": "NeoRadar's planned level popup" }
+    ] },
+    "TopSky plugin|68": { "kind": "near", "does": "Opens TopSky's PEL menu to propose an entry level", "candidates": [
+      { "action": "copnAltitudeMenu", "differs": "the COPN level coordination list" },
+      { "action": "coordinationMenu", "differs": "the combined COPN/COPX list, whichever side I hold" }
+    ] },
+    "TopSky plugin|71": { "kind": "near", "does": "Acknowledges a rejected or failed ASP coordination, or clears the assigned speed", "candidates": [
+      { "action": "clearSpd", "differs": "clears the assigned speed only" }
+    ] },
+    "TopSky plugin|153": { "kind": "near", "does": "Acknowledges the AIW alert", "candidates": [
+      { "action": "acknowledgeAlert", "differs": "acknowledges the highest alert on the aircraft, whichever net raised it" }
+    ] },
+    "TopSky plugin|42": { "kind": "none", "does": "Switches the SI field between identifier and frequency" },
+    "TopSky plugin|135": { "kind": "none", "does": "Starts TopSky's SEP tool from this aircraft" },
+    "TopSky plugin|136": { "kind": "none", "does": "Starts TopSky's SEP tool with vertical separation from this aircraft" },
+    "UK Controller Plugin|9005": { "kind": "near", "does": "Opens the plugin's enroute release type menu", "candidates": [
+      { "action": "releaseMenu", "differs": "NeoRadar's OLDI release list, for a flight I hold, between NeoRadar clients" }
+    ] },
+    "UK Controller Plugin|9006": { "kind": "near", "does": "Edits the point an enroute release applies from", "candidates": [
+      { "action": "releaseMenu", "differs": "NeoRadar's release list has no release point" }
+    ] },
+    "UK Controller Plugin|9022": { "kind": "near", "does": "Opens the plugin's squawk assignment menu", "candidates": [
+      { "action": "assignSquawk", "differs": "assigns a code at once from the server's allocation" },
+      { "action": "triggerManualSquawk", "differs": "types a code in the tag" }
+    ] }
+  },
+  "actions": {
+    "triggerScratchpad": ["text", "edit"],
+    "triggerManualSquawk": ["squawk", "edit"],
+    "triggerCFL": ["level", "cleared", "edit"],
+    "cfl": ["level", "cleared", "menu"],
+    "pfl": ["level", "planned", "menu"],
+    "spd": ["speed", "menu"],
+    "clearSpd": ["speed"],
+    "hdg": ["heading", "menu"],
+    "directMenu": ["route", "direct", "point", "menu"],
+    "routeDraw": ["route", "draw"],
+    "copnAltitudeMenu": ["coordination", "entry", "level", "menu"],
+    "copnPointMenu": ["coordination", "entry", "point", "menu"],
+    "copxAltitudeMenu": ["coordination", "exit", "level", "menu"],
+    "copxPointMenu": ["coordination", "exit", "point", "menu"],
+    "coordinationMenu": ["coordination", "entry", "exit", "level", "menu"],
+    "releaseMenu": ["release", "coordination", "menu"],
+    "requestOnFrequency": ["coordination", "comms"],
+    "nextSectorMenu": ["sector", "controller", "menu"],
+    "pointOutMenu": ["coordination", "controller", "menu"],
+    "openNextControllerMenu": ["controller", "sector", "handoff", "menu"],
+    "handoffAircraft": ["controller", "handoff"],
+    "assumeAircraft": ["controller", "handoff", "track"],
+    "cancelHandoff": ["controller", "handoff"],
+    "releaseAircraft": ["controller", "handoff", "track"],
+    "callsignMenu": ["callsign", "menu", "track"],
+    "fpDialog": ["flightPlan", "menu"],
+    "fpDialogCreateShort": ["flightPlan", "menu"],
+    "fpDialogModifyShort": ["flightPlan", "menu"],
+    "toggleClearanceFlag": ["clearance"],
+    "groundStatusMenu": ["groundStatus", "menu"],
+    "voiceTypeMenu": ["comms", "menu"],
+    "pdcMenu": ["datalink", "clearance", "menu"],
+    "depRunwayMenu": ["runway", "departure", "menu"],
+    "arrRunwayMenu": ["runway", "arrival", "menu"],
+    "sidMenu": ["procedure", "departure", "menu"],
+    "starMenu": ["procedure", "arrival", "menu"],
+    "assignRandomSquawk": ["squawk"],
+    "assignSquawk": ["squawk"],
+    "assignSq1000": ["squawk"],
+    "decorrelateTarget": ["track", "callsign"],
+    "quickLook": ["view"],
+    "tagTogglesMenu": ["view", "menu"],
+    "acknowledgeAlert": ["alert"],
+    "muteAlerts": ["alert"],
+    "inhibitAlerts": ["alert"],
+    "showTctLegs": ["alert", "route", "draw"],
+    "toggleManualAlert:missedApproach": ["alert", "arrival"],
+    "toggleManualAlert:inboundEstimate": ["alert", "time"],
+    "toggleManualAlert:irregular": ["alert"]
+  },
+  "listOnlyActions": ["openPrivateMessage", "showAtisLines", "focusMetar", "acknowledgeMetarUpdate"]
+}
