@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { convertTags } from "../src/commands/convert-tags";
 import { readDecisions } from "../src/commands/es-tags/decisions";
-import { profileScreens, readAsrFamily, readProfile, resolveProfilePath } from "../src/commands/es-tags/inputs";
+import { profileScreenKey, profileScreens, readAsrFamily, readProfile, resolveProfilePath } from "../src/commands/es-tags/inputs";
 import { PromptIo } from "../src/commands/es-tags/prompt";
 
 const fixtures = path.resolve(__dirname, "..", "..", "test", "fixtures", "es-tags");
@@ -138,7 +138,7 @@ test("ScreenChoice_IsAskedGroupedByFamily_SavedByProfile_AndNotAskedAgain", asyn
   assert.equal(asked, 1);
   assert.ok(printed.some((line) => line.includes("1) Fixture: fast key 1 Radar 1, fast key 2 Radar 2")));
   assert.ok(printed.some((line) => line.includes("2) Other: fast key 3 Tower")));
-  assert.deepEqual(readDecisions(path.join(root, "decisions.json"))["screen|Fixture.prf"], { name: "the screen of Fixture.prf to convert", answer: { choice: "Fixture" } });
+  assert.deepEqual(readDecisions(path.join(root, "decisions.json"))["screen|Area\\Test\\Fixture.prf"], { name: "the screen of Fixture.prf to convert", answer: { choice: "Fixture" } });
 
   const again = await convertTags({ profile, ...outputs(root) }, neverAsks);
   assert.equal(again.ok, true);
@@ -150,7 +150,7 @@ test("NoScreenChosen_WithoutATerminal_FailsListingTheScreens, and never guesses"
   const printed: string[] = [];
   const result = await convertTags({ profile, yes: true, ...outputs(root) }, { ask: async () => assert.fail("asked"), print: (text) => printed.push(text) });
   assert.equal(result.ok, false);
-  assert.deepEqual(result.open, ["screen|Fixture.prf"]);
+  assert.deepEqual(result.open, ["screen|Area\\Test\\Fixture.prf"]);
   assert.ok(!fs.existsSync(result.out));
   assert.ok(lf(result.questions).includes("1. `Fixture: fast key 1 Radar 1, fast key 2 Radar 2`"));
   assert.ok(printed.some((line) => line.includes("pass --asr or --family")));
@@ -166,5 +166,20 @@ test("a profile whose file name has a space keeps its whole name in the screen k
   const spaced = path.join(path.dirname(profile), "South Central.prf");
   fs.renameSync(profile, spaced);
   const result = await convertTags({ profile: spaced, yes: true, ...outputs(root) }, neverAsks);
-  assert.deepEqual(result.open, ["screen|South Central.prf"]);
+  assert.deepEqual(result.open, ["screen|Area\\Test\\South Central.prf"]);
+});
+
+test("TwoProfilesWithTheSameFileName_InDifferentFolders_DoNotShareASavedScreenChoice, and the key is the path under the EuroScope root", async () => {
+  const { root, profile } = euroscopeTree();
+  const other = path.join(root, "Area", "Other", "Fixture.prf");
+  fs.mkdirSync(path.dirname(other), { recursive: true });
+  fs.copyFileSync(profile, other);
+  const first = await convertTags({ profile, yes: true, ...outputs(root) }, neverAsks);
+  const second = await convertTags({ profile: other, yes: true, ...outputs(root) }, neverAsks);
+  assert.deepEqual([first.open, second.open], [["screen|Area\\Test\\Fixture.prf"], ["screen|Area\\Other\\Fixture.prf"]]);
+});
+
+test("AProfileWhoseSettingsPathsNameNoRoot_KeysItsScreenChoiceOnItsFullPath", () => {
+  const { profile } = euroscopeTree(["Settings\tSettingsfile\tC:\\Elsewhere\\General.txt"]);
+  assert.equal(profileScreenKey(readProfile(profile)), `screen|${path.normalize(profile)}`);
 });

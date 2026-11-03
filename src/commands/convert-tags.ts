@@ -3,7 +3,7 @@ import path from "path";
 import Ajv from "ajv";
 
 import { readDecisions, writeDecisions } from "./es-tags/decisions";
-import { InputSource, ResolvedFile, profileScreens, profileSetting, readAsrFamily, readProfile, screenName, screensByFamily } from "./es-tags/inputs";
+import { InputSource, ResolvedFile, profileScreenKey, profileScreens, profileSetting, readAsrFamily, readProfile, screenName, screensByFamily } from "./es-tags/inputs";
 import { replaceAirborne } from "./es-tags/into";
 import { Conversion, Decisions, Question, convertFamily, formatQuestionsMarkdown, formatReportMarkdown, openQuestions, planQuestions } from "./es-tags/mapper";
 import { PromptIo, askQuestions, terminalIo } from "./es-tags/prompt";
@@ -156,8 +156,6 @@ interface ChosenFamily {
   question?: Question;
 }
 
-const screenKey = (profile: string): string => `screen|${path.basename(profile)}`;
-
 // --family, else the ASR's TAGFAMILY, else the profile's screens: a saved choice, else asked, else none.
 async function chooseFamily(
   options: ConvertTagsOptions,
@@ -175,7 +173,7 @@ async function chooseFamily(
   const screens = profileScreens(profile);
   if (screens.length === 0) throw new Error(`the profile ${inputs.profile} lists no fast key or recent ASR; pass --asr`);
   const question: Question = {
-    key: screenKey(inputs.profile!),
+    key: profileScreenKey(profile),
     kind: "screen",
     name: `the screen of ${path.basename(inputs.profile!)} to convert`,
     shows: "Each screen (ASR) draws one tag family; screens that share a family convert to the same airborne section",

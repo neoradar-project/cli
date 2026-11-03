@@ -35,6 +35,21 @@ export function resolveProfilePath(profileFile: string, raw: string): string {
   return path.join(root, ...kept);
 }
 
+// The key a profile's saved screen choice is filed under: its path under the EuroScope root, the folder its
+// \..\..\ settings paths climb to, so the same profile keys alike on every machine. No such path: its full path.
+export function profileScreenKey(profile: Profile): string {
+  const folder = path.resolve(path.dirname(profile.file));
+  for (const raw of profile.settings.values()) {
+    const climbs = raw.trim().split(/[\\/]+/).filter((part) => part !== "").findIndex((part) => part !== "..");
+    const up = climbs < 0 ? 0 : climbs;
+    if (up === 0 || /^[A-Za-z]:[\\/]/.test(raw.trim())) continue;
+    let root = folder;
+    for (let step = 0; step < up; step++) root = path.dirname(root);
+    return `screen|${path.relative(root, path.resolve(profile.file)).split(path.sep).join("\\")}`;
+  }
+  return `screen|${path.normalize(path.resolve(profile.file))}`;
+}
+
 export function readProfile(file: string): Profile {
   if (!fs.existsSync(file)) throw new Error(`the profile ${file} does not exist`);
   const profile: Profile = { file, settings: new Map(), fastKeys: [], recentFiles: [] };
