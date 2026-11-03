@@ -11,6 +11,7 @@ import { Structure, defaultSettings, readEsSettings } from "./es-tags/structure"
 import { parseSymbology } from "./es-tags/symbology";
 import { LABELS_SCHEMA } from "./es-tags/tables";
 import { findFamily, parseTagsFile } from "./es-tags/tags-file";
+import { readEuroScopeFile } from "./es-tags/read";
 
 export interface ConvertTagsOptions {
   // The EuroScope profile (.prf) a controller loads: it names the Tags.txt and the General settings file.
@@ -87,7 +88,7 @@ export async function convertTags(options: ConvertTagsOptions, io?: PromptIo): P
     settings: inputs.esSettings ? readEsSettings(inputs.esSettings.path) : defaultSettings(),
     symbology: inputs.symbology ? parseSymbology(inputs.symbology.path) : undefined,
   };
-  const family = findFamily(parseTagsFile(fs.readFileSync(inputs.tags.path, "latin1")), chosen.family);
+  const family = findFamily(parseTagsFile(readEuroScopeFile(inputs.tags.path)), chosen.family);
   const questions = planQuestions(family, structure);
   let open = openQuestions(questions, decisions);
 

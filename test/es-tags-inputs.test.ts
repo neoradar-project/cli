@@ -6,6 +6,7 @@ import path from "node:path";
 
 import { convertTags } from "../src/commands/convert-tags";
 import { readDecisions } from "../src/commands/es-tags/decisions";
+import { readEuroScopeFile } from "../src/commands/es-tags/read";
 import { profileScreenKey, profileScreens, readAsrFamily, readProfile, resolveProfilePath } from "../src/commands/es-tags/inputs";
 import { PromptIo } from "../src/commands/es-tags/prompt";
 
@@ -182,4 +183,12 @@ test("TwoProfilesWithTheSameFileName_InDifferentFolders_DoNotShareASavedScreenCh
 test("AProfileWhoseSettingsPathsNameNoRoot_KeysItsScreenChoiceOnItsFullPath", () => {
   const { profile } = euroscopeTree(["Settings\tSettingsfile\tC:\\Elsewhere\\General.txt"]);
   assert.equal(profileScreenKey(readProfile(profile)), `screen|${path.normalize(profile)}`);
+});
+
+test("EuroScopeFiles_AreReadAsWindows1252_NotLatin1: byte 0x80 is a euro sign, 0x95 a bullet", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-es-cp1252-"));
+  const file = path.join(dir, "Tags.txt");
+  fs.writeFileSync(file, Buffer.concat([Buffer.from("TAGFAMILY:Price "), Buffer.from([0x80, 0x95]), Buffer.from("\r\n")]));
+  assert.equal(readEuroScopeFile(file), "TAGFAMILY:Price \u20ac\u2022\r\n");
+  assert.equal(readAsrFamily(file), "Price \u20ac\u2022");
 });

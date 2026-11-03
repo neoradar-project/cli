@@ -1,5 +1,6 @@
 import fs from "fs";
 import { Color } from "sector-file-tools";
+import { readEuroScopeFile } from "./read";
 
 // A EuroScope symbology file. Its lines are written by 0x50bae6 as "%s:%s:%d:%.1f:%d:%d:%d": section, name, colour
 // (a Windows COLORREF, 0x00BBGGRR), size, then line weight, line style and text alignment in the dialog's order
@@ -29,7 +30,7 @@ export const colorrefToRgb = (value: number): [number, number, number] => [...Co
 export function parseSymbology(file: string): Symbology {
   if (!fs.existsSync(file)) throw new Error(`the symbology file ${file} does not exist`);
   const symbology: Symbology = { file, datablock: new Map(), otherSections: new Map() };
-  fs.readFileSync(file, "latin1")
+  readEuroScopeFile(file)
     .split(/\r?\n/)
     .forEach((line, index) => {
       const fields = line.split(":");

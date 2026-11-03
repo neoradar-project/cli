@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { readEuroScopeFile } from "./read";
 
 // A controller loads a EuroScope profile (.prf) and an ASR; the converter reads the same two. The profile's
 // Settings lines name the Tags.txt (SettingsfileTAGS), the symbology (SettingsfileSYMBOLOGY) and the General
@@ -53,7 +54,7 @@ export function profileScreenKey(profile: Profile): string {
 export function readProfile(file: string): Profile {
   if (!fs.existsSync(file)) throw new Error(`the profile ${file} does not exist`);
   const profile: Profile = { file, settings: new Map(), fastKeys: [], recentFiles: [] };
-  for (const line of fs.readFileSync(file, "latin1").split(/\r?\n/)) {
+  for (const line of readEuroScopeFile(file).split(/\r?\n/)) {
     const fields = line.split("\t");
     if (fields[0] === "Settings" && fields.length >= 3) profile.settings.set(fields[1], fields.slice(2).join("\t"));
     else if (fields[0] === "ASRFastKeys" && fields.length >= 3) profile.fastKeys.push({ key: fields[1], asr: resolveProfilePath(file, fields[2]) });
@@ -74,8 +75,7 @@ export function profileSetting(profile: Profile, key: string): string {
 
 export function readAsrFamily(file: string): string {
   if (!fs.existsSync(file)) throw new Error(`the ASR ${file} does not exist`);
-  const line = fs
-    .readFileSync(file, "latin1")
+  const line = readEuroScopeFile(file)
     .split(/\r?\n/)
     .find((candidate) => candidate.startsWith("TAGFAMILY:"));
   if (!line) throw new Error(`the ASR ${file} has no TAGFAMILY line`);

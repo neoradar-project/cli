@@ -2,6 +2,7 @@ import fs from "fs";
 
 import { Symbology } from "./symbology";
 import { TAG_TYPES } from "./tags-file";
+import { readEuroScopeFile } from "./read";
 
 // Tag types and tagging levels are EuroScope structure every family has, so they map by a fixed rule and are
 // never asked. The rule follows the manual's TAG Editor page and the level forcing at 0x43aad0, adjusted by the
@@ -61,7 +62,7 @@ export function defaultSettings(): EsSettings {
 // hold keeps its default, and a value other than 0 or 1 is refused.
 export function readEsSettings(file: string): EsSettings {
   const settings = defaultSettings();
-  fs.readFileSync(file, "latin1")
+  readEuroScopeFile(file)
     .split(/\r?\n/)
     .forEach((line, index) => {
       const separator = line.indexOf(":");
