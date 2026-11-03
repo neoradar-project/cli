@@ -412,9 +412,16 @@ unidentified track's items are non concerned; squawk 7700 makes every item emerg
 colouring field (2 even/odd, 9 arrival/departure, 3 to 8 user 1 to 6), the warning items'
 information, the coordination items' coordination colour, else the attention colour (mode 0:
 state 0 non concerned, 1 and 2 notified, 3 transfer to me, 4 redundant, 5 assumed). The draft
-has three style variants (unidentified, 7700, the attention states as `textColorForState`) and
-colours an item by guarded copies (`applyWhen` per colour, each excluding 7700, and an uncoloured
-copy for the rest). NeoRadar picks one style variant per aircraft, the first whose selectors
+has style variants for an unidentified track, for 7700 and one per attention-state colour pair,
+ending with a non concerned catch-all, and colours an item by guarded copies (`applyWhen` per
+colour, each excluding 7700, and an uncoloured copy for the rest). **The leader line** (the
+line from the target to the tag) is EuroScope's connector: the drawer ends by drawing it to the
+centre of the primary item on every type and level, in 0x47ebe0's colour (emergency on 7700,
+states 0 and 1 non concerned, 2 and 3 notified, 4 and 5 assumed, 6 and 7 redundant), so each
+style variant carries `leaderLineColor` and none a `detailedLeaderLineColor`; the leader colour of
+kNotified and kConcerned is asked (EuroScope splits them by time to entry). Not carried: the aim
+at the primary item and no line while it is empty, the pen's width and style, the conflict
+detection dimming. NeoRadar picks one style variant per aircraft, the first whose selectors
 pass (`TagDefinitionResolver.ObtainStyleVariant`); a normal tag's background is its
 `backgroundColor` at `backgroundColorOpacity`, none without one, and a hovered tag's is
 `detailedBackgroundColor` else `backgroundColor`, at `detailedBackgroundColorOpacity` else
