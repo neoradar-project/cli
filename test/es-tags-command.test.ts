@@ -165,3 +165,12 @@ test("a labels.json with no airborne key gets one, last, and keeps the rest as w
   const written = replaceAirborne(text, { labels: [] });
   assert.equal(written, '{\n  "ground": { "labels": [] },\n  "airborne": {\n    "labels": []\n  }\n}\n');
 });
+
+test("ANestedAirborneKey_InsideAnotherSection_IsLeftAlone_OnlyTheTopLevelOneIsReplaced", () => {
+  const { replaceAirborne } = require("../src/commands/es-tags/into") as typeof import("../src/commands/es-tags/into");
+  const text = '{\n  "ground": { "airborne": { "kept": true } },\n  "airborne": { "old": true }\n}\n';
+  const written = replaceAirborne(text, { labels: [] });
+  assert.equal(written, '{\n  "ground": { "airborne": { "kept": true } },\n  "airborne": {\n    "labels": []\n  }\n}\n');
+  const nestedOnly = replaceAirborne('{\n  "ground": { "airborne": { "kept": true } }\n}\n', { labels: [] });
+  assert.deepEqual(JSON.parse(nestedOnly), { ground: { airborne: { kept: true } }, airborne: { labels: [] } });
+});
