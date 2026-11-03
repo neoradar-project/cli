@@ -11,6 +11,7 @@ exports.formatReportMarkdown = formatReportMarkdown;
 const rank_1 = require("./rank");
 const tables_1 = require("./tables");
 const colours_1 = require("./colours");
+const style_defaults_1 = require("./style-defaults");
 const structure_1 = require("./structure");
 const tags_file_1 = require("./tags-file");
 // Keys an older decisions file may hold for tag types, tagging levels and options, which are no longer asked.
@@ -246,7 +247,10 @@ function convertFamily(family, questions, decisions, structure = (0, structure_1
     }
     const section = { labels: variants };
     if (colours) {
-        section.styleVariants = (0, colours_1.colourStyleVariants)(colours);
+        const { styleDefaults, styleVariants } = (0, style_defaults_1.hoistStyleDefaults)((0, colours_1.colourStyleVariants)(colours));
+        if (Object.keys(styleDefaults).length > 0)
+            section.styleDefaults = styleDefaults;
+        section.styleVariants = styleVariants;
         reportSymbology(colours, report);
     }
     return { section, report: dedupe(report) };
