@@ -294,7 +294,7 @@ export function colourStyleVariants(context: ColourContext): Record<string, unkn
     ["kConcerned", "notified", leaderConcerned === "non-concerned" ? "non concerned" : "notified"],
     ["kIncomingTransfer", "transfer to me initiated", "notified"],
     ["kAssumed", "assumed", "assumed"],
-    ["kOutgoingTransfer", redundantOut ? "redundant" : "assumed", "assumed"],
+    ["kOutgoingTransfer", redundantOut ? "redundant" : "assumed", redundantOut ? "redundant" : "assumed"],
     ["kIntruder", intruder, intruder],
   ];
   const groups: { states: string[]; text?: Rgb; leader?: Rgb }[] = [];

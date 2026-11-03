@@ -74,7 +74,7 @@ test("AttentionColours_BecomeOneStyleVariantPerColour, after an unidentified tra
     kConcerned: { text: yellow, leader: yellow },
     kIncomingTransfer: { text: [0, 255, 255], leader: yellow },
     kAssumed: { text: green, leader: green },
-    kOutgoingTransfer: { text: [64, 64, 64], leader: green },
+    kOutgoingTransfer: { text: [64, 64, 64], leader: [64, 64, 64] },
     kIntruder: { text: grey, leader: grey },
   });
   const last = variants[variants.length - 1];
@@ -93,6 +93,13 @@ test("LeaderLineOfNotifiedAndConcerned_IsAsked, and each choice colours the two 
   assert.deepEqual(byState(colourStyleVariants(context({ [COLOUR_KEYS.leaderConcerned]: "non-concerned" }))).kConcerned.leader, grey);
   const split = byState(colourStyleVariants(context({ [COLOUR_KEYS.leaderConcerned]: "notified-concerned-split" })));
   assert.deepEqual([split.kNotified.leader, split.kConcerned.leader], [grey, yellow]);
+});
+
+test("OutgoingTransferLeader_TakesTheRedundantColour_WhenRedundantIsAnsweredOutgoingTransfer, as EuroScope colours states 6 and 7 redundant", () => {
+  const answered = byState(colourStyleVariants(context({ [COLOUR_KEYS.redundant]: "outgoing-transfer" }))).kOutgoingTransfer;
+  assert.deepEqual([answered.text, answered.leader], [[64, 64, 64], [64, 64, 64]]);
+  const left = byState(colourStyleVariants(context({ [COLOUR_KEYS.redundant]: "none" }))).kOutgoingTransfer;
+  assert.deepEqual([left.text, left.leader], [green, green]);
 });
 
 test("Redundant_LeftUnused_GivesAHandoffFromMeTheAssumedColour", () => {
