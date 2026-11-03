@@ -17,7 +17,10 @@ const fun_1 = require("./helper/fun");
 const create_plugin_archives_1 = require("./commands/create-plugin-archives");
 const atlas_generator_1 = require("./commands/atlas-generator");
 const build_airways_1 = require("./commands/build-airways");
+const index_navdata_1 = require("./commands/index-navdata");
 const migrate_labels_1 = require("./commands/migrate-labels");
+const import_ukcp_1 = require("./commands/import-ukcp");
+const import_topsky_altimetry_1 = require("./commands/import-topsky-altimetry");
 const convert_tags_1 = require("./commands/convert-tags");
 console.log(figlet_1.default.textSync("NeoRadar CLI", {
     font: (0, fun_1.isHalloweenWeek)() ? "Ghost" : "Standard",
@@ -60,6 +63,25 @@ program
     .option("--timezone <string>", "IANA zone the area schedules fold into, defaults to this machine's")
     .action((packagePath, options) => {
     (0, convert_topsky_1.convertTopsky)(packagePath || process.cwd(), { only: options.only, timezone: options.timezone });
+});
+program
+    .command("import-ukcp")
+    .description("Imports the UK Controller Plugin's holds, airfields, TMAs and altimeter setting regions into data/holds.geojson and data/altimetry.json, once: " +
+    "the vAcc's copy is the master after that. Facts only, from the plugin's dependency files and its API's seed data.")
+    .argument("<string>", "Path to the package environment, defaults to current directory")
+    .requiredOption("--dependencies <dir>", "The plugin's dependencies folder (holds.json, navaids.json, altimeter-setting-regions.json)")
+    .requiredOption("--api <dir>", "A checkout of the UK Controller API, whose database/schema/mysql-schema.dump holds the seed data")
+    .option("--overwrite", "Replace data/ files that already exist", false)
+    .action((packagePath, options) => {
+    (0, import_ukcp_1.importUkcpCommand)(packagePath || process.cwd(), options.dependencies, options.api, options.overwrite);
+});
+program
+    .command("import-topsky-altimetry")
+    .description("Imports topsky/TopSkyAirspace.txt's QNHTL, TA_CIRCLE and TA_POLYGON lines into data/altimetry.json, once: the vAcc's copy is the master after that")
+    .argument("<string>", "Path to the package environment, defaults to current directory")
+    .option("--overwrite", "Replace data/altimetry.json when it already exists", false)
+    .action((packagePath, options) => {
+    (0, import_topsky_altimetry_1.importTopSkyAltimetryCommand)(packagePath || process.cwd(), options.overwrite);
 });
 program
     .command("index")
@@ -139,6 +161,20 @@ program
         console.error(err.message);
         process.exit(1);
     });
+});
+program
+    .command("index-navdata")
+    .description("Add the lookup indexes (airports.icao_code, runways.airport_ident) to an open-navdata.db. " +
+    "Run it on the file before it is uploaded through the hub's /admin/navdata page or placed in the client's data root; safe to run again.")
+    .argument("<dbPath>", "Path to open-navdata.db")
+    .action((dbPath) => {
+    try {
+        (0, index_navdata_1.indexNavdataCommand)(dbPath);
+    }
+    catch (err) {
+        console.error(err.message);
+        process.exit(1);
+    }
 });
 program.parse(process.argv);
 if (!process.argv.slice(2).length) {

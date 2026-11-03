@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.logTopSkyParsingWarning = exports.logATCDataParsingWarning = exports.logATCDataParsingError = exports.logSCTParsingWarning = exports.logSCTParsingError = exports.logESEParsingWarning = exports.logESEParsingError = exports.topSkyParsingErrorCount = exports.atcDataParsingErrorCount = exports.eseParsingErrorCount = exports.sctParsingErrorCount = void 0;
+exports.logReferenceDataWarning = exports.logTopSkyParsingWarning = exports.logATCDataParsingWarning = exports.logATCDataParsingError = exports.logSCTParsingWarning = exports.logSCTParsingError = exports.logESEParsingWarning = exports.logESEParsingError = exports.topSkyParsingErrorCount = exports.atcDataParsingErrorCount = exports.eseParsingErrorCount = exports.sctParsingErrorCount = void 0;
 const winston_1 = __importDefault(require("winston"));
 exports.sctParsingErrorCount = 0;
 exports.eseParsingErrorCount = 0;
@@ -60,4 +60,10 @@ const logTopSkyParsingWarning = (file, lineNumber, line, message) => {
     logger.warn(`TopSky parsing warning #${exports.topSkyParsingErrorCount}: ${file}:${lineNumber}: ${message} | "${line}"`);
 };
 exports.logTopSkyParsingWarning = logTopSkyParsingWarning;
+// A finding in the vAcc's data/ folder that the convert carries rather than refuses: the file and
+// what is wrong, so the author can find it.
+const logReferenceDataWarning = (file, message) => {
+    logger.warn(`Reference data warning: ${file}: ${message}`);
+};
+exports.logReferenceDataWarning = logReferenceDataWarning;
 //# sourceMappingURL=logger.js.map

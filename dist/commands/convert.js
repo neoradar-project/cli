@@ -13,6 +13,7 @@ const indexer_1 = require("./indexer");
 const ese_1 = require("./converter/ese");
 const server_dataset_1 = require("../helper/server-dataset");
 const path_rules_1 = require("../helper/path-rules");
+const reference_data_1 = require("../helper/reference-data");
 const config_1 = require("../helper/config");
 const logger_1 = require("../helper/logger");
 const atc_data_parser_1 = require("./converter/atc-data-parser");
@@ -213,8 +214,8 @@ const convert = async (packagePath, skipProfiles, timezone) => {
         process.exitCode = 1;
         return;
     }
-    // A refused pathRules file stops the run here, before anything is overwritten.
-    const refusedReason = (0, server_dataset_1.refusedPathRules)(packagePath);
+    // A refused pathRules or data/ file stops the run here, before anything is overwritten.
+    const refusedReason = (0, server_dataset_1.refusedPathRules)(packagePath) ?? (0, server_dataset_1.refusedReferenceData)(packagePath);
     if (refusedReason !== undefined) {
         console.error(refusedReason);
         process.exitCode = 1;
@@ -229,6 +230,10 @@ const convert = async (packagePath, skipProfiles, timezone) => {
         (skipProfiles ? "" : "   • Override existing STP profiles\n") +
         "   • Override server-dataset.json next to the package folder" +
         (fs_1.default.existsSync(path_1.default.join(packagePath, path_rules_1.PATH_RULES_FILENAME)) ? `, carrying ${path_rules_1.PATH_RULES_FILENAME} as its pathRules` : "") +
+        [reference_data_1.HOLDS_FILENAME, reference_data_1.ALTIMETRY_FILENAME]
+            .filter((name) => fs_1.default.existsSync(path_1.default.join(packagePath, reference_data_1.REFERENCE_DATA_FOLDER, name)))
+            .map((name) => `, carrying ${reference_data_1.REFERENCE_DATA_FOLDER}/${name}`)
+            .join("") +
         "\n" +
         "   • Add missing layers to the manifest\n" +
         "   • Remove retired sections from the NSE: procedure (the server sends it) and mapItemsIndex (the item tables are in the layer files)\n" +
