@@ -13,6 +13,7 @@ import {
   tableKey,
 } from "./tables";
 import { COLOUR_KEYS, ColourContext, DrawnItem, colourQuestions, colourRendered, colourStyleVariants, datablockReport, newColourContext } from "./colours";
+import { hoistStyleDefaults } from "./style-defaults";
 import { LEVEL_SETTINGS, Structure, UNIDENTIFIED_TYPES, defaultStructure, levelStates, settingLines, typesLeftOut, usedTypes } from "./structure";
 import { SLOTS_BY_TYPE, TAG_TYPES, TagFamily, TagItemLine, TagSlot, TaggingLevel } from "./tags-file";
 
@@ -232,7 +233,7 @@ export interface ReportLine {
 
 export interface Conversion {
   // The airborne section of labels.json: the converter writes nothing else.
-  section: { labels: unknown[]; styleVariants?: unknown[] };
+  section: { labels: unknown[]; styleDefaults?: Record<string, unknown>; styleVariants?: unknown[] };
   report: ReportLine[];
 }
 
@@ -306,7 +307,9 @@ export function convertFamily(family: TagFamily, questions: Question[], decision
 
   const section: Conversion["section"] = { labels: variants };
   if (colours) {
-    section.styleVariants = colourStyleVariants(colours);
+    const { styleDefaults, styleVariants } = hoistStyleDefaults(colourStyleVariants(colours));
+    if (Object.keys(styleDefaults).length > 0) section.styleDefaults = styleDefaults;
+    section.styleVariants = styleVariants;
     reportSymbology(colours, report);
   }
   return { section, report: dedupe(report) };
