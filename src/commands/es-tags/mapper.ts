@@ -316,6 +316,9 @@ function reportSymbology(colours: ColourContext, report: ReportLine[]): void {
   for (const line of datablockReport(colours)) report.push({ section: "symbology", text: line });
   const others = [...colours.symbology.otherSections.entries()].map(([name, count]) => `${name} (${count})`).join(", ");
   if (others) report.push({ section: "symbology", text: `The other sections of ${colours.symbology.file} are not label settings and are not read: ${others}` });
+  report.push({ section: "not carried", text: "Leader line: EuroScope aims it at the centre of the tag's primary item and draws none while that item shows nothing; NeoRadar aims at the tag's centre, stops at the tag's edge and draws it whenever the style variant has a leaderLineColor, and has no primary item" });
+  report.push({ section: "not carried", text: "Leader line: EuroScope's pen takes the colour entry's line weight and style; NeoRadar's leader has a colour and no width or dash setting" });
+  report.push({ section: "not carried", text: "Leader line and items: while EuroScope's conflict detection tool runs, a tag it does not involve is drawn in the dimmed at conflict detection colour; NeoRadar has no such tool" });
   const s = colours.settings;
   const lines = settingLines(s, ["doNotUseAcceptedColor", "doNotUseRefusedColor", "transparentTagBackground", "transparentDetailedTagBackground", "transparentDetailedTagSelectedItemBackground", "useArrDepTagBgColor", "transparentAcListBackground", "transparentAcListSelectedBackground"]);
   for (const line of lines) report.push({ section: "symbology", text: `EuroScope option ${line}` });

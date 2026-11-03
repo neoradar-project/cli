@@ -23,6 +23,7 @@ const colourDecisions = (): Decisions => ({
   ...choose(COLOUR_KEYS.redundant, "the Datablock colour redundant", "outgoing-transfer"),
   ...choose(COLOUR_KEYS.intruder, "the colour of the kIntruder attention state", "non-concerned"),
   ...choose(COLOUR_KEYS.coordination, "the Datablock coordination colours", "by-negotiation"),
+  ...choose(COLOUR_KEYS.leaderConcerned, "the leader line colour of kNotified and kConcerned", "notified"),
 });
 const settings = (changes: Partial<EsSettings> = {}): EsSettings => ({ ...defaultSettings(), ...changes });
 const structure = (changes: Partial<EsSettings> = {}): Structure => ({ settings: settings(changes), symbology: symbology() });
@@ -50,49 +51,79 @@ test("a Datablock line that is not seven fields is refused with its line", () =>
   assert.throws(() => parseSymbology(file), /line 1: a Datablock line has 7 fields, this one 4/);
 });
 
-test("AttentionColours_BecomeTextColorForState, after an unidentified track's non concerned and squawk 7700's emergency", () => {
+const byState = (variants: Record<string, unknown>[]) => {
+  const result: Record<string, { text: unknown; leader: unknown }> = {};
+  for (const variant of variants) {
+    if (variant.applyWhen !== undefined || !Array.isArray(variant.applyToAttentionStates)) continue;
+    for (const state of variant.applyToAttentionStates as string[]) result[state] = { text: variant.textColor, leader: variant.leaderLineColor };
+  }
+  return result;
+};
+const grey = [128, 128, 128];
+const yellow = [255, 255, 0];
+const green = [0, 255, 0];
+
+test("AttentionColours_BecomeOneStyleVariantPerColour, after an unidentified track's non concerned and squawk 7700's emergency", () => {
   const variants = colourStyleVariants(context({ [COLOUR_KEYS.redundant]: "outgoing-transfer" }));
-  assert.deepEqual(variants.map((variant) => variant.applyWhen), [["in", "correlationState", "0 1"], ["==", "squawk", "7700"], undefined]);
-  assert.deepEqual(variants[0].textColor, [128, 128, 128]);
-  assert.deepEqual(variants[1].textColor, [255, 0, 0]);
-  assert.deepEqual(variants[2].textColorForState, {
-    kUnconcerned: [128, 128, 128],
-    kNotified: [255, 255, 0],
-    kConcerned: [255, 255, 0],
-    kIncomingTransfer: [0, 255, 255],
-    kAssumed: [0, 255, 0],
-    kOutgoingTransfer: [64, 64, 64],
-    kIntruder: [128, 128, 128],
+  assert.deepEqual(variants.slice(0, 2).map((variant) => variant.applyWhen), [["in", "correlationState", "0 1"], ["==", "squawk", "7700"]]);
+  assert.deepEqual([variants[0].textColor, variants[0].leaderLineColor], [grey, grey]);
+  assert.deepEqual([variants[1].textColor, variants[1].leaderLineColor], [[255, 0, 0], [255, 0, 0]]);
+  assert.deepEqual(byState(variants), {
+    kUnconcerned: { text: grey, leader: grey },
+    kNotified: { text: yellow, leader: yellow },
+    kConcerned: { text: yellow, leader: yellow },
+    kIncomingTransfer: { text: [0, 255, 255], leader: yellow },
+    kAssumed: { text: green, leader: green },
+    kOutgoingTransfer: { text: [64, 64, 64], leader: green },
+    kIntruder: { text: grey, leader: grey },
   });
+  const last = variants[variants.length - 1];
+  assert.deepEqual([last.applyWhen, last.applyToAttentionStates, last.textColor, last.leaderLineColor], [undefined, undefined, grey, grey]);
+});
+
+test("LeaderLine_TakesEuroScopesConnectorColour: a handoff to me notified, a handoff from me assumed, never a detailed override", () => {
+  const variants = colourStyleVariants(context());
+  assert.deepEqual(byState(variants).kIncomingTransfer.leader, yellow);
+  assert.deepEqual(byState(variants).kOutgoingTransfer.leader, green);
+  assert.ok(variants.every((variant) => variant.leaderLineColor !== undefined && variant.detailedLeaderLineColor === undefined));
+});
+
+test("LeaderLineOfNotifiedAndConcerned_IsAsked, and each choice colours the two states", () => {
+  assert.ok(colourQuestions(symbology(), settings(), []).some((question) => question.key === COLOUR_KEYS.leaderConcerned));
+  assert.deepEqual(byState(colourStyleVariants(context({ [COLOUR_KEYS.leaderConcerned]: "non-concerned" }))).kConcerned.leader, grey);
+  const split = byState(colourStyleVariants(context({ [COLOUR_KEYS.leaderConcerned]: "notified-concerned-split" })));
+  assert.deepEqual([split.kNotified.leader, split.kConcerned.leader], [grey, yellow]);
 });
 
 test("Redundant_LeftUnused_GivesAHandoffFromMeTheAssumedColour", () => {
-  const variants = colourStyleVariants(context({ [COLOUR_KEYS.redundant]: "none" }));
-  assert.deepEqual((variants[2].textColorForState as Record<string, unknown>).kOutgoingTransfer, [0, 255, 0]);
+  assert.deepEqual(byState(colourStyleVariants(context({ [COLOUR_KEYS.redundant]: "none" }))).kOutgoingTransfer.text, green);
 });
 
 test("Backgrounds_FollowTheGeneralSettings: none on a transparent tag, the detailed background on the hovered tag", () => {
-  const [, , attention] = colourStyleVariants(context());
-  assert.equal(attention.backgroundColor, undefined);
-  assert.deepEqual(attention.detailedBackgroundColor, [0, 0, 128]);
-  const transparentDetailed = colourStyleVariants(context({}, { transparentDetailedTagBackground: true }));
-  assert.equal(transparentDetailed[2].detailedBackgroundColor, undefined);
+  for (const variant of colourStyleVariants(context())) {
+    assert.equal(variant.backgroundColor, undefined);
+    assert.deepEqual(variant.detailedBackgroundColor, [0, 0, 128]);
+  }
+  assert.ok(colourStyleVariants(context({}, { transparentDetailedTagBackground: true })).every((variant) => variant.detailedBackgroundColor === undefined));
 });
 
 test("ArrivalDepartureBackgrounds_AreAsked_AndBecomeStyleVariantsWithTheAttentionColours", () => {
   const questions = colourQuestions(symbology(), settings({ useArrDepTagBgColor: true }), []);
   assert.ok(questions.some((question) => question.key === COLOUR_KEYS.arrDepBackground));
   const variants = colourStyleVariants(context({ [COLOUR_KEYS.arrDepBackground]: "my-airports" }, { useArrDepTagBgColor: true }));
-  const arrival = variants.find((variant) => variant.description === "EuroScope: an arrival's tag background")!;
-  assert.deepEqual(arrival.applyWhen, ["==", "isMyArrival", "1"]);
-  assert.deepEqual(arrival.backgroundColor, [0, 0, 64]);
-  assert.ok(arrival.textColorForState);
+  const arrival = variants.filter((variant) => String(variant.description).startsWith("EuroScope: an arrival's tag background"));
+  assert.ok(arrival.length > 0);
+  for (const variant of arrival) {
+    assert.deepEqual(variant.applyWhen, ["==", "isMyArrival", "1"]);
+    assert.deepEqual(variant.backgroundColor, [0, 0, 64]);
+    assert.ok(variant.leaderLineColor && variant.applyToAttentionStates);
+  }
 });
 
-test("InexactColours_AreAsked: redundant, kIntruder and the coordination colours, and a draft waits for them", () => {
+test("InexactColours_AreAsked: redundant, kIntruder, the leader of kNotified and kConcerned, the coordination colours; a draft waits for them", () => {
   const keys = planQuestions(family(), structure()).filter((question) => question.kind === "colour").map((question) => question.key);
-  assert.deepEqual(keys, [COLOUR_KEYS.redundant, COLOUR_KEYS.intruder, COLOUR_KEYS.coordination]);
-  assert.throws(() => convertFamily(family(), planQuestions(family(), structure()), itemDecisions(), structure()), /3 question\(s\) are not decided: colour\|redundant, colour\|kIntruder, colour\|coordination/);
+  assert.deepEqual(keys, [COLOUR_KEYS.redundant, COLOUR_KEYS.intruder, COLOUR_KEYS.leaderConcerned, COLOUR_KEYS.coordination]);
+  assert.throws(() => convertFamily(family(), planQuestions(family(), structure()), itemDecisions(), structure()), /4 question\(s\) are not decided: colour\|redundant, colour\|kIntruder, colour\|leader-notified-concerned, colour\|coordination/);
   assert.deepEqual(openQuestions(planQuestions(family(), structure()), colourDecisions()), []);
 });
 

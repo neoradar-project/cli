@@ -2,7 +2,7 @@
 
 Source: Tags.txt, TAGFAMILY Fixture (line 2).
 
-## Decisions (33)
+## Decisions (34)
 
 - EuroScope item 4: Altitude: computedAltitude (format "altitude") (decisions file)
 - TopSky plugin item 22: CALLSIGN: callsign (decisions file)
@@ -14,6 +14,7 @@ Source: Tags.txt, TAGFAMILY Fixture (line 2).
 - EuroScope function 6: Toggle next sector ID/freq display: left out (decisions file)
 - the Datablock colour redundant: {"choice":"outgoing-transfer"} (decisions file)
 - the colour of the kIntruder attention state: {"choice":"non-concerned"} (decisions file)
+- the leader line colour of kNotified and kConcerned: {"choice":"notified"} (decisions file)
 - the Datablock coordination colours: {"choice":"by-negotiation"} (decisions file)
 - EuroScope item 39: TSSR text: text "TSSR" (exact table)
 - EuroScope item 2: Squawk: squawk (exact table)
@@ -38,7 +39,7 @@ Source: Tags.txt, TAGFAMILY Fixture (line 2).
 - tagging level Tagged: kIncomingTransfer, kAssumed, kOutgoingTransfer (fixed rule)
 - tagging level Detailed: detailed: true, the hovered tag, for every attention state (fixed rule)
 
-## Not carried (27)
+## Not carried (30)
 
 - Fixture: Primary only, tagged (slot 8) is never shown: EuroScope cannot tag an unidentified track up
 - Fixture: Uncorrelated A+C mode, tagged (slot 11) is never shown: EuroScope cannot tag an unidentified track up
@@ -67,6 +68,9 @@ Source: Tags.txt, TAGFAMILY Fixture (line 2).
 - Fixture, Correlated S mode, untagged, row 2: EuroScope item 19: Scratch pad is coloured in user colour 1; a catalog-only labels.json cannot say that, a package rule can
 - Fixture: Flight plan track left out: NeoRadar draws no flight-plan-only track
 - Fixture: Ground S mode and Ground no radar left out: ground tags are authored separately: a Tags.txt cannot describe NeoRadar's ground section
+- Leader line: EuroScope aims it at the centre of the tag's primary item and draws none while that item shows nothing; NeoRadar aims at the tag's centre, stops at the tag's edge and draws it whenever the style variant has a leaderLineColor, and has no primary item
+- Leader line: EuroScope's pen takes the colour entry's line weight and style; NeoRadar's leader has a colour and no width or dash setting
+- Leader line and items: while EuroScope's conflict detection tool runs, a tag it does not involve is drawn in the dimmed at conflict detection colour; NeoRadar has no such tool
 
 ## Symbology (44)
 
@@ -74,11 +78,11 @@ Source: Tags.txt, TAGFAMILY Fixture (line 2).
 - TopSky plugin item 43: CFL (Cleared Flight Level) is a plugin item: it takes the attention-state colours, as EuroScope gives a plugin item; the plugin's own colouring is not converted
 - TopSky plugin item 246: CFL (Cleared Flight Level) (2+) (unselected track) is a plugin item: it takes the attention-state colours, as EuroScope gives a plugin item; the plugin's own colouring is not converted
 - Mystery Plugin item 7 (no table for this plugin) is a plugin item: it takes the attention-state colours, as EuroScope gives a plugin item; the plugin's own colouring is not converted
-- Datablock:non concerned (line 5) rgb(128, 128, 128): textColor of every style variant, and kUnconcerned; textColorForState kUnconcerned; textColorForState kIntruder. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
-- Datablock:notified (line 6) rgb(255, 255, 0): textColorForState kNotified; textColorForState kConcerned. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
-- Datablock:assumed (line 7) rgb(0, 255, 0): textColorForState kAssumed. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
-- Datablock:transfer to me initiated (line 8) rgb(0, 255, 255): textColorForState kIncomingTransfer. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
-- Datablock:redundant (line 9) rgb(64, 64, 64): textColorForState kOutgoingTransfer. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
+- Datablock:non concerned (line 5) rgb(128, 128, 128): textColor and leaderLineColor of an unidentified track and of the last style variant; textColor of the style variant for kUnconcerned; leaderLineColor of the style variant for kUnconcerned; textColor of the style variant for kIntruder; leaderLineColor of the style variant for kIntruder. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
+- Datablock:notified (line 6) rgb(255, 255, 0): textColor of the style variant for kNotified; leaderLineColor of the style variant for kNotified; textColor of the style variant for kConcerned; leaderLineColor of the style variant for kConcerned; leaderLineColor of the style variant for kIncomingTransfer. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
+- Datablock:assumed (line 7) rgb(0, 255, 0): textColor of the style variant for kAssumed; leaderLineColor of the style variant for kAssumed; leaderLineColor of the style variant for kOutgoingTransfer. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
+- Datablock:transfer to me initiated (line 8) rgb(0, 255, 255): textColor of the style variant for kIncomingTransfer. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
+- Datablock:redundant (line 9) rgb(64, 64, 64): textColor of the style variant for kOutgoingTransfer. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
 - Datablock:information (line 10) rgb(255, 128, 0): used by no item the draft draws. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
 - Datablock:even flight level (line 11) rgb(255, 0, 0): used by no item the draft draws. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
 - Datablock:odd flight level (line 12) rgb(255, 0, 0): used by no item the draft draws. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
@@ -90,7 +94,7 @@ Source: Tags.txt, TAGFAMILY Fixture (line 2).
 - Datablock:user 4 (line 18) rgb(3, 0, 0): used by no item the draft draws. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
 - Datablock:user 5 (line 19) rgb(4, 0, 0): used by no item the draft draws. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
 - Datablock:user 6 (line 20) rgb(5, 0, 0): used by no item the draft draws. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
-- Datablock:emergency (line 21) rgb(255, 0, 0): textColor while squawk is 7700, the style variant ahead of the attention colours. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
+- Datablock:emergency (line 21) rgb(255, 0, 0): textColor and leaderLineColor while squawk is 7700, the style variant ahead of the attention colours. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
 - Datablock:ongoing requested by me (line 22) rgb(0, 128, 255): Fixture, Correlated A+C mode, detailed, row 2: EuroScope item 26: Sector indicator while coordinationState is 2; Fixture, Correlated A+C mode, detailed, row 3: EuroScope item 29: Sector entry/exit altitude while coordinationState is 2 and coordinationKind 1; Fixture, Correlated S mode, detailed, row 2: EuroScope item 26: Sector indicator while coordinationState is 2; Fixture, Correlated S mode, detailed, row 3: EuroScope item 29: Sector entry/exit altitude while coordinationState is 2 and coordinationKind 1. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
 - Datablock:ongoing requested by other (line 23) rgb(255, 0, 128): Fixture, Correlated A+C mode, detailed, row 2: EuroScope item 26: Sector indicator while coordinationState is 1; Fixture, Correlated A+C mode, detailed, row 3: EuroScope item 29: Sector entry/exit altitude while coordinationState is 1 and coordinationKind 1; Fixture, Correlated S mode, detailed, row 2: EuroScope item 26: Sector indicator while coordinationState is 1; Fixture, Correlated S mode, detailed, row 3: EuroScope item 29: Sector entry/exit altitude while coordinationState is 1 and coordinationKind 1. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings
 - Datablock:ongoing accepted (line 24) rgb(0, 128, 0): Fixture, Correlated A+C mode, detailed, row 2: EuroScope item 26: Sector indicator while coordinationState is 3; Fixture, Correlated A+C mode, detailed, row 3: EuroScope item 29: Sector entry/exit altitude while coordinationState is 3 and coordinationKind 1; Fixture, Correlated S mode, detailed, row 2: EuroScope item 26: Sector indicator while coordinationState is 3; Fixture, Correlated S mode, detailed, row 3: EuroScope item 29: Sector entry/exit altitude while coordinationState is 3 and coordinationKind 1. Size 3.2 not carried (EuroScope's own unit, with no known conversion to a fontSize); line weight 0, line style solid and text alignment 7 are not label settings

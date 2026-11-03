@@ -51,6 +51,7 @@ export const COLOUR_KEYS = {
   arrivalsDepartures: "colour|arrivals-departures",
   arrDepBackground: "colour|arrival-departure-background",
   tagBackground: "colour|tag-background",
+  leaderConcerned: "colour|leader-notified-concerned",
 };
 
 const ARR_DEP_CHOICES: ColourDecisionChoice[] = [
@@ -89,6 +90,19 @@ export function colourQuestions(symbology: Symbology, settings: EsSettings, draw
     ],
   });
   // A colouring field of 2 to 9 comes first in EuroScope, so such an item never shows a coordination colour.
+  if (colour("notified") && colour("non concerned")) {
+    questions.push({
+      key: COLOUR_KEYS.leaderConcerned,
+      name: "the leader line colour of kNotified and kConcerned",
+      shows: "EuroScope draws the leader line non concerned for a flight whose sector entry is 15 minutes or more away (its state 1) and notified for one nearer (state 2); NeoRadar's kNotified and kConcerned are not split by time",
+      where: [symbology.file],
+      choices: [
+        { id: "notified", label: "notified for both", differs: "as EuroScope's state 2: a flight far from entering also gets the notified line" },
+        { id: "non-concerned", label: "non concerned for both", differs: "as EuroScope's state 1: a flight about to enter also gets the non concerned line" },
+        { id: "notified-concerned-split", label: "non concerned for kNotified, notified for kConcerned", differs: "reads kNotified as the early and kConcerned as the near state, which NeoRadar does not define by time" },
+      ],
+    });
+  }
   const coordinationWhere = where(({ item }) => item.itemId in COORDINATION_ITEMS && item.colourMode < 2);
   if (coordinationWhere.length > 0 && ["ongoing requested by me", "ongoing requested by other", "ongoing accepted", "ongoing refused"].some((name) => colour(name))) {
     questions.push({
@@ -246,7 +260,11 @@ export function colourRendered(context: ColourContext, item: TagItemLine, slot: 
 }
 
 // Style variants, first match wins: an unidentified track, squawk 7700, any arrival and departure backgrounds,
-// then the attention states. Every one carries the detailed background unless that is transparent.
+// then the attention states. Every one carries the detailed background unless that is transparent, and the
+// leader line (EuroScope's line from the target to the tag's primary item, drawn at the end of 0x438e20 on every
+// level) in the colour 0x47ebe0 gives it: emergency on 7700, else states 0 and 1 non concerned, 2 and 3 notified,
+// 4 and 5 assumed, 6 and 7 redundant; non concerned for a track with no flight plan. No detailedLeaderLineColor:
+// the hovered tag's line is the same.
 export function colourStyleVariants(context: ColourContext): Record<string, unknown>[] {
   const { settings } = context;
   const backgrounds: Record<string, unknown> = {};
@@ -260,40 +278,59 @@ export function colourStyleVariants(context: ColourContext): Record<string, unkn
   }
 
   const variants: Record<string, unknown>[] = [];
-  const nonConcerned = use(context, "non concerned", "textColor of every style variant, and kUnconcerned");
-  const unidentified = { description: "EuroScope: an unidentified track's items are all non concerned", applyWhen: ["in", "correlationState", "0 1"], ...(nonConcerned ? { textColor: nonConcerned } : {}), ...backgrounds };
-  variants.push(unidentified);
-  const emergency = use(context, "emergency", "textColor while squawk is 7700, the style variant ahead of the attention colours");
-  if (emergency) variants.push({ description: "EuroScope: squawk 7700 makes every item emergency", applyWhen: ["==", "squawk", "7700"], textColor: emergency, ...backgrounds });
+  const colours = (text: Rgb | undefined, leader: Rgb | undefined): Record<string, unknown> => ({ ...(text ? { textColor: text } : {}), ...(leader ? { leaderLineColor: leader } : {}) });
+  const nonConcerned = use(context, "non concerned", "textColor and leaderLineColor of an unidentified track and of the last style variant");
+  variants.push({ description: "EuroScope: an unidentified track's items and leader line are all non concerned", applyWhen: ["in", "correlationState", "0 1"], ...colours(nonConcerned, nonConcerned), ...backgrounds });
+  const emergency = use(context, "emergency", "textColor and leaderLineColor while squawk is 7700, the style variant ahead of the attention colours");
+  if (emergency) variants.push({ description: "EuroScope: squawk 7700 makes every item and the leader line emergency", applyWhen: ["==", "squawk", "7700"], ...colours(emergency, emergency), ...backgrounds });
 
-  const forState: Record<string, Rgb> = {};
-  const set = (state: string, name: string) => {
-    const color = use(context, name, `textColorForState ${state}`);
-    if (color) forState[state] = color;
-  };
-  set("kUnconcerned", "non concerned");
-  set("kNotified", "notified");
-  set("kConcerned", "notified");
-  set("kIncomingTransfer", "transfer to me initiated");
-  set("kAssumed", "assumed");
-  if (context.choice(COLOUR_KEYS.redundant) === "outgoing-transfer") set("kOutgoingTransfer", "redundant");
-  else set("kOutgoingTransfer", "assumed");
-  set("kIntruder", context.choice(COLOUR_KEYS.intruder) === "notified" ? "notified" : "non concerned");
-  const attention = { ...(nonConcerned ? { textColor: nonConcerned } : {}), textColorForState: forState, ...backgrounds };
+  // Text: EuroScope's default colouring (0x480d30 mode 0). Leader line: 0x47ebe0.
+  const redundantOut = context.choice(COLOUR_KEYS.redundant) === "outgoing-transfer";
+  const intruder = context.choice(COLOUR_KEYS.intruder) === "notified" ? "notified" : "non concerned";
+  const leaderConcerned = context.choice(COLOUR_KEYS.leaderConcerned);
+  const states: [string, string, string][] = [
+    ["kUnconcerned", "non concerned", "non concerned"],
+    ["kNotified", "notified", leaderConcerned === "non-concerned" || leaderConcerned === "notified-concerned-split" ? "non concerned" : "notified"],
+    ["kConcerned", "notified", leaderConcerned === "non-concerned" ? "non concerned" : "notified"],
+    ["kIncomingTransfer", "transfer to me initiated", "notified"],
+    ["kAssumed", "assumed", "assumed"],
+    ["kOutgoingTransfer", redundantOut ? "redundant" : "assumed", "assumed"],
+    ["kIntruder", intruder, intruder],
+  ];
+  const groups: { states: string[]; text?: Rgb; leader?: Rgb }[] = [];
+  for (const [state, textName, leaderName] of states) {
+    const text = use(context, textName, `textColor of the style variant for ${state}`);
+    const leader = use(context, leaderName, `leaderLineColor of the style variant for ${state}`);
+    const group = groups.find((candidate) => sameColour(candidate.text, text) && sameColour(candidate.leader, leader));
+    if (group) group.states.push(state);
+    else groups.push({ states: [state], text, leader });
+  }
+  const attentionVariants = (applyWhen: Condition | undefined, description: string, extra: Record<string, unknown>) =>
+    groups.map((group) => ({
+      description: `${description}: ${group.states.join(", ")}`,
+      ...(applyWhen ? { applyWhen } : {}),
+      applyToAttentionStates: group.states,
+      ...colours(group.text, group.leader),
+      ...backgrounds,
+      ...extra,
+    }));
 
   if (settings.useArrDepTagBgColor) {
     const picked = context.choice(COLOUR_KEYS.arrDepBackground);
     if (picked === "my-airports" || picked === "station") {
       const [arrival, departure] = picked === "my-airports" ? ["isMyArrival", "isMyDeparture"] : ["isArrival", "isDeparture"];
-      const arrivalBackground = use(context, "arrival background", `backgroundColor of the style variant for ${arrival}`);
-      if (arrivalBackground) variants.push({ description: "EuroScope: an arrival's tag background", applyWhen: ["==", arrival, "1"], ...attention, backgroundColor: arrivalBackground });
-      const departureBackground = use(context, "departure background", `backgroundColor of the style variant for ${departure}`);
-      if (departureBackground) variants.push({ description: "EuroScope: a departure's tag background", applyWhen: ["==", departure, "1"], ...attention, backgroundColor: departureBackground });
+      const arrivalBackground = use(context, "arrival background", `backgroundColor of the style variants for ${arrival}`);
+      if (arrivalBackground) variants.push(...attentionVariants(["==", arrival, "1"], "EuroScope: an arrival's tag background", { backgroundColor: arrivalBackground }));
+      const departureBackground = use(context, "departure background", `backgroundColor of the style variants for ${departure}`);
+      if (departureBackground) variants.push(...attentionVariants(["==", departure, "1"], "EuroScope: a departure's tag background", { backgroundColor: departureBackground }));
     }
   }
-  variants.push({ description: "EuroScope: the attention-state colours", ...attention });
+  variants.push(...attentionVariants(undefined, "EuroScope: the attention-state colours", {}));
+  variants.push({ description: "EuroScope: any other state, non concerned", ...colours(nonConcerned, nonConcerned), ...backgrounds });
   return variants;
 }
+
+const sameColour = (a: Rgb | undefined, b: Rgb | undefined): boolean => (a === undefined || b === undefined ? a === b : sameRgb(a, b));
 
 const STYLE_NAMES = ["solid", "dash", "dot", "dash-dot", "dash-dot-dot"];
 
