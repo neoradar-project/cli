@@ -64,6 +64,8 @@ export interface UkcpDependencies {
   regions: UkcpRegion[];
   // Each dependency file's last update, from dependency-list.json, when it is there.
   updatedAt: Record<string, number>;
+  // The identifiers of airfields.json, the airfields the plugin knows today; absent when the file is not there.
+  airfields?: string[];
 }
 
 export interface UkcpSeedAirfield {
@@ -124,6 +126,9 @@ export function readUkcpDependencies(dependenciesPath: string): UkcpDependencies
     navaids: readJson<UkcpNavaid[]>(path.join(dependenciesPath, DEPENDENCY_FILES.navaids)),
     regions: readJson<UkcpRegion[]>(path.join(dependenciesPath, DEPENDENCY_FILES.regions)),
     updatedAt,
+    airfields: fs.existsSync(path.join(dependenciesPath, "airfields.json"))
+      ? readJson<{ identifier: string }[]>(path.join(dependenciesPath, "airfields.json")).map((airfield) => airfield.identifier)
+      : undefined,
   };
 }
 
@@ -401,6 +406,19 @@ function importAltimetry(dependencies: UkcpDependencies, seed: UkcpSeed, finding
         from === undefined ? undefined : { table: UK_TRANSITION_LEVEL_TABLE.id, lowestQnhOf: from.length === 1 && from[0] === airfield.code ? undefined : from },
     };
   });
+  if (dependencies.airfields !== undefined) {
+    const seedCodes = new Set(seed.airfields.map((airfield) => airfield.code));
+    const today = new Set(dependencies.airfields);
+    const unknown = [...today].filter((code) => !seedCodes.has(code)).sort();
+    const dropped = [...seedCodes].filter((code) => !today.has(code)).sort();
+    if (unknown.length > 0) {
+      findings.push(`airfields.json: ${unknown.length} airfields the plugin names today have no transition altitude in the seed data and are not imported: ${unknown.join(", ")}`);
+    }
+    if (dropped.length > 0) {
+      findings.push(`airfields.json: ${dropped.length} airfields of the seed data are no longer in the plugin's airfields and are imported as the seed data states them: ${dropped.join(", ")}`);
+    }
+  }
+
   const withoutLevel = airfields.filter((airfield) => airfield.transitionLevel === undefined).length;
   if (withoutLevel > 0) findings.push(`airfields: ${withoutLevel} airfields have a transition altitude and no minimum stack level calculation in the seed data, so no transition level is worked out for them`);
 

@@ -74,6 +74,7 @@ const dependencies = (): UkcpDependencies => ({
     { id: 2, key: "ASR_CHATHAM", name: "Chatham", adjustment: -1 },
   ],
   updatedAt: { "holds.json": 1787740146, "navaids.json": 1757175553 },
+  airfields: ["EGKK", "EGLL", "EGPF", "EGCC", "EGDK", "LCRA"],
 });
 
 const DUMP = [
@@ -224,6 +225,13 @@ test("the airfields, TMAs and regions are the seed data's, with the UK table and
   ]);
   assert.ok(findings.includes("airfields: 1 airfields have a transition altitude and no minimum stack level calculation in the seed data, so no transition level is worked out for them"));
   assert.equal(altimetry.sources[0].version, "dump completed 2022-07-30 16:24:51");
+});
+
+test("an airfield the plugin names today and the seed data lacks, and one the seed data has that the plugin dropped, are findings", () => {
+  const { altimetry, findings } = importUkcp(dependencies(), seedFrom(DUMP));
+  assert.ok(findings.includes("airfields.json: 2 airfields the plugin names today have no transition altitude in the seed data and are not imported: EGDK, LCRA"));
+  assert.ok(findings.includes("airfields.json: 1 airfields of the seed data are no longer in the plugin's airfields and are imported as the seed data states them: EGBJ"));
+  assert.ok(altimetry.airfields?.some((airfield) => airfield.icao === "EGBJ"));
 });
 
 test("the UK table reads the API's rule: 977 and 1012 low, 1013 high unless the airfield says otherwise", () => {
