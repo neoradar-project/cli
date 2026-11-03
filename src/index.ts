@@ -15,6 +15,8 @@ import { generateAtlas } from "./commands/atlas-generator";
 import { buildAirwaysCommand } from "./commands/build-airways";
 import { indexNavdataCommand } from "./commands/index-navdata";
 import { migrateLabels } from "./commands/migrate-labels";
+import { importUkcpCommand } from "./commands/import-ukcp";
+import { importTopSkyAltimetryCommand } from "./commands/import-topsky-altimetry";
 
 console.log(
   figlet.textSync("NeoRadar CLI", {
@@ -65,6 +67,31 @@ program
   .option("--timezone <string>", "IANA zone the area schedules fold into, defaults to this machine's")
   .action((packagePath, options) => {
     convertTopsky(packagePath || process.cwd(), { only: options.only, timezone: options.timezone });
+  });
+
+program
+  .command("import-ukcp")
+  .description(
+    "Imports the UK Controller Plugin's holds, airfields, TMAs and altimeter setting regions into data/holds.geojson and data/altimetry.json, once: " +
+      "the vAcc's copy is the master after that. Facts only, from the plugin's dependency files and its API's seed data."
+  )
+  .argument("<string>", "Path to the package environment, defaults to current directory")
+  .requiredOption("--dependencies <dir>", "The plugin's dependencies folder (holds.json, navaids.json, altimeter-setting-regions.json)")
+  .requiredOption("--api <dir>", "A checkout of the UK Controller API, whose database/schema/mysql-schema.dump holds the seed data")
+  .option("--overwrite", "Replace data/ files that already exist", false)
+  .action((packagePath, options) => {
+    importUkcpCommand(packagePath || process.cwd(), options.dependencies, options.api, options.overwrite);
+  });
+
+program
+  .command("import-topsky-altimetry")
+  .description(
+    "Imports topsky/TopSkyAirspace.txt's QNHTL, TA_CIRCLE and TA_POLYGON lines into data/altimetry.json, once: the vAcc's copy is the master after that"
+  )
+  .argument("<string>", "Path to the package environment, defaults to current directory")
+  .option("--overwrite", "Replace data/altimetry.json when it already exists", false)
+  .action((packagePath, options) => {
+    importTopSkyAltimetryCommand(packagePath || process.cwd(), options.overwrite);
   });
 
 program
