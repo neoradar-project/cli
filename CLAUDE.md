@@ -368,7 +368,7 @@ altitude only where one is written, band bounds rising, no airfield entry hidden
 prefix); a file that fails stops `convert` before anything is overwritten, as `pathRules.json`
 does. A hold whose lower limit is above its upper limit, and a minimum level rule over an airport
 no entry works a level out for, are warned about in `neoradar-cli.log` and carried. Nothing of
-`data/` goes in the package.
+`data/` goes in the package but `cas.json`'s product, below.
 
 The two importers write `data/` once; the vAcc's copy is the master after that, so each refuses to
 replace an existing file without `--overwrite`:
@@ -388,6 +388,26 @@ replace an existing file without `--overwrite`:
 
 Rollout for another vAcc: write `data/` by hand or run an importer, then `convert`. A vAcc with no
 `data/` gets no `holds` or `altimetry` key and today's behaviour.
+
+**`data/cas.json` is the one `data/` file that reaches the package.** The sector file draws its
+controlled airspace as `[ARTCC HIGH]` and `[ARTCC LOW]` line segments with no class and no limits,
+so `cas.json` (`@schemas/data/cas.schema.json`, vendored in `src/definitions/`, held equal by
+`test/cas.test.ts`) gives them, copied by hand from the AIP with each entry naming its source: per
+group name as the `.sct` writes it, one or more volumes with a class, a lower and an upper limit
+(`FT` an altitude on QNH, `FL`, `SFC`, `UNL`) and, where the group draws several faces, a point
+`at` inside the volume's face. `convert` (`src/commands/converter/cas.ts`) joins each group's
+segments into the faces they enclose (`src/helper/polygonize.ts`: snapped at 1 m, cut where lines
+cross or end on another, dangles dropped, a separate group of lines inside a face cut out of it as a
+hole) and writes `package/datasets/cas.geojson` (`@schemas/datasets/cas.schema.json`, EPSG:3857), the
+airspace the client's AIW watches. It refuses before anything is written a group the sector file
+does not draw, a point in no face, two volumes in one face and several volumes without a point; a
+face no volume claims, and slivers between near copies of one line (area over perimeter under 25 m),
+are left out and named in `neoradar-cli.log`. The UK's file covers the London CTRs and CTAs the
+sector file closes, the Solent CTA, the London TMA, Belfast and Brize Norton from the AIP of AIRAC
+2026-10-29; where the sector file draws one face over two AIP parts of different limits (Stansted's
+CTR with CTA 1 and 2, Luton CTA 5 with 6) or never closes the ring (Gatwick), the face is left out
+rather than given wrong limits. Rollout for another vAcc: write `data/cas.json`, then `convert`; a
+vAcc with none gets no `cas.geojson` and AIW keeps its zones or the online sectors.
 
 ## convert-tags: a EuroScope screen's tags become a labels.json airborne section
 

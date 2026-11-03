@@ -15,6 +15,8 @@ import AsrFolderConverter from "./converter/asr";
 import { generateAtlas } from "./atlas-generator";
 import { assertNoLicensedArtifacts } from "../helper/publish/file-scanner";
 import { defaultTimezone, runTopSkyPipeline, TOPSKY_FOLDER, topSkyOutputNames } from "./converter/topsky";
+import { CAS_DATASET_FILENAME, CAS_SOURCE_FILENAME, CasConversion, prepareControlledAirspace, writeControlledAirspace } from "./converter/cas";
+import logger from "../helper/logger";
 
 const convertSCT2AndESEFiles = async (sectorFilesPath: string, datasetsOutputPath: string) => {
   const sctSpinner = ora("Finding SCT2...").start();
@@ -238,6 +240,14 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
     process.exitCode = 1;
     return;
   }
+  let controlledAirspace: CasConversion | undefined;
+  try {
+    controlledAirspace = prepareControlledAirspace(packagePath);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+    return;
+  }
 
   const confirmMessage =
     "\n⚠️  CAUTION: This operation will:\n" +
@@ -274,6 +284,7 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
   const datasetsOutputPath = `${packagePath}/package/datasets`;
 
   const eseResult = await convertSCT2AndESEFiles(sectorFilesPath, datasetsOutputPath);
+  if (controlledAirspace) writeCasDataset(datasetsOutputPath, controlledAirspace);
 
   // After the ESE step, which writes radars.json for the raw video merge, and before the
   // indexer, which picks the new datasets up as map layers.
@@ -307,6 +318,15 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
   }
 
   console.log(`Conversion completed for package environment at path: ${packagePath}`);
+};
+
+// The faces no volume claimed go to neoradar-cli.log, each named.
+const writeCasDataset = (datasetsOutputPath: string, conversion: CasConversion): void => {
+  const spinner = ora(`Writing ${CAS_DATASET_FILENAME}...`).start();
+  for (const warning of conversion.warnings) logger.warn(`${REFERENCE_DATA_FOLDER}/${CAS_SOURCE_FILENAME}: ${warning}`);
+  writeControlledAirspace(datasetsOutputPath, conversion);
+  const left = conversion.warnings.length > 0 ? `; ${conversion.warnings.length} face(s) with no volume left out, named in neoradar-cli.log` : "";
+  spinner.succeed(`Wrote ${CAS_DATASET_FILENAME} with ${conversion.dataset.features.length} volume(s)${left}.`);
 };
 
 // The vAcc's area activation sources, empty when there is no areas file to activate.

@@ -21,6 +21,8 @@ const asr_1 = __importDefault(require("./converter/asr"));
 const atlas_generator_1 = require("./atlas-generator");
 const file_scanner_1 = require("../helper/publish/file-scanner");
 const topsky_1 = require("./converter/topsky");
+const cas_1 = require("./converter/cas");
+const logger_2 = __importDefault(require("../helper/logger"));
 const convertSCT2AndESEFiles = async (sectorFilesPath, datasetsOutputPath) => {
     const sctSpinner = (0, ora_1.default)("Finding SCT2...").start();
     // Find SCT2 files
@@ -221,6 +223,15 @@ const convert = async (packagePath, skipProfiles, timezone) => {
         process.exitCode = 1;
         return;
     }
+    let controlledAirspace;
+    try {
+        controlledAirspace = (0, cas_1.prepareControlledAirspace)(packagePath);
+    }
+    catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+        return;
+    }
     const confirmMessage = "\n⚠️  CAUTION: This operation will:\n" +
         "   • Override existing geojson datasets with the same names\n" +
         "   • Override fields that require update in the NSE\n" +
@@ -251,6 +262,8 @@ const convert = async (packagePath, skipProfiles, timezone) => {
     const sectorFilesPath = `${packagePath}/sector_files`;
     const datasetsOutputPath = `${packagePath}/package/datasets`;
     const eseResult = await convertSCT2AndESEFiles(sectorFilesPath, datasetsOutputPath);
+    if (controlledAirspace)
+        writeCasDataset(datasetsOutputPath, controlledAirspace);
     // After the ESE step, which writes radars.json for the raw video merge, and before the
     // indexer, which picks the new datasets up as map layers.
     const areaSources = await convertTopSkyFolder(packagePath, timezone, eseResult ? new Set(eseResult.parsedEse.position.map((position) => position.identifier)) : undefined);
@@ -277,6 +290,15 @@ const convert = async (packagePath, skipProfiles, timezone) => {
     console.log(`Conversion completed for package environment at path: ${packagePath}`);
 };
 exports.convert = convert;
+// The faces no volume claimed go to neoradar-cli.log, each named.
+const writeCasDataset = (datasetsOutputPath, conversion) => {
+    const spinner = (0, ora_1.default)(`Writing ${cas_1.CAS_DATASET_FILENAME}...`).start();
+    for (const warning of conversion.warnings)
+        logger_2.default.warn(`${reference_data_1.REFERENCE_DATA_FOLDER}/${cas_1.CAS_SOURCE_FILENAME}: ${warning}`);
+    (0, cas_1.writeControlledAirspace)(datasetsOutputPath, conversion);
+    const left = conversion.warnings.length > 0 ? `; ${conversion.warnings.length} face(s) with no volume left out, named in neoradar-cli.log` : "";
+    spinner.succeed(`Wrote ${cas_1.CAS_DATASET_FILENAME} with ${conversion.dataset.features.length} volume(s)${left}.`);
+};
 // The vAcc's area activation sources, empty when there is no areas file to activate.
 const convertTopSkyFolder = async (packagePath, timezone, positions) => {
     const spinner = (0, ora_1.default)("Finding TopSky data files...").start();
