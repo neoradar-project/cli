@@ -5,8 +5,9 @@ import ora from "ora";
 import { cliParseSCTESE, cliParseSingleSCT } from "./converter/sct";
 import { indexer } from "./indexer";
 import { EseParseResult, eseParser } from "./converter/ese";
-import { AreaActivationSources, refusedPathRules, runServerDatasetStep } from "../helper/server-dataset";
+import { AreaActivationSources, refusedPathRules, refusedReferenceData, runServerDatasetStep } from "../helper/server-dataset";
 import { PATH_RULES_FILENAME } from "../helper/path-rules";
+import { ALTIMETRY_FILENAME, HOLDS_FILENAME, REFERENCE_DATA_FOLDER } from "../helper/reference-data";
 import { parseConfig } from "../helper/config";
 import { eseParsingErrorCount, sctParsingErrorCount } from "../helper/logger";
 import { atcData } from "./converter/atc-data-parser";
@@ -230,8 +231,8 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
     return;
   }
 
-  // A refused pathRules file stops the run here, before anything is overwritten.
-  const refusedReason = refusedPathRules(packagePath);
+  // A refused pathRules or data/ file stops the run here, before anything is overwritten.
+  const refusedReason = refusedPathRules(packagePath) ?? refusedReferenceData(packagePath);
   if (refusedReason !== undefined) {
     console.error(refusedReason);
     process.exitCode = 1;
@@ -248,6 +249,10 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
     (skipProfiles ? "" : "   • Override existing STP profiles\n") +
     "   • Override server-dataset.json next to the package folder" +
     (fs.existsSync(path.join(packagePath, PATH_RULES_FILENAME)) ? `, carrying ${PATH_RULES_FILENAME} as its pathRules` : "") +
+    [HOLDS_FILENAME, ALTIMETRY_FILENAME]
+      .filter((name) => fs.existsSync(path.join(packagePath, REFERENCE_DATA_FOLDER, name)))
+      .map((name) => `, carrying ${REFERENCE_DATA_FOLDER}/${name}`)
+      .join("") +
     "\n" +
     "   • Add missing layers to the manifest\n" +
     "   • Remove retired sections from the NSE: procedure (the server sends it) and mapItemsIndex (the item tables are in the layer files)\n" +

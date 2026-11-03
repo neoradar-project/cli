@@ -65,3 +65,9 @@ export const logTopSkyParsingWarning = (
     `TopSky parsing warning #${topSkyParsingErrorCount}: ${file}:${lineNumber}: ${message} | "${line}"`
   );
 };
+
+// A finding in the vAcc's data/ folder that the convert carries rather than refuses: the file and
+// what is wrong, so the author can find it.
+export const logReferenceDataWarning = (file: string, message: string) => {
+  logger.warn(`Reference data warning: ${file}: ${message}`);
+};

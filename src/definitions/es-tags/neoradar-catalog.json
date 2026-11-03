@@ -1,7 +1,7 @@
 {
  "source": {
   "repo": "@client",
-  "commit": "e731ec91",
+  "commit": "fix/sn-wave3 a95b0404",
   "files": "src/NeoRadar.Core/**/*Expressions.cs, the ExpressionVariableInfo rows whose context is DataType.Aircraft (ExpressionCatalog.Contributions)",
   "note": "The keys a radar label tag item may name. test/es-tags-tables.test.ts compares this list with @client when it resolves."
  },
@@ -233,9 +233,16 @@
   {
    "key": "manualAlert",
    "title": "Manual alert",
-   "description": "Controller-set alert shared over the scratchpad: missed approach, inbound estimate or irregular",
+   "description": "Controller-set alert shared over the scratchpad: missed approach, inbound estimate, irregular or weather. With several standing, the lowest code; manualAlerts names them all",
    "group": "ControllerData",
    "valueType": "Enum"
+  },
+  {
+   "key": "manualAlerts",
+   "title": "Manual alerts",
+   "description": "Every controller-set alert standing, space-joined in code order (missedApproach inboundEstimate irregular weather); test one with contains",
+   "group": "ControllerData",
+   "valueType": "String"
   },
   {
    "key": "clearanceQueuePosition",
@@ -959,6 +966,13 @@
    "valueType": "Enum"
   },
   {
+   "key": "alertNtz",
+   "title": "NTZ severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
    "key": "alertMsaw",
    "title": "MSAW severity",
    "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
@@ -1038,6 +1052,13 @@
   {
    "key": "netStatusStca",
    "title": "STCA status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusNtz",
+   "title": "NTZ status",
    "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"

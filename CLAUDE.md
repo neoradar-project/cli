@@ -38,7 +38,7 @@ format, indexes GeoJSON features, zips packages for distribution, and builds the
 server-only artifacts. Node/TypeScript (commonjs), commander-based; commands live in
 `src/commands/`, shared helpers in `src/helper/`. Commands: `init`, `convert`,
 `topsky-convert`, `index`, `distribute`, `migrate-labels`, `convert-tags`, `create-plugin-archives`,
-`generate-symbols`, `build-airways`.
+`generate-symbols`, `build-airways`, `import-ukcp`, `import-topsky-altimetry`.
 
 ## The convert pipeline
 
@@ -167,7 +167,7 @@ insensitive (`KNOWN_FILES` in `index.ts`):
 | `TopSkyRadars.txt` | `topsky-radars.ts` | a `rawVideo` block on the matching station of `datasets/radars.json` |
 | `TopSkySettings.txt`, `TopSkySettingsLocal.txt` | `topsky-settings.ts` | nothing of their own; the maps stage reads its colours from them, and the areas stage `HTTP_AUP_URL`, which `convert` writes into `server-dataset.json` (a plugin-relative path is warned about and dropped; `HTTP_Areas_Remote_URL` is not read, remote activation is not built) |
 | `TopSkySymbols.txt` | none | nothing of its own; a map's `SYMBOL` naming one of TopSky's symbol types is drawn from it |
-| `TopSkyAirspace.txt` | none | nothing; recognised and skipped |
+| `TopSkyAirspace.txt` | none | nothing in the pipeline; recognised and skipped. Its `QNHTL`, `TA_CIRCLE` and `TA_POLYGON` lines are imported once into `data/altimetry.json` by `import-topsky-altimetry` (below) |
 | `TopSkyAreasManualAct.txt` | none | REFUSES the stage and sets exit code 1 |
 | any other `.txt` | none | one warning naming it |
 
@@ -354,6 +354,41 @@ which `convert`'s confirmation text names.
 **Rollout for another vAcc:** copy its TopSky data files into `topsky/` and run `convert`. A vAcc
 without TopSky gets none of these datasets, and the client's explainers say so (no MSAW, no APW).
 
+## The vAcc's reference data: data/
+
+`<packageEnvironment>/data/` holds the vAcc's holds and altimetry facts in our own format:
+`holds.geojson` (`@schemas/data/holds.schema.json`, GeoJSON in WGS84, one Point per hold, AIXM 5.1
+`HoldingPattern` names) and `altimetry.json` (`@schemas/data/altimetry.schema.json`: transition
+level tables by QNH, airfields, TMAs, altimeter setting regions, transition altitude areas). Each
+file and each `altimetry.json` section is optional. `src/helper/reference-data.ts`
+(`readReferenceData`) checks each file against the vendored copies in `src/definitions/` (held
+equal with `@schemas` by `test/reference-data.test.ts`) and the cross-references a schema cannot
+express (ids and names unique, a named table or hold exists, a table adding to the transition
+altitude only where one is written, band bounds rising, no airfield entry hidden behind an earlier
+prefix); a file that fails stops `convert` before anything is overwritten, as `pathRules.json`
+does. A hold whose lower limit is above its upper limit, and a minimum level rule over an airport
+no entry works a level out for, are warned about in `neoradar-cli.log` and carried. Nothing of
+`data/` goes in the package.
+
+The two importers write `data/` once; the vAcc's copy is the master after that, so each refuses to
+replace an existing file without `--overwrite`:
+
+- `import-ukcp <env> --dependencies <dir> --api <dir>` (`src/commands/import-ukcp.ts`): the UK
+  Controller Plugin's `holds.json`, `navaids.json` and `altimeter-setting-regions.json`, and from a
+  checkout of its API the seed data in `database/schema/mysql-schema.dump` (airfields, TMAs, region
+  members, which airfields' QNH sets each minimum stack level) with the API's rule as the table
+  `uk`. Facts only: both are GPL-3 and no code is taken. A hold's id is its name slugged, its fix
+  added where two names agree; levels are feet as the plugin holds them. What the format cannot
+  carry is a finding in the log. `test/import-ukcp.test.ts` round-trips every fact of the real files
+  when `NEORADAR_UKCP_DEPENDENCIES_DIR` and `NEORADAR_UKCP_API_DIR` name them, and skips otherwise.
+- `import-topsky-altimetry <env>` (`src/commands/import-topsky-altimetry.ts`): `topsky/TopSkyAirspace.txt`'s
+  `QNHTL` lines as tables of flight levels read by their airports (prefixes kept, file order, as
+  TopSky takes the first matching line), and `TA_CIRCLE` and `TA_POLYGON` as `areas`. A QNH in inches
+  times 100 is converted to hPa unrounded. The UK's own copy came from `import-ukcp`, not this.
+
+Rollout for another vAcc: write `data/` by hand or run an importer, then `convert`. A vAcc with no
+`data/` gets no `holds` or `altimetry` key and today's behaviour.
+
 ## convert-tags: a EuroScope screen's tags become a labels.json airborne section
 
 `convert-tags` (`src/commands/convert-tags.ts`, the parts in `src/commands/es-tags/`) converts the
@@ -389,7 +424,7 @@ default-invisible one at the other two.
 **The tables** (`src/definitions/es-tags/`, pinned by `test/es-tags-tables.test.ts`): EuroScope's
 109 items and 46 functions; TopSky 2.5.0.0's 590 items and 129 functions, read statically from
 `TopSky.dll` (names and ids only; the four UK TopSky profiles carry one file); the UK Controller
-Plugin's ids from its source at a pinned commit; CCDS-R's two items; the client's 235 aircraft
+Plugin's ids from its source at a pinned commit; CCDS-R's two items; the client's 238 aircraft
 catalog keys (compared with `@client`) and the labels schema (compared with `@schemas`).
 `mapping.json` says what each item and function becomes: `exact` is written, `near` is asked
 with its candidates first, anything absent is asked with candidates ranked by what it shows
@@ -453,7 +488,9 @@ answer, keep the decisions file with the package environment, and review the out
 
 `src/helper/server-dataset.ts` emits the raw-importer-inputs artifact the panel stages:
 envelope `{format: "neoradar-server-dataset", formatVersion: 1, namespace,
-packageVersion, generator, generatedAt, atcDataSha256, nseSha256, areaActivation, [pathRules], atcData, nse}` where
+packageVersion, generator, generatedAt, atcDataSha256, nseSha256, areaActivation, [pathRules], [holds], [altimetry], atcData, nse}` where
+`holds` and `altimetry` are `data/holds.geojson` and `data/altimetry.json` (above) spliced as compact JSON without `$schema`,
+each present only when its file is, and
 `areaActivation` is `{ aupUrl }` from `TopSkySettings.txt` `HTTP_AUP_URL` (`{}` without one; the server
 polls it and relays the vAcc's airspace use plan to its sessions, and its upload refuses a URL that
 is not absolute http or https) and
@@ -562,7 +599,10 @@ Licensed data never enters either output. `build-airways` writes airways.db to
 straight to the server through the hub's `/admin/navdata` page. Both are excluded
 defensively from `distribute` (see the section above), and the AIRAC / navdata versions
 a vAcc is pinned to are hub-managed (`/admin/airac`, `/admin/navdata`,
-`/{vacc}/airac`, `/{vacc}/navdata`), not CLI-managed.
+`/{vacc}/airac`, `/{vacc}/navdata`), not CLI-managed. The CLI does not build open-navdata.db, but
+`index-navdata <dbPath>` adds the two lookup indexes the client reads it through
+(`airports.icao_code`, `runways.airport_ident`); run it on the file before the upload or the copy
+in the client's data root. It is safe to run again.
 
 ### Where the schemas repo fits
 

@@ -381,7 +381,8 @@
     "showTctLegs": ["alert", "route", "draw"],
     "toggleManualAlert:missedApproach": ["alert", "arrival"],
     "toggleManualAlert:inboundEstimate": ["alert", "time"],
-    "toggleManualAlert:irregular": ["alert"]
+    "toggleManualAlert:irregular": ["alert"],
+    "toggleManualAlert:weather": ["alert"]
   },
   "listOnlyActions": ["openPrivateMessage", "showAtisLines", "focusMetar", "acknowledgeMetarUpdate"]
 }
