@@ -1,6 +1,7 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 
+import logger from "../src/helper/logger";
 import { parseMsaw } from "../src/commands/converter/topsky/topsky-msaw";
 
 // TopSkyMSAW.txt is the UK vAcc's own authoring of three layers. Every record kind here is real,
@@ -101,4 +102,21 @@ test("order is the record's place in the file, so the explainer can say what rea
 
   assert.equal(result.features[0].properties?.order, 0);
   assert.equal(result.features[1].properties?.order, 1);
+});
+
+// The client skips a feature whose ring crosses itself ("MSA feature #4 skipped: geometry is not a
+// valid polygon"), so the converter refuses it at the source line instead of writing it.
+test("a P record whose ring crosses itself is dropped with a warning, not written for the client to skip", () => {
+  const warn = mock.method(logger, "warn", () => logger);
+  const bowtie = parse(["//Runway 09", "P:4:51.0:-1.0:52.0:0.0:52.0:-1.0:51.0:0.0:1500"]);
+  const messages = warn.mock.calls.map((call) => String(call.arguments[0]));
+  warn.mock.restore();
+
+  assert.equal(bowtie.features.length, 0);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0], /TopSkyMSAW\.txt:2: ring crosses itself/);
+  assert.equal(bowtie.counts.polygons, 0);
+
+  const simple = parse(["P:4:51.0:-1.0:52.0:-1.0:52.0:0.0:51.0:0.0:1500"]);
+  assert.equal(simple.features.length, 1);
 });
