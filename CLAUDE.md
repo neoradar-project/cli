@@ -400,7 +400,7 @@ segments into the faces they enclose (`src/helper/polygonize.ts`: snapped at 1 m
 cross or end on another, dangles dropped, a separate group of lines inside a face cut out of it as a
 hole) and writes `package/datasets/cas.geojson` (`@schemas/datasets/cas.schema.json`, EPSG:3857), the
 airspace the client's AIW watches. It refuses before anything is written a group the sector file
-does not draw, a point in no face, two volumes in one face and several volumes without a point; a
+does not draw, a point in no face, two volumes in one face, several volumes without a point and a volume without a point in a group of several faces; a
 face no volume claims, and slivers between near copies of one line (area over perimeter under 25 m),
 are left out and named in `neoradar-cli.log`. The UK's file covers the London CTRs and CTAs the
 sector file closes, the Solent CTA, the London TMA, Belfast and Brize Norton from the AIP of AIRAC

@@ -78,14 +78,18 @@ test("buildCasDataset: each volume takes the face its point lies in, with its ow
   assert.equal(dataset.features.find((f) => f.properties.name === "TEST CTA 2")!.properties.class, "A");
 });
 
-test("buildCasDataset: one volume with no point gives its limits to every face", () => {
-  const { dataset } = buildCasDataset(
-    source([{ class: "D", lower: { uom: "SFC" }, upper: { value: 2500, uom: "FT" } }]),
-    new Map([["Test CTA", splitBox]]),
-    "test.sct"
+test("buildCasDataset: one volume with no point over a group of several faces is refused, never given to every face", () => {
+  assert.throws(
+    () => buildCasDataset(source([{ class: "D", lower: { uom: "SFC" }, upper: { value: 2500, uom: "FT" } }]), new Map([["Test CTA", splitBox]]), "test.sct"),
+    /"Test CTA" draws 2 faces and its volume has no point/
   );
-  assert.equal(dataset.features.length, 2);
-  assert.ok(dataset.features.every((f) => f.properties.name === "Test CTA"));
+});
+
+test("buildCasDataset: one volume with no point takes the one face its group draws", () => {
+  const box = [seg(sw, se), seg(se, ne), seg(ne, nw), seg(nw, sw)];
+  const { dataset } = buildCasDataset(source([{ class: "D", lower: { uom: "SFC" }, upper: { value: 2500, uom: "FT" } }]), new Map([["Test CTA", box]]), "test.sct");
+  assert.equal(dataset.features.length, 1);
+  assert.equal(dataset.features[0].properties.name, "Test CTA");
 });
 
 test("buildCasDataset: a face no volume claims is left out and named", () => {

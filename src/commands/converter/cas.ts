@@ -158,6 +158,11 @@ export function buildCasDataset(source: CasSourceDocument, groups: Map<string, P
       problems.push(`"${airspace.name}" has ${airspace.volumes.length} volumes and ${unpointed.length} without a point; each needs one`);
       continue;
     }
+    // A volume with no point names no face, so it may stand only for a group that draws one.
+    if (unpointed.length > 0 && faces.length > 1) {
+      problems.push(`"${airspace.name}" draws ${faces.length} faces and its volume has no point; give it the point of the face it is`);
+      continue;
+    }
 
     const claimed = new Map<number, CasVolumeSource>();
     for (const volume of airspace.volumes) {
