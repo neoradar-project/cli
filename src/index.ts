@@ -13,6 +13,7 @@ import { isHalloweenWeek } from "./helper/fun";
 import { createPluginArchives } from "./commands/create-plugin-archives";
 import { generateAtlas } from "./commands/atlas-generator";
 import { buildAirwaysCommand } from "./commands/build-airways";
+import { indexNavdataCommand } from "./commands/index-navdata";
 import { migrateLabels } from "./commands/migrate-labels";
 
 console.log(
@@ -131,6 +132,22 @@ program
       console.error(err.message);
       process.exit(1);
     });
+  });
+
+program
+  .command("index-navdata")
+  .description(
+    "Add the lookup indexes (airports.icao_code, runways.airport_ident) to an open-navdata.db. " +
+      "Run it on the file before it is uploaded through the hub's /admin/navdata page or placed in the client's data root; safe to run again."
+  )
+  .argument("<dbPath>", "Path to open-navdata.db")
+  .action((dbPath: string) => {
+    try {
+      indexNavdataCommand(dbPath);
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exit(1);
+    }
   });
 
 program.parse(process.argv);
