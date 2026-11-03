@@ -1,0 +1,12 @@
+{
+    "$schema": "https://raw.githubusercontent.com/neoradar-project/schemas/refs/heads/main/systems/labels.schema.json",
+    "tagFontScale": 1.2,
+    "ground": {
+        "labels": [ { "description": "a made-up ground tag", "rows": [ [ { "itemName": "callsign" } ] ] } ],
+        "styleVariants": [ { "description": "ground", "textColor": [ 1, 2, 3 ] } ]
+    },
+    "airborne": {
+        "labels": [ { "description": "the old airborne tag", "rows": [ [ { "itemName": "squawk" } ] ] } ]
+    },
+    "altitudeFormat": { "belowTransition": { "prefix": "A", "digits": 2 } }
+}

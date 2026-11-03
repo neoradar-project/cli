@@ -1,0 +1,1676 @@
+{
+ "source": {
+  "repo": "@client",
+  "commit": "fix/sn-wave3 a95b0404",
+  "files": "src/NeoRadar.Core/**/*Expressions.cs, the ExpressionVariableInfo rows whose context is DataType.Aircraft (ExpressionCatalog.Contributions)",
+  "note": "The keys a radar label tag item may name. test/es-tags-tables.test.ts compares this list with @client when it resolves."
+ },
+ "items": [
+  {
+   "key": "altitude",
+   "title": "Altitude",
+   "description": "Current altitude (feet)",
+   "group": "Position",
+   "valueType": "Int"
+  },
+  {
+   "key": "groundSpeed",
+   "title": "Ground speed",
+   "description": "Ground speed (knots)",
+   "group": "Position",
+   "valueType": "Int"
+  },
+  {
+   "key": "trackHeading",
+   "title": "Track heading",
+   "description": "Actual track over ground (degrees)",
+   "group": "Position",
+   "valueType": "Int"
+  },
+  {
+   "key": "reportedHeading",
+   "title": "Reported heading",
+   "description": "Last reported heading (degrees)",
+   "group": "Position",
+   "valueType": "Int"
+  },
+  {
+   "key": "verticalSpeed",
+   "title": "Vertical speed",
+   "description": "Climb/descent rate (feet per minute)",
+   "group": "Position",
+   "valueType": "Int"
+  },
+  {
+   "key": "verticalTrend",
+   "title": "Vertical trend",
+   "description": "Climb / level / descend indicator",
+   "group": "Position",
+   "valueType": "Enum"
+  },
+  {
+   "key": "onGround",
+   "title": "On ground",
+   "description": "Whether the aircraft is on the ground",
+   "group": "Position",
+   "valueType": "Bool"
+  },
+  {
+   "key": "stopped",
+   "title": "Stopped",
+   "description": "Whether the aircraft is stationary",
+   "group": "Position",
+   "valueType": "Bool"
+  },
+  {
+   "key": "agl",
+   "title": "Height (AGL)",
+   "description": "Height above ground level (feet)",
+   "group": "Position",
+   "valueType": "Int"
+  },
+  {
+   "key": "transponder",
+   "title": "Transponder mode",
+   "description": "Transponder state",
+   "group": "Position",
+   "valueType": "Enum"
+  },
+  {
+   "key": "trueAltitude",
+   "title": "True altitude",
+   "description": "Barometric-corrected true altitude (feet)",
+   "group": "Position",
+   "valueType": "Int"
+  },
+  {
+   "key": "pressureAltitude",
+   "title": "Pressure altitude",
+   "description": "Uncorrected pressure altitude (feet)",
+   "group": "Position",
+   "valueType": "Int"
+  },
+  {
+   "key": "timestamp",
+   "title": "Position timestamp",
+   "description": "Last position update (ms since epoch)",
+   "group": "Position",
+   "valueType": "Int"
+  },
+  {
+   "key": "latLon",
+   "title": "Lat/Lon",
+   "description": "\"latitude,longitude\" pair",
+   "group": "Position",
+   "valueType": "String"
+  },
+  {
+   "key": "callsign",
+   "title": "Callsign",
+   "description": "Aircraft callsign",
+   "group": "Aircraft",
+   "valueType": "String"
+  },
+  {
+   "key": "type",
+   "title": "Type",
+   "description": "Aircraft type",
+   "group": "Aircraft",
+   "valueType": "String"
+  },
+  {
+   "key": "squawk",
+   "title": "Squawk",
+   "description": "Assigned transponder code",
+   "group": "Aircraft",
+   "valueType": "String"
+  },
+  {
+   "key": "isTimingOut",
+   "title": "Timing out",
+   "description": "Whether position updates are stale",
+   "group": "Aircraft",
+   "valueType": "Bool"
+  },
+  {
+   "key": "latestTransponderStatus",
+   "title": "Transponder status",
+   "description": "Current transponder state",
+   "group": "Aircraft",
+   "valueType": "Enum"
+  },
+  {
+   "key": "lastPositionUpdateReceivedAt",
+   "title": "Last update",
+   "description": "Last position update (ms since epoch)",
+   "group": "Aircraft",
+   "valueType": "Int"
+  },
+  {
+   "key": "clearedFlightLevel",
+   "title": "Cleared level",
+   "description": "Cleared level (ft). The FSD temp-altitude field",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "assignedHeading",
+   "title": "Assigned heading",
+   "description": "Assigned heading (degrees)",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "assignedSpeed",
+   "title": "Assigned speed",
+   "description": "Assigned speed (knots)",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "assignedMach",
+   "title": "Assigned mach",
+   "description": "Assigned mach number",
+   "group": "ControllerData",
+   "valueType": "Double"
+  },
+  {
+   "key": "assignedVerticalRate",
+   "title": "Assigned V/S",
+   "description": "Assigned vertical rate (ft/min)",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "clearanceIssued",
+   "title": "Clearance issued",
+   "description": "Whether clearance has been issued",
+   "group": "ControllerData",
+   "valueType": "Bool"
+  },
+  {
+   "key": "assignedSquawk",
+   "title": "Assigned squawk",
+   "description": "Controller-assigned squawk",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "ownedByMe",
+   "title": "Owned by me",
+   "description": "Aircraft is owned by the local controller",
+   "group": "ControllerData",
+   "valueType": "Bool"
+  },
+  {
+   "key": "ownedByCallsign",
+   "title": "Owner callsign",
+   "description": "Callsign of the owning controller",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "futureOwnerCallsign",
+   "title": "Next owner callsign",
+   "description": "Handoff target: SET NEXT, else the route-predicted next owner",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "scratchpad",
+   "title": "Scratchpad",
+   "description": "Controller scratchpad / notes",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "groundStatus",
+   "title": "Ground status",
+   "description": "Ground handling status",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "manualAlert",
+   "title": "Manual alert",
+   "description": "Controller-set alert shared over the scratchpad: missed approach, inbound estimate, irregular or weather. With several standing, the lowest code; manualAlerts names them all",
+   "group": "ControllerData",
+   "valueType": "Enum"
+  },
+  {
+   "key": "manualAlerts",
+   "title": "Manual alerts",
+   "description": "Every controller-set alert standing, space-joined in code order (missedApproach inboundEstimate irregular weather); test one with contains",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "clearanceQueuePosition",
+   "title": "Clearance queue",
+   "description": "Position in the clearance queue",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "attentionState",
+   "title": "Attention state",
+   "description": "Assumed / transfer / intruder state",
+   "group": "ControllerData",
+   "valueType": "Enum"
+  },
+  {
+   "key": "offPlanLevel",
+   "title": "Off plan: level",
+   "description": "The monitoring says the flight is not following its planned level profile",
+   "group": "ControllerData",
+   "valueType": "Bool"
+  },
+  {
+   "key": "offPlanLateral",
+   "title": "Off plan: route",
+   "description": "The monitoring says the flight is not following its planned lateral route",
+   "group": "ControllerData",
+   "valueType": "Bool"
+  },
+  {
+   "key": "offPlanTiming",
+   "title": "Off plan: timing",
+   "description": "The monitoring says the flight is not keeping its planned timing",
+   "group": "ControllerData",
+   "valueType": "Bool"
+  },
+  {
+   "key": "plannedToYouDeviating",
+   "title": "Planned to you, deviating",
+   "description": "The flight was planned into our airspace and has left that plan; shown only while the flight is not Concerned (the confirmed verdict), else it is Concerned",
+   "group": "ControllerData",
+   "valueType": "Bool"
+  },
+  {
+   "key": "currentSector",
+   "title": "Current sector",
+   "description": "Sector the aircraft is in now",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "currentController",
+   "title": "Current controller",
+   "description": "Callsign owning the current sector",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "nextSector",
+   "title": "Next sector",
+   "description": "Next sector along the route",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "nextController",
+   "title": "Next controller",
+   "description": "Callsign taking the next sector",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "nextControllerIsManual",
+   "title": "Next controller is manual",
+   "description": "The handoff target was set by hand, not route-predicted",
+   "group": "ControllerData",
+   "valueType": "Bool"
+  },
+  {
+   "key": "nextSectorIsManual",
+   "title": "Next sector is manual",
+   "description": "The next sector was named by the controller rather than by the geometry, on an exit through a sector limit",
+   "group": "ControllerData",
+   "valueType": "Bool"
+  },
+  {
+   "key": "sectorExitPoint",
+   "title": "Sector exit point",
+   "description": "Coordination point leaving the current sector",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "sectorExitLevel",
+   "title": "Sector exit level",
+   "description": "Coordinated level leaving the current sector, else the filed cruise level (ft)",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "sectorExitLevelSource",
+   "title": "Sector exit level source",
+   "description": "Which rung sectorExitLevel came from",
+   "group": "ControllerData",
+   "valueType": "Enum"
+  },
+  {
+   "key": "sectorEntryLevel",
+   "title": "Sector entry level",
+   "description": "Coordinated level entering the next sector, else the filed cruise level (ft)",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "sectorEntryLevelSource",
+   "title": "Sector entry level source",
+   "description": "Which rung sectorEntryLevel came from",
+   "group": "ControllerData",
+   "valueType": "Enum"
+  },
+  {
+   "key": "sectorExitLevelPredicted",
+   "title": "Sector exit level (predicted)",
+   "description": "Predicted altitude at the boundary (ft)",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "sectorExitTime",
+   "title": "Sector exit time",
+   "description": "Predicted boundary crossing time (UTC HH:mm)",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "minutesToSectorExit",
+   "title": "Minutes to sector exit",
+   "description": "Whole minutes to the active exit boundary; blank when there is none",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "sectorEntryPoint",
+   "title": "Sector entry point",
+   "description": "Coordination point entering the next sector (COPN)",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "sectorEntryTime",
+   "title": "Sector entry time",
+   "description": "Predicted entry crossing time (UTC HH:mm)",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "firExitPoint",
+   "title": "FIR exit point",
+   "description": "Coordination point where the route leaves the FIR",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "firExitTime",
+   "title": "FIR exit time",
+   "description": "Predicted FIR boundary crossing time (UTC HH:mm)",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "sectorEntryExitPoint",
+   "title": "Sector entry/exit point",
+   "description": "A pending request's COP, else COPN while none of yours tracks it, else COPX; blank when none is ahead",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "sectorEntryExitLevel",
+   "title": "Sector entry/exit level",
+   "description": "Level at that point (ft): requested, else coordinated, else filed; the filed level when there is no point",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "coordinationState",
+   "title": "Coordination state",
+   "description": "COPN/COPX negotiation: who is waiting on whom",
+   "group": "ControllerData",
+   "valueType": "Enum"
+  },
+  {
+   "key": "coordinationKind",
+   "title": "Coordination kind",
+   "description": "Whether the open negotiation is about a level or a point",
+   "group": "ControllerData",
+   "valueType": "Enum"
+  },
+  {
+   "key": "coordinationLevel",
+   "title": "Coordination level",
+   "description": "Level under negotiation or agreed (ft)",
+   "group": "ControllerData",
+   "valueType": "Int"
+  },
+  {
+   "key": "coordinationPoint",
+   "title": "Coordination point",
+   "description": "Fix the negotiation is about",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "coordinationWith",
+   "title": "Coordination with",
+   "description": "The other controller in the negotiation",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "correlationState",
+   "title": "Correlation state",
+   "description": "Primary only, uncorrelated, correlated or coasting",
+   "group": "Correlation",
+   "valueType": "Enum"
+  },
+  {
+   "key": "isCorrelated",
+   "title": "Is correlated",
+   "description": "The presentation is entitled to the callsign",
+   "group": "Correlation",
+   "valueType": "Bool"
+  },
+  {
+   "key": "identificationSource",
+   "title": "Identification source",
+   "description": "How the identity was established",
+   "group": "Correlation",
+   "valueType": "Enum"
+  },
+  {
+   "key": "squawkClass",
+   "title": "Squawk class",
+   "description": "Discrete, conspicuity, emergency, special purpose or invalid",
+   "group": "Correlation",
+   "valueType": "Enum"
+  },
+  {
+   "key": "squawkMatchesAssigned",
+   "title": "Squawk matches assigned",
+   "description": "The transmitted code equals the assigned code",
+   "group": "Correlation",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isDuplicateSquawk",
+   "title": "Duplicate squawk",
+   "description": "Another aircraft transmits the same code",
+   "group": "Correlation",
+   "valueType": "Bool"
+  },
+  {
+   "key": "duplicateSquawkScope",
+   "title": "Duplicate squawk scope",
+   "description": "Where the duplicate was seen",
+   "group": "Correlation",
+   "valueType": "Enum"
+  },
+  {
+   "key": "assignedSquawkConflict",
+   "title": "Assigned squawk conflict",
+   "description": "The assigned code is assigned to another flight too",
+   "group": "Correlation",
+   "valueType": "Bool"
+  },
+  {
+   "key": "surveillanceCapability",
+   "title": "Surveillance capability",
+   "description": "What the filed equipment says the transponder can do",
+   "group": "Correlation",
+   "valueType": "Enum"
+  },
+  {
+   "key": "equipmentGrammar",
+   "title": "Equipment grammar",
+   "description": "Which grammar the filed equipment string was read in",
+   "group": "Correlation",
+   "valueType": "Enum"
+  },
+  {
+   "key": "trackId",
+   "title": "Track id",
+   "description": "Six-character id derived from the callsign, the same on every client and session; what an uncorrelated tag shows instead of the callsign",
+   "group": "Correlation",
+   "valueType": "String"
+  },
+  {
+   "key": "isCoasting",
+   "title": "Is coasting",
+   "description": "The position is older than the system's coasting window",
+   "group": "Correlation",
+   "valueType": "Bool"
+  },
+  {
+   "key": "positionAgeMs",
+   "title": "Position age",
+   "description": "Milliseconds since the last position report",
+   "group": "Correlation",
+   "valueType": "Int"
+  },
+  {
+   "key": "isInCoverage",
+   "title": "Is in radar coverage",
+   "description": "Some radar station of the package's dataset sees the position; always 1 without a dataset",
+   "group": "Correlation",
+   "valueType": "Bool"
+  },
+  {
+   "key": "radarCoverage",
+   "title": "Radar coverage",
+   "description": "Which sensor kinds see the position, as flags: 1 primary, 2 secondary, 4 Mode S, summed; 7 without a dataset",
+   "group": "Correlation",
+   "valueType": "Int"
+  },
+  {
+   "key": "previousSquawk",
+   "title": "Previous squawk",
+   "description": "The code this track transmitted before its current one; empty until the code changes",
+   "group": "Correlation",
+   "valueType": "String"
+  },
+  {
+   "key": "flightRule",
+   "title": "Flight rule",
+   "description": "I (IFR) or V (VFR)",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "rawType",
+   "title": "Raw type",
+   "description": "Raw aircraft type string",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "icaoTransponderEquipment",
+   "title": "Transponder equipment",
+   "description": "ICAO transponder equipment code",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "icaoEquipment",
+   "title": "ICAO equipment",
+   "description": "ICAO equipment code",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "icaoWakeCategory",
+   "title": "Wake category",
+   "description": "ICAO wake turbulence category (H/M/L)",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "acShortType",
+   "title": "Aircraft type",
+   "description": "ICAO aircraft type",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "origin",
+   "title": "Origin",
+   "description": "Departure aerodrome (ICAO)",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "destination",
+   "title": "Destination",
+   "description": "Destination aerodrome (ICAO)",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "alternate",
+   "title": "Alternate",
+   "description": "Alternate aerodrome (ICAO)",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "plannedTas",
+   "title": "Planned TAS",
+   "description": "Filed true airspeed (knots)",
+   "group": "FlightPlan",
+   "valueType": "Int"
+  },
+  {
+   "key": "plannedFlightLevel",
+   "title": "Planned level",
+   "description": "Filed cruise level (ft). EuroScope final altitude",
+   "group": "FlightPlan",
+   "valueType": "Int"
+  },
+  {
+   "key": "rmk",
+   "title": "Remarks",
+   "description": "Flight plan remarks field",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "flightTimeHours",
+   "title": "Flight time (hrs)",
+   "description": "Planned flight time, hours",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "flightTimeMinutes",
+   "title": "Flight time (min)",
+   "description": "Planned flight time, minutes",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "fuelTimeHours",
+   "title": "Fuel time (hrs)",
+   "description": "Endurance, hours",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "fuelTimeMinutes",
+   "title": "Fuel time (min)",
+   "description": "Endurance, minutes",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "eobt",
+   "title": "EOBT",
+   "description": "Estimated off-block time",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "aobt",
+   "title": "AOBT",
+   "description": "Actual off-block time",
+   "group": "FlightPlan",
+   "valueType": "String"
+  },
+  {
+   "key": "isValid",
+   "title": "FP valid",
+   "description": "Whether the flight plan is valid",
+   "group": "FlightPlan",
+   "valueType": "Bool"
+  },
+  {
+   "key": "voiceType",
+   "title": "Voice type",
+   "description": "Voice / receive / text capability",
+   "group": "FlightPlan",
+   "valueType": "Enum"
+  },
+  {
+   "key": "sid",
+   "title": "SID",
+   "description": "Assigned SID procedure",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "star",
+   "title": "STAR",
+   "description": "Assigned STAR procedure",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "suggestedSid",
+   "title": "Suggested SID",
+   "description": "Package-suggested SID",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "suggestedStar",
+   "title": "Suggested STAR",
+   "description": "Package-suggested STAR",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "depRunway",
+   "title": "Departure runway",
+   "description": "Assigned departure runway",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "arrRunway",
+   "title": "Arrival runway",
+   "description": "Assigned arrival runway",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "suggestedDepRunway",
+   "title": "Suggested dep runway",
+   "description": "Package-suggested departure runway",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "suggestedArrRunway",
+   "title": "Suggested arr runway",
+   "description": "Package-suggested arrival runway",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "rawRoute",
+   "title": "Raw route",
+   "description": "Raw route string",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "isAmended",
+   "title": "Route amended",
+   "description": "Whether the route has been amended",
+   "group": "Route",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasDirectApplied",
+   "title": "Direct applied",
+   "description": "Whether a direct-to is active",
+   "group": "Route",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hadSid",
+   "title": "Had SID",
+   "description": "Assigned or suggested SID present",
+   "group": "Route",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hadStar",
+   "title": "Had STAR",
+   "description": "Assigned or suggested STAR present",
+   "group": "Route",
+   "valueType": "Bool"
+  },
+  {
+   "key": "waypoints",
+   "title": "Waypoints",
+   "description": "Space-joined route waypoints",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "segments",
+   "title": "Segments",
+   "description": "Space-joined route segments with airways",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "explicitSegments",
+   "title": "Explicit segments",
+   "description": "Route segments before direct override",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "errors",
+   "title": "Route errors",
+   "description": "Route parsing errors (semicolon-joined)",
+   "group": "Route",
+   "valueType": "String"
+  },
+  {
+   "key": "rimcasStage",
+   "title": "RIMCAS stage",
+   "description": "Runway incursion alert stage: 0 none, 1 Stage One (a caution, the label background), 2 Stage Two (the flashing alert); each scenario's stage is policy.json runwayMonitoring.stages",
+   "group": "RunwayMonitoring",
+   "valueType": "Enum"
+  },
+  {
+   "key": "rimcasReason",
+   "title": "RIMCAS reason",
+   "description": "Why the stage: 0 none, 1 two on the runway, 2 two on the runway and closing, 3 arrival approaching an occupied runway, 4 arrival imminent on an occupied runway, 5 closed runway, 6 opposite direction, 7 restricted area, 8 arrivals to opposite ends, 9 predicted onto the runway with an arrival inside the first window",
+   "group": "RunwayMonitoring",
+   "valueType": "Enum"
+  },
+  {
+   "key": "rimcasRunway",
+   "title": "RIMCAS runway",
+   "description": "The monitored runway the mobile is on or approaching, as airport and pair (EGLL 09L/27R); blank for none",
+   "group": "RunwayMonitoring",
+   "valueType": "String"
+  },
+  {
+   "key": "rimcasTimeToRunway",
+   "title": "RIMCAS time to runway",
+   "description": "Seconds until an approaching mobile reaches the landing threshold; -1 for a mobile not approaching one",
+   "group": "RunwayMonitoring",
+   "valueType": "Int"
+  },
+  {
+   "key": "rimcasCountdown",
+   "title": "RIMCAS countdown row",
+   "description": "The Impending Arrival Window row the approach sits in, one of policy.json runwayMonitoring.arrival.countdownS (the LVP set in low visibility); -1 for none",
+   "group": "RunwayMonitoring",
+   "valueType": "Int"
+  },
+  {
+   "key": "rimcasLowVisibility",
+   "title": "RIMCAS low visibility",
+   "description": "1 while low visibility procedures are in force for runway monitoring, else 0",
+   "group": "RunwayMonitoring",
+   "valueType": "Bool"
+  },
+  {
+   "key": "alertKind",
+   "title": "Alert kind",
+   "description": "The highest-priority alert standing on this aircraft: 0 none, else the safety net that raised it. Order is policy.json safetyNets.priority",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertSeverity",
+   "title": "Alert severity",
+   "description": "Severity of that alert: 0 none, 1 info, 2 warning, 3 alert. RIMCAS Stage One is a warning, Stage Two an alert",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertText",
+   "title": "Alert text",
+   "description": "That alert's own text, worded by the net that raised it; blank for none",
+   "group": "SafetyNets",
+   "valueType": "String"
+  },
+  {
+   "key": "alertOther",
+   "title": "Alert other aircraft",
+   "description": "The second aircraft of a pairwise alert (MTCD, TCT, STCA); blank otherwise",
+   "group": "SafetyNets",
+   "valueType": "String"
+  },
+  {
+   "key": "alertCount",
+   "title": "Alert count",
+   "description": "How many alerts stand on this aircraft, after the system's safetyNets.show filter",
+   "group": "SafetyNets",
+   "valueType": "Int"
+  },
+  {
+   "key": "alertAcknowledged",
+   "title": "Alert acknowledged",
+   "description": "1 while the controller has acknowledged the highest alert; a change of kind or severity clears it",
+   "group": "SafetyNets",
+   "valueType": "Bool"
+  },
+  {
+   "key": "alertsMuted",
+   "title": "Alerts muted",
+   "description": "1 while safety net sounds are silenced for this session (the muteAlerts action); the same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Bool"
+  },
+  {
+   "key": "alertsInhibited",
+   "title": "Alerts inhibited",
+   "description": "1 while this client's controller has inhibited the safety nets for this aircraft (the inhibitAlerts action); this client only, as the inhibit is",
+   "group": "SafetyNets",
+   "valueType": "Bool"
+  },
+  {
+   "key": "alertOtherInhibited",
+   "title": "Alert other aircraft inhibited",
+   "description": "1 while the second aircraft of the highest alert (alertOther) is one this client's controller has inhibited the safety nets for",
+   "group": "SafetyNets",
+   "valueType": "Bool"
+  },
+  {
+   "key": "alertSilenced",
+   "title": "Alert silenced",
+   "description": "1 while a net judges an alert on this aircraft and keeps it silent: an STCA pair in an exclusion zone, in a parallel operation or with both aircraft inhibited, or an MSAW infringement the aircraft's exclusion or inhibit holds back. The alert is not shown; this says it is there",
+   "group": "SafetyNets",
+   "valueType": "Bool"
+  },
+  {
+   "key": "alertTimeToConflictS",
+   "title": "Time to conflict",
+   "description": "Seconds to the predicted loss of separation of the highest alert, whole; blank when that alert predicts no time. STCA carries one",
+   "group": "SafetyNets",
+   "valueType": "Int"
+  },
+  {
+   "key": "alertMissNm",
+   "title": "Predicted miss distance",
+   "description": "The closest the highest alert's pair is predicted to come, in nm to one decimal; blank when that alert predicts no distance. STCA and TCT carry one",
+   "group": "SafetyNets",
+   "valueType": "Double"
+  },
+  {
+   "key": "alertStca",
+   "title": "STCA severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertNtz",
+   "title": "NTZ severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertMsaw",
+   "title": "MSAW severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertApw",
+   "title": "APW severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertAiw",
+   "title": "AIW severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertRam",
+   "title": "RAM severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertClam",
+   "title": "CLAM severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertBust",
+   "title": "BUST severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertHold",
+   "title": "Hold intrusion severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertTct",
+   "title": "TCT severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertMtcd",
+   "title": "MTCD severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertAfdas",
+   "title": "AFDAS severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertRimcas",
+   "title": "RIMCAS severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusStca",
+   "title": "STCA status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusNtz",
+   "title": "NTZ status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusTct",
+   "title": "TCT status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusMsaw",
+   "title": "MSAW status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusRam",
+   "title": "RAM status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusAiw",
+   "title": "AIW status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusBust",
+   "title": "BUST status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusClam",
+   "title": "CLAM status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusAfdas",
+   "title": "AFDAS status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusRimcas",
+   "title": "RIMCAS status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "netStatusEmergency",
+   "title": "Emergency squawk status",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "msaFt",
+   "title": "Minimum safe altitude",
+   "description": "The minimum safe altitude the package's surface has under this aircraft, in feet AMSL; 0 where it has none. The MSAW net measures the aircraft against this, and a label can show it, which TopSky cannot",
+   "group": "SafetyNets",
+   "valueType": "Int"
+  },
+  {
+   "key": "alertEmergency",
+   "title": "Emergency squawk severity",
+   "description": "3 while this aircraft squawks an emergency code a radar receives (7500, 7600, 7700 and any the package adds); 0 otherwise. alertText names the condition",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "sectorEntryCoordinationState",
+   "title": "Sector entry coordination state",
+   "description": "Where the boundary INTO your airspace sits in the coordination lifecycle",
+   "group": "SectorCoordination",
+   "valueType": "Enum"
+  },
+  {
+   "key": "sectorExitCoordinationState",
+   "title": "Sector exit coordination state",
+   "description": "Where the boundary OUT of your airspace sits in the coordination lifecycle",
+   "group": "SectorCoordination",
+   "valueType": "Enum"
+  },
+  {
+   "key": "sectorEntryIsCoordinated",
+   "title": "Sector entry is coordinated",
+   "description": "The entry boundary is agreed, by standing agreement or by negotiation",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "sectorExitIsCoordinated",
+   "title": "Sector exit is coordinated",
+   "description": "The exit boundary is agreed, by standing agreement or by negotiation",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "sectorEntryIsAdvanced",
+   "title": "Sector entry is advanced",
+   "description": "The flight has been announced to us ahead of the entry boundary, so it belongs in the inbound list. Not the Notified attention state, which is geometric",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "sectorExitIsAdvanced",
+   "title": "Sector exit is advanced",
+   "description": "The flight has been announced to the receiving sector ahead of the exit boundary",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isReleased",
+   "title": "Is released",
+   "description": "Anything at all has been released to the controller taking this flight next",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "releaseTurn",
+   "title": "Release for turn",
+   "description": "The next controller may turn the aircraft before the transfer of control point",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "releaseClimb",
+   "title": "Release for climb",
+   "description": "The next controller may climb the aircraft before the transfer of control point",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "releaseDescent",
+   "title": "Release for descent",
+   "description": "The next controller may descend the aircraft before the transfer of control point",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "releaseClimbRestriction",
+   "title": "Release climb restriction",
+   "description": "Level the released climb is bounded by (ft); blank when the climb is unrestricted or not released",
+   "group": "SectorCoordination",
+   "valueType": "Int"
+  },
+  {
+   "key": "releaseDescentRestriction",
+   "title": "Release descent restriction",
+   "description": "Level the released descent is bounded by (ft); blank when the descent is unrestricted or not released",
+   "group": "SectorCoordination",
+   "valueType": "Int"
+  },
+  {
+   "key": "hasOnFrequencyRequest",
+   "title": "Has on-frequency request",
+   "description": "Another controller has asked for this flight on their frequency",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "onFrequencyRequestedBy",
+   "title": "On-frequency requested by",
+   "description": "Callsign of the controller asking for this flight on their frequency",
+   "group": "SectorCoordination",
+   "valueType": "String"
+  },
+  {
+   "key": "isPointedOut",
+   "title": "Is pointed out",
+   "description": "Another controller has pointed this flight out to us, and the point-out has not lapsed",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "pointedOutBy",
+   "title": "Pointed out by",
+   "description": "Callsign of the controller who pointed this flight out to us",
+   "group": "SectorCoordination",
+   "valueType": "String"
+  },
+  {
+   "key": "isAnnouncedDeparture",
+   "title": "Is announced departure",
+   "description": "A departure from an airport we serve, on the ground inside the lead time before its off-block, so it belongs in the departure list before it moves",
+   "group": "SectorCoordination",
+   "valueType": "Bool"
+  },
+  {
+   "key": "zoneTags",
+   "title": "Zone tags",
+   "description": "Tags of every package zone containing the target, space-separated; test with contains",
+   "group": "Zones",
+   "valueType": "String"
+  },
+  {
+   "key": "zoneCount",
+   "title": "Zone count",
+   "description": "How many package zones contain the target",
+   "group": "Zones",
+   "valueType": "Int"
+  },
+  {
+   "key": "surfaceOwnershipState",
+   "title": "Surface ownership state",
+   "description": "SPEC-171's five states for a mobile on the surface: 0 non-concerned, 1 pending, 2 transferred in, 3 assumed, 4 transferred out",
+   "group": "Surface",
+   "valueType": "Enum"
+  },
+  {
+   "key": "surfaceResponsibleController",
+   "title": "Surface responsible controller",
+   "description": "Callsign of the position responsible for the mobile; blank when nobody holds it",
+   "group": "Surface",
+   "valueType": "String"
+  },
+  {
+   "key": "surfaceMovementPhase",
+   "title": "Surface movement phase",
+   "description": "Where the mobile is in its movement, from the zones, speed, ground flag and height: 0 unknown, 1 on stand, 2 pushback, 3 taxiing, 4 holding, 5 on runway, 6 taking off, 7 departed, 8 airborne, 9 approaching, 10 landed. Thresholds and zone tags are policy.json surface.movement",
+   "group": "Surface",
+   "valueType": "Enum"
+  },
+  {
+   "key": "computedAltitude",
+   "title": "Computed altitude",
+   "description": "Display altitude (ft); at or below the transition altitude the QNH altitude, to 25 ft",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "computedCFL",
+   "title": "Computed CFL",
+   "description": "Cleared level (ft), blank within 80 ft of actual",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "coordinatedLevel",
+   "title": "Coordinated level",
+   "description": "Agreed COPX exit level (ft), else the filed cruise level",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "temporaryAltitude",
+   "title": "Temporary altitude",
+   "description": "EuroScope: cleared level, else the filed cruise level",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "computedSpeed",
+   "title": "Computed speed",
+   "description": "Formatted assigned speed",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "computedAssignedSpeed",
+   "title": "Computed assigned speed",
+   "description": "Formatted assigned speed",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "transitionAltitude",
+   "title": "Transition altitude",
+   "description": "Profile transition altitude (feet)",
+   "group": "Computed",
+   "valueType": "Int"
+  },
+  {
+   "key": "gndFilterOn",
+   "title": "GND filter on",
+   "description": "The active profile's GND filter toggle is on",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "primFilterOn",
+   "title": "PRIM filter on",
+   "description": "The active profile's PRIM filter toggle is on",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "datalinkStatus",
+   "title": "Datalink status",
+   "description": "Datalink state code: 0 none, 1 sent, 2 acknowledged, 3 rejected, 4 message received, 5 request, 6 request with standby",
+   "group": "Computed",
+   "valueType": "Int"
+  },
+  {
+   "key": "assignedDirect",
+   "title": "Assigned direct",
+   "description": "Assigned direct-to waypoint",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "text",
+   "title": "Literal text",
+   "description": "A fixed text value you type",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "databaseIcaoWakeCat",
+   "title": "DB wake category",
+   "description": "Wake category from ATC database",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "databaseWakeRecat",
+   "title": "DB wake (RECAT)",
+   "description": "RECAT wake category",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "myCallsign",
+   "title": "My callsign",
+   "description": "Local connection callsign",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "focusedAircraftCallsign",
+   "title": "Focused callsign",
+   "description": "Currently focused aircraft",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "ownedByID",
+   "title": "Owner id",
+   "description": "Owning position identifier",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "sectorIndicator",
+   "title": "Sector indicator",
+   "description": "Owning sector or next-controller frequency",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "nextControllerFrequency",
+   "title": "Next frequency",
+   "description": "Next controller frequency (MHz)",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "isArrival",
+   "title": "Is arrival",
+   "description": "Arriving at a station airport",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isDeparture",
+   "title": "Is departure",
+   "description": "Departing from a station airport",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isLocalFlight",
+   "title": "Is local flight",
+   "description": "Departs and arrives at the same airport, or has no destination or ZZZZ",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isMyArrival",
+   "title": "Is my arrival",
+   "description": "Arrival at one of my airports",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isMyDeparture",
+   "title": "Is my departure",
+   "description": "Departure from one of my airports",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isIFR",
+   "title": "Is IFR",
+   "description": "Flight rule is IFR",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isVFR",
+   "title": "Is VFR",
+   "description": "Flight rule is VFR",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isModeC",
+   "title": "Is Mode C",
+   "description": "Transponder in Mode C",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isIdent",
+   "title": "Is ident",
+   "description": "Transponder identing",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isStandby",
+   "title": "Is standby",
+   "description": "Transponder in standby",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isAssumed",
+   "title": "Is assumed",
+   "description": "Attention state is Assumed",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isIncomingTransfer",
+   "title": "Incoming transfer",
+   "description": "Attention state is incoming transfer",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isOutgoingTransfer",
+   "title": "Outgoing transfer",
+   "description": "Attention state is outgoing transfer",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isNotified",
+   "title": "Is notified",
+   "description": "Attention state is Notified",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isIntruder",
+   "title": "Is intruder",
+   "description": "Attention state is Intruder",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isConcerned",
+   "title": "Is concerned",
+   "description": "Predicted to enter an owned sector",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isUnconcerned",
+   "title": "Is unconcerned",
+   "description": "Attention state is Unconcerned",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasFlightplan",
+   "title": "Has flight plan",
+   "description": "Aircraft has an associated flight plan",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasControllerData",
+   "title": "Has controller data",
+   "description": "Aircraft has controller data",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isClimbing",
+   "title": "Is climbing",
+   "description": "Vertical speed above +100 ft/min",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isDescending",
+   "title": "Is descending",
+   "description": "Vertical speed below -100 ft/min",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isLevel",
+   "title": "Is level",
+   "description": "Vertical speed within +/-100 ft/min",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hoppieState",
+   "title": "Hoppie state",
+   "description": "Datalink (Hoppie) aircraft state",
+   "group": "Computed",
+   "valueType": "Int"
+  },
+  {
+   "key": "isHoppieConnected",
+   "title": "Hoppie connected",
+   "description": "Datalink is connected",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isConnected",
+   "title": "Is connected",
+   "description": "FSD connection is active",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isPDCRequested",
+   "title": "PDC requested",
+   "description": "Pre-departure clearance requested",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isPDCStandby",
+   "title": "PDC standby",
+   "description": "PDC in standby state",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasReceivedHoppieMessage",
+   "title": "Has Hoppie msg",
+   "description": "Pilot sent a Hoppie/CPDLC message",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasCPDLCSentMessage",
+   "title": "CPDLC sent",
+   "description": "Local sent a CPDLC message",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasCPDLCAcknowledgment",
+   "title": "CPDLC ack",
+   "description": "Any CPDLC acknowledgment pending",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasCPDLCUnableAcknowledgment",
+   "title": "CPDLC unable",
+   "description": "UNABLE acknowledgment received",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasCPDLCWilcoAcknowledgment",
+   "title": "CPDLC wilco",
+   "description": "WILCO acknowledgment received",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasCPDLCRogerAcknowledgment",
+   "title": "CPDLC roger",
+   "description": "ROGER acknowledgment received",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasCPDLCStandbyAcknowledgment",
+   "title": "CPDLC standby",
+   "description": "STANDBY acknowledgment received",
+   "group": "Computed",
+   "valueType": "Bool"
+  },
+  {
+   "key": "hasCPDLCAcceptAcknowledgment",
+   "title": "CPDLC accept",
+   "description": "ACCEPT acknowledgment received",
+   "group": "Computed",
+   "valueType": "Bool"
+  }
+ ]
+}

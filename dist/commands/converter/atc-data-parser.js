@@ -396,7 +396,7 @@ class AtcDataManager {
         let sectorIdCounter = 1000;
         // Process sectors with volumes
         for (const oldSector of parsedEseContent.sectors) {
-            if (!oldSector.owners || oldSector.owners.length === 0)
+            if (oldSector.handle || !oldSector.owners || oldSector.owners.length === 0)
                 continue;
             const identifier = oldSector.owners[0];
             if (completedIdentifiers.has(identifier))
@@ -409,10 +409,10 @@ class AtcDataManager {
         }
         // Create empty sectors for remaining positions
         this.createEmptySectorsForRemainingPositions(parsedEseContent, sectors, positions, completedIdentifiers, sectorIdCounter);
-        this.populateSectorOwners(parsedEseContent, sectors);
+        this.addHandleVolumes(parsedEseContent, sectors);
     }
     createSectorFromEseData(parsedEseContent, identifier, sectorId, positions) {
-        const relatedSectors = parsedEseContent.sectors.filter((s) => s.owners && s.owners.length > 0 && s.owners[0] === identifier);
+        const relatedSectors = parsedEseContent.sectors.filter((s) => !s.handle && s.owners && s.owners.length > 0 && s.owners[0] === identifier);
         const position = parsedEseContent.position.find((p) => p.identifier === identifier);
         if (!position) {
             (0, logger_1.logATCDataParsingWarning)(`No position found for identifier ${identifier}`);
@@ -425,7 +425,6 @@ class AtcDataManager {
         const sector = {
             id: sectorId,
             volumes: [],
-            owners: [],
             identifier,
             frequency,
             activeAirports: [],
@@ -445,21 +444,44 @@ class AtcDataManager {
             return 0;
         }
     }
+    createVolume(relatedSector) {
+        return {
+            id: relatedSector.name,
+            order: relatedSector.order,
+            owners: [...relatedSector.owners],
+            definition: relatedSector.borders || [],
+            floor: relatedSector.floor,
+            ceiling: relatedSector.ceiling,
+            activationCondition: relatedSector.actives,
+            departureAirports: relatedSector.depApts?.filter(Boolean) || [],
+            arrivalAirports: relatedSector.arrApts?.filter(Boolean) || [],
+            guests: relatedSector.guests || [],
+        };
+    }
+    // A handle adds only its volume: it merges no airports or positions into its group.
+    addHandleVolumes(parsedEseContent, sectors) {
+        const touched = new Set();
+        for (const handle of parsedEseContent.sectors) {
+            if (!handle.handle || !handle.owners || handle.owners.length === 0)
+                continue;
+            const sector = sectors[handle.owners[0]];
+            if (!sector) {
+                (0, logger_1.logATCDataParsingWarning)(`No position found for identifier ${handle.owners[0]}, handle "${handle.name}" dropped`);
+                continue;
+            }
+            sector.volumes.push(this.createVolume(handle));
+            touched.add(sector);
+        }
+        for (const sector of touched) {
+            sector.volumes.sort((a, b) => a.order - b.order);
+        }
+    }
     addVolumesToSector(relatedSectors, sector) {
         const activeAirports = new Set();
         const departureAirports = new Set();
         const arrivalAirports = new Set();
         for (const relatedSector of relatedSectors) {
-            const volume = {
-                id: relatedSector.name,
-                definition: relatedSector.borders || [],
-                floor: relatedSector.floor,
-                ceiling: relatedSector.ceiling,
-                activationCondition: relatedSector.actives,
-                departureAirports: relatedSector.depApts?.filter(Boolean) || [],
-                arrivalAirports: relatedSector.arrApts?.filter(Boolean) || [],
-                guests: relatedSector.guests || [],
-            };
+            const volume = this.createVolume(relatedSector);
             // Collect active airports
             if (relatedSector.depApts?.length > 0) {
                 relatedSector.depApts.forEach((apt) => {
@@ -491,7 +513,6 @@ class AtcDataManager {
             const emptySector = {
                 id: sectorIdCounter++,
                 volumes: [],
-                owners: [],
                 identifier,
                 frequency,
                 activeAirports: [],
@@ -503,21 +524,6 @@ class AtcDataManager {
             sectors[identifier] = emptySector;
             completedIdentifiers.add(identifier);
         });
-    }
-    populateSectorOwners(parsedEseContent, sectors) {
-        for (const oldSector of parsedEseContent.sectors) {
-            if (!oldSector.owners || oldSector.owners.length === 0)
-                continue;
-            const primaryIdentifier = oldSector.owners[0];
-            if (!sectors[primaryIdentifier])
-                continue;
-            const sectorOwners = [...new Set(oldSector.owners.slice(1))];
-            for (const owner of sectorOwners) {
-                if (!sectors[primaryIdentifier].owners.includes(owner)) {
-                    sectors[primaryIdentifier].owners.push(owner);
-                }
-            }
-        }
     }
     assignSectorsToPositions(parsedEseContent, sectors, positions) {
         const ownedSectors = this.buildOwnedSectorsMap(parsedEseContent, sectors);
@@ -546,7 +552,7 @@ class AtcDataManager {
     buildControllableSectorsMap(parsedEseContent) {
         const controllableSectors = {};
         for (const oldSector of parsedEseContent.sectors) {
-            if (!oldSector.owners || oldSector.owners.length === 0)
+            if (oldSector.handle || !oldSector.owners || oldSector.owners.length === 0)
                 continue;
             const primaryIdentifier = oldSector.owners[0];
             for (const ownerIdentifier of oldSector.owners) {

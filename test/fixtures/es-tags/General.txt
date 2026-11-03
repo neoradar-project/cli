@@ -1,0 +1,5 @@
+m_PlaySounds:1
+m_AllowConcernedACTagDown:0
+m_AssumeSlowAcAsStandby:1
+m_AllowAssumedACTagDown:1
+m_ShowDetailedOverUntagged:0

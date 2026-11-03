@@ -1,8 +1,42 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MSAW_DATASET_FILE = void 0;
 exports.parseMsaw = parseMsaw;
 exports.buildMsawDataset = buildMsawDataset;
+const turf = __importStar(require("@turf/turf"));
 const topsky_coords_1 = require("./topsky-coords");
 const topsky_lexer_1 = require("./topsky-lexer");
 exports.MSAW_DATASET_FILE = "msaw.geojson";
@@ -46,6 +80,10 @@ function push(result, line, ring, msaFt, source, order) {
     const polygon = (0, topsky_coords_1.ringToPolygon)(ring);
     if (!polygon) {
         (0, topsky_lexer_1.warn)(line, "record has fewer than three distinct vertices and is not an area");
+        return false;
+    }
+    if (turf.kinks(polygon).features.length > 0) {
+        (0, topsky_lexer_1.warn)(line, "ring crosses itself, which the client refuses to load; the record is not written");
         return false;
     }
     checkMsa(line, msaFt);

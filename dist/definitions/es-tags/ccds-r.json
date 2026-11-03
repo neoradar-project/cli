@@ -1,0 +1,21 @@
+{
+    "plugin": "CCDS-R Plugin",
+    "source": {
+        "file": "CCDS-R.dll",
+        "version": "none (the DLL carries no version resource)",
+        "sha256": "91f0d2c7779f0a575ec048cf09594bdc757c2fde6c42d7ba4a4ecdf459eeb124",
+        "obtainedBy": "Static reading of the DLL: every call through the import of CPlugIn::RegisterTagItemType, the id and the name pushed before it. It imports no RegisterTagItemFunction. Names and ids only.",
+        "notes": "Neither item is documented; what each shows is not known."
+    },
+    "items": [
+        {
+            "id": 1,
+            "name": "CCDS-R Callsign/Squawk"
+        },
+        {
+            "id": 2,
+            "name": "CCDS-R Label"
+        }
+    ],
+    "functions": []
+}

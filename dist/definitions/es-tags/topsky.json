@@ -1,0 +1,2891 @@
+{
+    "plugin": "TopSky plugin",
+    "source": {
+        "file": "TopSky.dll",
+        "version": "2.5.0.0",
+        "sha256": "73460779923b6a77a088ece6419e03b78db8b10eefda74f5af9584ef20e0ed7b",
+        "obtainedBy": "Static reading of the DLL: every call through the import of CPlugIn::RegisterTagItemType and CPlugIn::RegisterTagItemFunction, the two immediates pushed before it (the id and the address of the name). Names and ids only.",
+        "builds": "The TopSky_NERC, TopSky_NODE, TopSky_NOVA and TopSky_iTEC profiles of the UK vAcc carry the same file (one SHA-256), so they register the same ids.",
+        "notes": "591 item registrations and 129 function registrations; item 10070 'List EET (FPL Estimated Elapsed Time)' is registered twice with the same name and is listed once. The descriptions in mapping.json are from the TopSky 2.6 General guide (Setup A, Appendix 1), the version beside the DLL in Source Material; the DLL itself is 2.5.0.0."
+    },
+    "items": [
+        {
+            "id": 1,
+            "name": "C (Inbound clearance indicator) (2+)"
+        },
+        {
+            "id": 2,
+            "name": "C (Inbound clearance indicator) (inactive)"
+        },
+        {
+            "id": 3,
+            "name": "R (No B-RNAV/RNAV 5 capability indicator) (2+)"
+        },
+        {
+            "id": 4,
+            "name": "W (No RVSM capability indicator) (2+)"
+        },
+        {
+            "id": 5,
+            "name": "V (Flight rules indicator)"
+        },
+        {
+            "id": 6,
+            "name": "M (Military coordination indicator) (2+)"
+        },
+        {
+            "id": 7,
+            "name": "M (Military coordination indicator) (inactive)"
+        },
+        {
+            "id": 8,
+            "name": "o (Freq) (color) (2+)"
+        },
+        {
+            "id": 9,
+            "name": "P (No P-RNAV/RNAV 1 capability indicator) (2+)"
+        },
+        {
+            "id": 12,
+            "name": "N/ATYP (Number/Aircraft type)"
+        },
+        {
+            "id": 15,
+            "name": "AFL (Actual Flight Level)"
+        },
+        {
+            "id": 16,
+            "name": "TSSR (A+Transponded SSR code) (with STCA alert)"
+        },
+        {
+            "id": 18,
+            "name": "N/ATYP (Number/Aircraft type) (unselected track)"
+        },
+        {
+            "id": 19,
+            "name": "CFL (Cleared Flight Level) (unselected track)"
+        },
+        {
+            "id": 20,
+            "name": "o (Mark) (2+)"
+        },
+        {
+            "id": 21,
+            "name": "+ (Field 18 indicator) (2+)"
+        },
+        {
+            "id": 22,
+            "name": "CALLSIGN"
+        },
+        {
+            "id": 23,
+            "name": "ALRT (Alert message)"
+        },
+        {
+            "id": 24,
+            "name": "ALRT (Alert message) (2+)"
+        },
+        {
+            "id": 25,
+            "name": "Y (No 8.33 kHz capability) (2+)"
+        },
+        {
+            "id": 26,
+            "name": "EMRG (Emergency)"
+        },
+        {
+            "id": 27,
+            "name": "NRAC (Number of aircraft) (unselected track)"
+        },
+        {
+            "id": 28,
+            "name": "NRAC (Number of aircraft)"
+        },
+        {
+            "id": 29,
+            "name": "ET TSSR (A+Transponded SSR code)"
+        },
+        {
+            "id": 30,
+            "name": "ET ASSR (A+Assigned SSR code)"
+        },
+        {
+            "id": 31,
+            "name": "ET PSSR (A+Previous SSR code)"
+        },
+        {
+            "id": 32,
+            "name": "ET ADEP (Departure)"
+        },
+        {
+            "id": 33,
+            "name": "ET ETD/ATD (FPL Estimated/Actual Time of Departure)"
+        },
+        {
+            "id": 34,
+            "name": "ET EET (FPL Estimated Elapsed Time)"
+        },
+        {
+            "id": 35,
+            "name": "ET ALT1 (FPL alternate airport 1)"
+        },
+        {
+            "id": 36,
+            "name": "ET EQUIP (FPL equipment field) (COM/NAV) (part 1)"
+        },
+        {
+            "id": 37,
+            "name": "ET ALT2 (FPL alternate airport 2)"
+        },
+        {
+            "id": 38,
+            "name": "TEXT2 (OP_TEXT2 row0)"
+        },
+        {
+            "id": 39,
+            "name": "* (Unit indicator)"
+        },
+        {
+            "id": 40,
+            "name": "GS (Ground speed)"
+        },
+        {
+            "id": 43,
+            "name": "CFL (Cleared Flight Level)"
+        },
+        {
+            "id": 44,
+            "name": "COPN/COPX (Entry/Exit point)"
+        },
+        {
+            "id": 45,
+            "name": "I (Flight Information Message indicator)"
+        },
+        {
+            "id": 46,
+            "name": "A (Manual Alerts indicator) (2+)"
+        },
+        {
+            "id": 47,
+            "name": "ASP (Assigned speed)"
+        },
+        {
+            "id": 48,
+            "name": "ASP (Assigned speed) (unselected track)"
+        },
+        {
+            "id": 49,
+            "name": "COORD (Coordination Message)"
+        },
+        {
+            "id": 50,
+            "name": "CFL/PEL (Cleared Flight Level/Planned Entry Level) (unselected track)"
+        },
+        {
+            "id": 51,
+            "name": "CFL/PEL (Cleared Flight Level/Planned Entry Level)"
+        },
+        {
+            "id": 52,
+            "name": "XFL (Exit Flight Level) (unselected track)"
+        },
+        {
+            "id": 53,
+            "name": "XFL (Exit Flight Level)"
+        },
+        {
+            "id": 54,
+            "name": "AHDG (Assigned heading)"
+        },
+        {
+            "id": 55,
+            "name": "AHDG (Assigned heading) (unselected track)"
+        },
+        {
+            "id": 56,
+            "name": "ARC (Assigned vertical rate)"
+        },
+        {
+            "id": 57,
+            "name": "ARC (Assigned vertical rate) (unselected track)"
+        },
+        {
+            "id": 58,
+            "name": "COM (Communication type indicator)"
+        },
+        {
+            "id": 59,
+            "name": "ET ADES (Destination)"
+        },
+        {
+            "id": 64,
+            "name": "PEL (Planned Entry Level) (unselected track)"
+        },
+        {
+            "id": 65,
+            "name": "PEL (Planned Entry Level)"
+        },
+        {
+            "id": 66,
+            "name": "SI (Sector Indicator)"
+        },
+        {
+            "id": 67,
+            "name": "a (Vertical speed indicator)"
+        },
+        {
+            "id": 68,
+            "name": "MSAW (MSAW indicator)"
+        },
+        {
+            "id": 69,
+            "name": "ATYP (Aircraft type)"
+        },
+        {
+            "id": 70,
+            "name": "ATYP/W (Aircraft type/Wake turbulence category)"
+        },
+        {
+            "id": 71,
+            "name": "WTC (Wake turbulence category)"
+        },
+        {
+            "id": 72,
+            "name": "Dummy item - Not detailed tag"
+        },
+        {
+            "id": 73,
+            "name": "SQ (Arrival sequence number)"
+        },
+        {
+            "id": 74,
+            "name": "SQ (Arrival sequence number) (unselected track)"
+        },
+        {
+            "id": 75,
+            "name": "COPN/COPX (Entry/Exit point) (with holding)"
+        },
+        {
+            "id": 78,
+            "name": "Dummy item - Detailed tag"
+        },
+        {
+            "id": 79,
+            "name": "ADES (Destination)"
+        },
+        {
+            "id": 80,
+            "name": "MTCD (MTCD indicator) (text)"
+        },
+        {
+            "id": 104,
+            "name": "S (Mode S mismatch indicator)"
+        },
+        {
+            "id": 105,
+            "name": "ET FLTID (Mode S downloaded callsign) (if error)"
+        },
+        {
+            "id": 106,
+            "name": "TSSR (Transponded SSR code)"
+        },
+        {
+            "id": 107,
+            "name": "MTCD (MTCD indicator) (dot)"
+        },
+        {
+            "id": 108,
+            "name": "FLTID (Mode S downloaded callsign) (if available)"
+        },
+        {
+            "id": 109,
+            "name": "NSSR (Assigned SSR code) (if not same as TSSR)"
+        },
+        {
+            "id": 110,
+            "name": "DHDG (Mode S downloaded heading)"
+        },
+        {
+            "id": 111,
+            "name": "DGS (Mode S downloaded ground speed)"
+        },
+        {
+            "id": 112,
+            "name": "FLTID (Mode S downloaded callsign) (if available) (toggleable)"
+        },
+        {
+            "id": 113,
+            "name": "ATYP/W (Aircraft type/Wake turbulence category) (unselected track)"
+        },
+        {
+            "id": 114,
+            "name": "GS (Ground speed) (unselected track)"
+        },
+        {
+            "id": 115,
+            "name": "ADES (Destination) (unselected track)"
+        },
+        {
+            "id": 118,
+            "name": "WTC (Wake turbulence category) (unselected track)"
+        },
+        {
+            "id": 119,
+            "name": "RI (Release indicator) - deprecated"
+        },
+        {
+            "id": 120,
+            "name": "RFL (Requested Flight Level)"
+        },
+        {
+            "id": 121,
+            "name": "ATYP (Aircraft type) (unselected track)"
+        },
+        {
+            "id": 122,
+            "name": "/WTC (Wake turbulence category)"
+        },
+        {
+            "id": 123,
+            "name": "/WTC (Wake turbulence category) (unselected track)"
+        },
+        {
+            "id": 124,
+            "name": "TSSR (Transponded SSR code) (unselected track)"
+        },
+        {
+            "id": 125,
+            "name": "RFL (Requested Flight Level) (unselected track)"
+        },
+        {
+            "id": 126,
+            "name": "COPN/COPX (Entry/Exit point) (unselected track)"
+        },
+        {
+            "id": 127,
+            "name": "COPN/COPX (Entry/Exit point) (with holding) (unselected track)"
+        },
+        {
+            "id": 128,
+            "name": "ET RFL (Requested Flight Level)"
+        },
+        {
+            "id": 129,
+            "name": "ET TAS (FPL TAS)"
+        },
+        {
+            "id": 130,
+            "name": "ET TRACK (Ground track) (magnetic)"
+        },
+        {
+            "id": 131,
+            "name": "CRC (Computed rate of climb)"
+        },
+        {
+            "id": 132,
+            "name": "CRC (Computed rate of climb) (unselected track)"
+        },
+        {
+            "id": 135,
+            "name": "ET COMP_CS (RTF callsign) (part 1)"
+        },
+        {
+            "id": 136,
+            "name": "ET COMP_CS (RTF callsign) (part 2)"
+        },
+        {
+            "id": 137,
+            "name": "ET EQUIP (FPL equipment field) (SUR)"
+        },
+        {
+            "id": 138,
+            "name": "NSSR (A+Assigned SSR code) (if not same as TSSR)"
+        },
+        {
+            "id": 139,
+            "name": "TSSR (Transponded SSR code) (with STCA alert)"
+        },
+        {
+            "id": 140,
+            "name": "ET TSSR (Transponded SSR code)"
+        },
+        {
+            "id": 141,
+            "name": "ET ASSR (Assigned SSR code)"
+        },
+        {
+            "id": 142,
+            "name": "ET PSSR (Previous SSR code)"
+        },
+        {
+            "id": 143,
+            "name": "TSSR (A+Transponded SSR code)"
+        },
+        {
+            "id": 144,
+            "name": "TSSR (A+Transponded SSR code) (unselected track)"
+        },
+        {
+            "id": 145,
+            "name": "ET FLTID (Mode S downloaded callsign)"
+        },
+        {
+            "id": 146,
+            "name": "TRACK (Ground track) (magnetic)"
+        },
+        {
+            "id": 147,
+            "name": "TRACK (Ground track) (true)"
+        },
+        {
+            "id": 148,
+            "name": "ET TRACK (Ground track) (true)"
+        },
+        {
+            "id": 149,
+            "name": "FCOPX (FIR COPX)"
+        },
+        {
+            "id": 150,
+            "name": "FCOPX (FIR COPX) (unselected track)"
+        },
+        {
+            "id": 151,
+            "name": "APW (APW indicator)"
+        },
+        {
+            "id": 152,
+            "name": "AIW (AIW indicator)"
+        },
+        {
+            "id": 153,
+            "name": "ET ARC (Assigned vertical rate)"
+        },
+        {
+            "id": 154,
+            "name": "ET CRC (Computed rate of climb)"
+        },
+        {
+            "id": 155,
+            "name": "OP_TEXT2 Part1"
+        },
+        {
+            "id": 156,
+            "name": "OP_TEXT2 Part2"
+        },
+        {
+            "id": 157,
+            "name": "OP_TEXT2 Part3"
+        },
+        {
+            "id": 158,
+            "name": "ET SQ (Arrival sequence number)"
+        },
+        {
+            "id": 159,
+            "name": "CRC (Computed rate of climb) (with sign)"
+        },
+        {
+            "id": 160,
+            "name": "CRC (Computed rate of climb) (with sign) (unselected track)"
+        },
+        {
+            "id": 163,
+            "name": "ARWY (Arrival runway)"
+        },
+        {
+            "id": 164,
+            "name": "ARWY (Arrival runway) (unselected track)"
+        },
+        {
+            "id": 165,
+            "name": "ET CRC (Computed rate of climb) (with sign)"
+        },
+        {
+            "id": 166,
+            "name": "AHDG (Assigned heading) (2+)"
+        },
+        {
+            "id": 167,
+            "name": "AHDG (Assigned heading) (2+) (unselected track)"
+        },
+        {
+            "id": 168,
+            "name": "ASP (Assigned speed) (2+)"
+        },
+        {
+            "id": 169,
+            "name": "ASP (Assigned speed) (2+) (unselected track)"
+        },
+        {
+            "id": 170,
+            "name": "ARC (Assigned vertical rate) (2+)"
+        },
+        {
+            "id": 171,
+            "name": "ARC (Assigned vertical rate) (2+) (unselected track)"
+        },
+        {
+            "id": 172,
+            "name": "ARWY (Arrival runway) (2+)"
+        },
+        {
+            "id": 173,
+            "name": "ARWY (Arrival runway) (2+) (unselected track)"
+        },
+        {
+            "id": 174,
+            "name": "CRC (Computed rate of climb) (2+)"
+        },
+        {
+            "id": 175,
+            "name": "CRC (Computed rate of climb) (2+) (unselected track)"
+        },
+        {
+            "id": 178,
+            "name": "CRC (Computed rate of climb) (with sign) (2+)"
+        },
+        {
+            "id": 179,
+            "name": "CRC (Computed rate of climb) (with sign) (2+) (unselected track)"
+        },
+        {
+            "id": 182,
+            "name": "SQ (Arrival sequence number) (2+)"
+        },
+        {
+            "id": 183,
+            "name": "SQ (Arrival sequence number) (2+) (unselected track)"
+        },
+        {
+            "id": 184,
+            "name": "/WTC (Wake turbulence category) (2+)"
+        },
+        {
+            "id": 185,
+            "name": "/WTC (Wake turbulence category) (2+) (unselected track)"
+        },
+        {
+            "id": 186,
+            "name": "WTC (Wake turbulence category) (2+)"
+        },
+        {
+            "id": 187,
+            "name": "WTC (Wake turbulence category) (2+) (unselected track)"
+        },
+        {
+            "id": 188,
+            "name": "N/ATYP (Number/Aircraft type) (2+)"
+        },
+        {
+            "id": 189,
+            "name": "N/ATYP (Number/Aircraft type) (2+) (unselected track)"
+        },
+        {
+            "id": 190,
+            "name": "MALRT (Manual Alerts) Row1 Part1"
+        },
+        {
+            "id": 191,
+            "name": "MALRT (Manual Alerts) Row1 Part2"
+        },
+        {
+            "id": 192,
+            "name": "MALRT (Manual Alerts) Row1 Part3"
+        },
+        {
+            "id": 193,
+            "name": "OP_TEXT Row1 Part1"
+        },
+        {
+            "id": 194,
+            "name": "OP_TEXT Row1 Part2"
+        },
+        {
+            "id": 195,
+            "name": "OP_TEXT Row1 Part3"
+        },
+        {
+            "id": 196,
+            "name": "OP_TEXT Row2 Part1"
+        },
+        {
+            "id": 197,
+            "name": "OP_TEXT Row2 Part2"
+        },
+        {
+            "id": 198,
+            "name": "OP_TEXT Row2 Part3"
+        },
+        {
+            "id": 199,
+            "name": "V (Flight rules indicator) (2+)"
+        },
+        {
+            "id": 200,
+            "name": "I (Flight Information Message indicator) (2+)"
+        },
+        {
+            "id": 201,
+            "name": "COM (Communication type indicator) (2+)"
+        },
+        {
+            "id": 202,
+            "name": "W (No RVSM capability indicator)"
+        },
+        {
+            "id": 203,
+            "name": "R (No B-RNAV/RNAV 5 capability indicator)"
+        },
+        {
+            "id": 204,
+            "name": "P (No P-RNAV/RNAV 1 capability indicator)"
+        },
+        {
+            "id": 205,
+            "name": "Y (No 8.33 kHz capability)"
+        },
+        {
+            "id": 206,
+            "name": "M (Military coordination indicator)"
+        },
+        {
+            "id": 207,
+            "name": "o (Mark)"
+        },
+        {
+            "id": 208,
+            "name": "o (Freq) (color)"
+        },
+        {
+            "id": 209,
+            "name": "A (Manual Alerts indicator)"
+        },
+        {
+            "id": 210,
+            "name": "+ (Field 18 indicator)"
+        },
+        {
+            "id": 211,
+            "name": "C (Inbound clearance indicator)"
+        },
+        {
+            "id": 212,
+            "name": "TEXT2 (OP_TEXT2 row0) (2+)"
+        },
+        {
+            "id": 213,
+            "name": "MALRT (Manual Alerts) Row1 Part1 (2+)"
+        },
+        {
+            "id": 214,
+            "name": "MALRT (Manual Alerts) Row1 Part2 (2+)"
+        },
+        {
+            "id": 215,
+            "name": "MALRT (Manual Alerts) Row1 Part3 (2+)"
+        },
+        {
+            "id": 216,
+            "name": "OP_TEXT Row1 Part1 (2+)"
+        },
+        {
+            "id": 217,
+            "name": "OP_TEXT Row1 Part2 (2+)"
+        },
+        {
+            "id": 218,
+            "name": "OP_TEXT Row1 Part3 (2+)"
+        },
+        {
+            "id": 219,
+            "name": "OP_TEXT Row2 Part1 (2+)"
+        },
+        {
+            "id": 220,
+            "name": "OP_TEXT Row2 Part2 (2+)"
+        },
+        {
+            "id": 221,
+            "name": "OP_TEXT Row2 Part3 (2+)"
+        },
+        {
+            "id": 222,
+            "name": "OP_TEXT2 Part1 (2+)"
+        },
+        {
+            "id": 223,
+            "name": "OP_TEXT2 Part2 (2+)"
+        },
+        {
+            "id": 224,
+            "name": "OP_TEXT2 Part3 (2+)"
+        },
+        {
+            "id": 225,
+            "name": "SI (Sector Indicator) (2+)"
+        },
+        {
+            "id": 226,
+            "name": "o (Freq) (no color)"
+        },
+        {
+            "id": 227,
+            "name": "o (Freq) (no color) (2+)"
+        },
+        {
+            "id": 228,
+            "name": "COORD (Coordination Message) part2 - deprecated"
+        },
+        {
+            "id": 229,
+            "name": "TSSR (Transponded SSR code) (not ET)"
+        },
+        {
+            "id": 230,
+            "name": "TSSR (A+Transponded SSR code) (not ET)"
+        },
+        {
+            "id": 231,
+            "name": "ET FLTADD (Mode S downloaded hex address)"
+        },
+        {
+            "id": 233,
+            "name": "NPT (Next route point)"
+        },
+        {
+            "id": 234,
+            "name": "NPT (Next route point) (unselected track)"
+        },
+        {
+            "id": 237,
+            "name": "ET NRAC (Number of aircraft)"
+        },
+        {
+            "id": 238,
+            "name": "OP_TEXT Row1 Part1 (not ET, no mnemonic)"
+        },
+        {
+            "id": 239,
+            "name": "OP_TEXT Row1 Part2 (not ET, no mnemonic)"
+        },
+        {
+            "id": 240,
+            "name": "OP_TEXT Row1 Part3 (not ET, no mnemonic)"
+        },
+        {
+            "id": 241,
+            "name": "OP_TEXT Row2 Part1 (not ET, no mnemonic)"
+        },
+        {
+            "id": 242,
+            "name": "OP_TEXT Row2 Part2 (not ET, no mnemonic)"
+        },
+        {
+            "id": 243,
+            "name": "OP_TEXT Row2 Part3 (not ET, no mnemonic)"
+        },
+        {
+            "id": 244,
+            "name": "RFL (Requested Flight Level) (2+)"
+        },
+        {
+            "id": 245,
+            "name": "RFL (Requested Flight Level) (2+) (unselected track)"
+        },
+        {
+            "id": 246,
+            "name": "CFL (Cleared Flight Level) (2+) (unselected track)"
+        },
+        {
+            "id": 247,
+            "name": "RFL (Requested Flight Level) (0-1) (unselected track)"
+        },
+        {
+            "id": 248,
+            "name": "DSFL (Mode S downloaded selected flight level) (no mnemonic)"
+        },
+        {
+            "id": 249,
+            "name": "DIAS (Mode S downloaded indicated airspeed) (no mnemonic)"
+        },
+        {
+            "id": 250,
+            "name": "DMACH (Mode S downloaded Mach number) (no mnemonic)"
+        },
+        {
+            "id": 251,
+            "name": "DRC (Mode S downloaded rate of climb/descent)"
+        },
+        {
+            "id": 252,
+            "name": "DSFL (Mode S downloaded selected flight level) (unselected track)"
+        },
+        {
+            "id": 253,
+            "name": "DIAS (Mode S downloaded indicated airspeed) (unselected track)"
+        },
+        {
+            "id": 254,
+            "name": "DMACH (Mode S downloaded Mach number) (unselected track)"
+        },
+        {
+            "id": 255,
+            "name": "DRC (Mode S downloaded rate of climb/descent) (unselected track)"
+        },
+        {
+            "id": 256,
+            "name": "DHDG (Mode S downloaded heading) (unselected track)"
+        },
+        {
+            "id": 257,
+            "name": "DGS (Mode S downloaded ground speed) (unselected track)"
+        },
+        {
+            "id": 258,
+            "name": "NSSR (Assigned SSR code) (if not same as TSSR) (2+)"
+        },
+        {
+            "id": 259,
+            "name": "NSSR (A+Assigned SSR code) (if not same as TSSR) (2+)"
+        },
+        {
+            "id": 261,
+            "name": "ARWY (Arrival runway) (if set)"
+        },
+        {
+            "id": 262,
+            "name": "ARWY (Arrival runway) (2+) (if set)"
+        },
+        {
+            "id": 263,
+            "name": "S (Mode S mismatch indicator) (2+)"
+        },
+        {
+            "id": 264,
+            "name": "CPDLC_E (CPDLC Emergency)"
+        },
+        {
+            "id": 265,
+            "name": "CPDLC_W (CPDLC Warning)"
+        },
+        {
+            "id": 266,
+            "name": "PRFL (Pilot Requested Flight Level)"
+        },
+        {
+            "id": 267,
+            "name": "ET PRFL (Pilot Requested Flight Level)"
+        },
+        {
+            "id": 268,
+            "name": "PFREQ (Pilot monitored frequency)"
+        },
+        {
+            "id": 269,
+            "name": "ET ARWY (Arrival runway)"
+        },
+        {
+            "id": 270,
+            "name": "SID"
+        },
+        {
+            "id": 271,
+            "name": "STAR"
+        },
+        {
+            "id": 272,
+            "name": "SID (unselected track)"
+        },
+        {
+            "id": 273,
+            "name": "STAR (unselected track)"
+        },
+        {
+            "id": 274,
+            "name": "ET SID"
+        },
+        {
+            "id": 275,
+            "name": "ET STAR"
+        },
+        {
+            "id": 276,
+            "name": "MALRT (Manual Alerts) Row1 Part4"
+        },
+        {
+            "id": 277,
+            "name": "MALRT (Manual Alerts) Row1 Part4 (2+)"
+        },
+        {
+            "id": 278,
+            "name": "OP_TEXT Row1 Part4"
+        },
+        {
+            "id": 279,
+            "name": "OP_TEXT Row2 Part4"
+        },
+        {
+            "id": 280,
+            "name": "OP_TEXT Row1 Part4 (2+)"
+        },
+        {
+            "id": 281,
+            "name": "OP_TEXT Row2 Part4 (2+)"
+        },
+        {
+            "id": 282,
+            "name": "OP_TEXT Row1 Part4 (not ET, no mnemonic)"
+        },
+        {
+            "id": 283,
+            "name": "OP_TEXT Row2 Part4 (not ET, no mnemonic)"
+        },
+        {
+            "id": 284,
+            "name": "OP_TEXT2 Part4"
+        },
+        {
+            "id": 285,
+            "name": "OP_TEXT2 Part4 (2+)"
+        },
+        {
+            "id": 286,
+            "name": "ET EQUIP (FPL equipment field) (COM/NAV) (part 2)"
+        },
+        {
+            "id": 287,
+            "name": "WTG (ICAO wake turbulence group)"
+        },
+        {
+            "id": 288,
+            "name": "WTG (ICAO wake turbulence group) (2+)"
+        },
+        {
+            "id": 289,
+            "name": "WTG (ICAO wake turbulence group) (unselected track)"
+        },
+        {
+            "id": 290,
+            "name": "WTG (ICAO wake turbulence group) (2+) (unselected track)"
+        },
+        {
+            "id": 291,
+            "name": "/WTG (ICAO wake turbulence group)"
+        },
+        {
+            "id": 292,
+            "name": "/WTG (ICAO wake turbulence group) (2+)"
+        },
+        {
+            "id": 293,
+            "name": "/WTG (ICAO wake turbulence group) (unselected track)"
+        },
+        {
+            "id": 294,
+            "name": "/WTG (ICAO wake turbulence group) (2+) (unselected track)"
+        },
+        {
+            "id": 295,
+            "name": "WTG (RECAT-EU wake turbulence group)"
+        },
+        {
+            "id": 296,
+            "name": "WTG (RECAT-EU wake turbulence group) (2+)"
+        },
+        {
+            "id": 297,
+            "name": "WTG (RECAT-EU wake turbulence group) (unselected track)"
+        },
+        {
+            "id": 298,
+            "name": "WTG (RECAT-EU wake turbulence group) (2+) (unselected track)"
+        },
+        {
+            "id": 299,
+            "name": "/WTG (RECAT-EU wake turbulence group)"
+        },
+        {
+            "id": 300,
+            "name": "/WTG (RECAT-EU wake turbulence group) (2+)"
+        },
+        {
+            "id": 301,
+            "name": "/WTG (RECAT-EU wake turbulence group) (unselected track)"
+        },
+        {
+            "id": 302,
+            "name": "/WTG (RECAT-EU wake turbulence group) (2+) (unselected track)"
+        },
+        {
+            "id": 303,
+            "name": "DUPE (DUPE indicator) (2+)"
+        },
+        {
+            "id": 304,
+            "name": "CLAM (CLAM indicator) (2+)"
+        },
+        {
+            "id": 305,
+            "name": "AIW (AIW indicator) (2+)"
+        },
+        {
+            "id": 306,
+            "name": "APW (APW indicator) (2+)"
+        },
+        {
+            "id": 307,
+            "name": "MSAW (MSAW indicator) (2+)"
+        },
+        {
+            "id": 308,
+            "name": "DUPE (DUPE indicator)"
+        },
+        {
+            "id": 309,
+            "name": "CLAM (CLAM indicator)"
+        },
+        {
+            "id": 310,
+            "name": "A1000 (A1000 warning)"
+        },
+        {
+            "id": 311,
+            "name": "A1000 (A1000 warning) (2+)"
+        },
+        {
+            "id": 312,
+            "name": "F (No fix indicator)"
+        },
+        {
+            "id": 313,
+            "name": "F (No fix indicator) (2+)"
+        },
+        {
+            "id": 314,
+            "name": "F (No fix indicator) (inactive)"
+        },
+        {
+            "id": 315,
+            "name": "FLTID/TSSR (FLTID or Transponded SSR code) (with STCA alert)"
+        },
+        {
+            "id": 316,
+            "name": "FLTID/TSSR (FLTID or A+Transponded SSR code) (with STCA alert)"
+        },
+        {
+            "id": 317,
+            "name": "ET STATE (Flight plan state)"
+        },
+        {
+            "id": 318,
+            "name": "ET ASI (Assumed Sector Identifier)"
+        },
+        {
+            "id": 319,
+            "name": "ET CODE (/+FPL mode S code)"
+        },
+        {
+            "id": 320,
+            "name": "CFL/PEL (Cleared Flight Level/Planned Entry Level) (2+) (unselected track)"
+        },
+        {
+            "id": 321,
+            "name": "CFL/PEL (Cleared Flight Level/Planned Entry Level) (2+)"
+        },
+        {
+            "id": 322,
+            "name": "PEL (Planned Entry Level) (2+) (unselected track)"
+        },
+        {
+            "id": 323,
+            "name": "PEL (Planned Entry Level) (2+)"
+        },
+        {
+            "id": 324,
+            "name": "CFL (Cleared Flight Level) (2+)"
+        },
+        {
+            "id": 325,
+            "name": "SQ_AMAN (AMAN Arrival sequence number)"
+        },
+        {
+            "id": 326,
+            "name": "SQ_AMAN (AMAN Arrival sequence number) (2+)"
+        },
+        {
+            "id": 327,
+            "name": "SQ_AMAN (AMAN Arrival sequence number) (unselected track)"
+        },
+        {
+            "id": 328,
+            "name": "SQ_AMAN (AMAN Arrival sequence number) (unselected track) (2+)"
+        },
+        {
+            "id": 329,
+            "name": "ET SQ_AMAN (AMAN Arrival sequence number)"
+        },
+        {
+            "id": 330,
+            "name": "FF (Feeder fix)"
+        },
+        {
+            "id": 331,
+            "name": "FF (Feeder fix) (2+)"
+        },
+        {
+            "id": 332,
+            "name": "FF (Feeder fix) (unselected track)"
+        },
+        {
+            "id": 333,
+            "name": "FF (Feeder fix) (unselected track) (2+)"
+        },
+        {
+            "id": 334,
+            "name": "ET FF (Feeder fix)"
+        },
+        {
+            "id": 335,
+            "name": "MFX (Metering fix)"
+        },
+        {
+            "id": 336,
+            "name": "MFX (Metering fix) (2+)"
+        },
+        {
+            "id": 337,
+            "name": "MFX (Metering fix) (unselected track)"
+        },
+        {
+            "id": 338,
+            "name": "MFX (Metering fix) (unselected track) (2+)"
+        },
+        {
+            "id": 339,
+            "name": "ET MFX (Metering fix)"
+        },
+        {
+            "id": 340,
+            "name": "MFX_FF (Metering fix or Feeder fix)"
+        },
+        {
+            "id": 341,
+            "name": "MFX_FF (Metering fix or Feeder fix) (2+)"
+        },
+        {
+            "id": 342,
+            "name": "MFX_FF (Metering fix or Feeder fix) (unselected track)"
+        },
+        {
+            "id": 343,
+            "name": "MFX_FF (Metering fix or Feeder fix) (unselected track) (2+)"
+        },
+        {
+            "id": 344,
+            "name": "ET MFX_FF (Metering fix or Feeder fix)"
+        },
+        {
+            "id": 345,
+            "name": "STAFF (STA at Feeder fix)"
+        },
+        {
+            "id": 346,
+            "name": "STAFF (STA at Feeder fix) (2+)"
+        },
+        {
+            "id": 347,
+            "name": "STAFF (STA at Feeder fix) (unselected track)"
+        },
+        {
+            "id": 348,
+            "name": "STAFF (STA at Feeder fix) (unselected track) (2+)"
+        },
+        {
+            "id": 349,
+            "name": "ET STAFF (STA at Feeder fix)"
+        },
+        {
+            "id": 350,
+            "name": "TOM (Time of Metering)"
+        },
+        {
+            "id": 351,
+            "name": "TOM (Time of Metering) (2+)"
+        },
+        {
+            "id": 352,
+            "name": "TOM (Time of Metering) (unselected track)"
+        },
+        {
+            "id": 353,
+            "name": "TOM (Time of Metering) (unselected track) (2+)"
+        },
+        {
+            "id": 354,
+            "name": "ET TOM (Time of Metering)"
+        },
+        {
+            "id": 355,
+            "name": "TOM_STAFF (Time of Metering or STA at Feeder fix)"
+        },
+        {
+            "id": 356,
+            "name": "TOM_STAFF (Time of Metering or STA at Feeder fix) (2+)"
+        },
+        {
+            "id": 357,
+            "name": "TOM_STAFF (Time of Metering or STA at Feeder fix) (unselected track)"
+        },
+        {
+            "id": 358,
+            "name": "TOM_STAFF (Time of Metering or STA at Feeder fix) (unselected track) (2+)"
+        },
+        {
+            "id": 359,
+            "name": "ET TOM_STAFF (Time of Metering or STA at Feeder fix)"
+        },
+        {
+            "id": 360,
+            "name": "TTLTTG_FF (Time to Lose/Gain at Feeder fix)"
+        },
+        {
+            "id": 361,
+            "name": "TTLTTG_FF (Time to Lose/Gain at Feeder fix) (2+)"
+        },
+        {
+            "id": 362,
+            "name": "TTLTTG_FF (Time to Lose/Gain at Feeder fix) (unselected track)"
+        },
+        {
+            "id": 363,
+            "name": "TTLTTG_FF (Time to Lose/Gain at Feeder fix) (unselected track) (2+)"
+        },
+        {
+            "id": 364,
+            "name": "ET TTLTTG_FF (Time to Lose/Gain at Feeder fix)"
+        },
+        {
+            "id": 365,
+            "name": "TTL_TTG (Time to Lose/Gain at Metering fix)"
+        },
+        {
+            "id": 366,
+            "name": "TTL_TTG (Time to Lose/Gain at Metering fix) (2+)"
+        },
+        {
+            "id": 367,
+            "name": "TTL_TTG (Time to Lose/Gain at Metering fix) (unselected track)"
+        },
+        {
+            "id": 368,
+            "name": "TTL_TTG (Time to Lose/Gain at Metering fix) (unselected track) (2+)"
+        },
+        {
+            "id": 369,
+            "name": "ET TTL_TTG (Time to Lose/Gain at Metering fix)"
+        },
+        {
+            "id": 370,
+            "name": "TTLTTG_MFX_FF (Time to Lose/Gain at Metering fix or Feeder fix)"
+        },
+        {
+            "id": 371,
+            "name": "TTLTTG_MFX_FF (Time to Lose/Gain at Metering fix or Feeder fix) (2+)"
+        },
+        {
+            "id": 372,
+            "name": "TTLTTG_MFX_FF (Time to Lose/Gain at Metering fix or Feeder fix) (unselected track)"
+        },
+        {
+            "id": 373,
+            "name": "TTLTTG_MFX_FF (Time to Lose/Gain at Metering fix or Feeder fix) (unselected track) (2+)"
+        },
+        {
+            "id": 374,
+            "name": "ET TTLTTG_MFX_FF (Time to Lose/Gain at Metering fix or Feeder fix)"
+        },
+        {
+            "id": 375,
+            "name": "TRACK (Ground track) (magnetic) (2+)"
+        },
+        {
+            "id": 376,
+            "name": "TRACK (Ground track) (magnetic) (unselected track)"
+        },
+        {
+            "id": 377,
+            "name": "TRACK (Ground track) (magnetic) (unselected track) (2+)"
+        },
+        {
+            "id": 378,
+            "name": "TRACK (Ground track) (true) (2+)"
+        },
+        {
+            "id": 379,
+            "name": "TRACK (Ground track) (true) (unselected track)"
+        },
+        {
+            "id": 380,
+            "name": "TRACK (Ground track) (true) (unselected track) (2+)"
+        },
+        {
+            "id": 381,
+            "name": "OFL (Oceanic cruising Flight Level on OAN)"
+        },
+        {
+            "id": 382,
+            "name": "OFL (Oceanic cruising Flight Level on OAN) (2+)"
+        },
+        {
+            "id": 383,
+            "name": "OFL (Oceanic cruising Flight Level on OAN) (unselected track)"
+        },
+        {
+            "id": 384,
+            "name": "OFL (Oceanic cruising Flight Level on OAN) (unselected track) (2+)"
+        },
+        {
+            "id": 385,
+            "name": "ET OFL (Oceanic cruising Flight Level on OAN)"
+        },
+        {
+            "id": 386,
+            "name": "O (Oceanic alert)"
+        },
+        {
+            "id": 387,
+            "name": "O (Oceanic alert) (2+)"
+        },
+        {
+            "id": 388,
+            "name": "+ (Time restriction indicator in OCM)"
+        },
+        {
+            "id": 389,
+            "name": "+ (Time restriction indicator in OCM) (2+)"
+        },
+        {
+            "id": 390,
+            "name": "+ (Time restriction indicator in OCM) (unselected track)"
+        },
+        {
+            "id": 391,
+            "name": "+ (Time restriction indicator in OCM) (unselected track) (2+)"
+        },
+        {
+            "id": 392,
+            "name": "ET + (Time restriction indicator in OCM)"
+        },
+        {
+            "id": 393,
+            "name": "RAM (RAM indicator)"
+        },
+        {
+            "id": 394,
+            "name": "RAM (RAM indicator) (2+)"
+        },
+        {
+            "id": 395,
+            "name": "ADEP (Departure)"
+        },
+        {
+            "id": 396,
+            "name": "ADEP (Departure) (2+)"
+        },
+        {
+            "id": 397,
+            "name": "ADES (Destination) (2+)"
+        },
+        {
+            "id": 398,
+            "name": "ADES (Destination) (2+) (unselected track)"
+        },
+        {
+            "id": 399,
+            "name": "APM (APM indicator)"
+        },
+        {
+            "id": 400,
+            "name": "APM (APM indicator) (2+)"
+        },
+        {
+            "id": 401,
+            "name": "ACF (Approach clearance)"
+        },
+        {
+            "id": 402,
+            "name": "ACF (Approach clearance) (2+)"
+        },
+        {
+            "id": 403,
+            "name": "DSFL (Mode S downloaded selected flight level)"
+        },
+        {
+            "id": 404,
+            "name": "DMACH (Mode S downloaded Mach number)"
+        },
+        {
+            "id": 405,
+            "name": "DIAS (Mode S downloaded indicated airspeed)"
+        },
+        {
+            "id": 1511,
+            "name": "ET FIELD15 (FPL route field) Row1 Part1"
+        },
+        {
+            "id": 1512,
+            "name": "ET FIELD15 (FPL route field) Row1 Part2"
+        },
+        {
+            "id": 1513,
+            "name": "ET FIELD15 (FPL route field) Row1 Part3"
+        },
+        {
+            "id": 1514,
+            "name": "ET FIELD15 (FPL route field) Row1 Part4"
+        },
+        {
+            "id": 1521,
+            "name": "ET FIELD15 (FPL route field) Row2 Part1"
+        },
+        {
+            "id": 1522,
+            "name": "ET FIELD15 (FPL route field) Row2 Part2"
+        },
+        {
+            "id": 1523,
+            "name": "ET FIELD15 (FPL route field) Row2 Part3"
+        },
+        {
+            "id": 1524,
+            "name": "ET FIELD15 (FPL route field) Row2 Part4"
+        },
+        {
+            "id": 1531,
+            "name": "ET FIELD15 (FPL route field) Row3 Part1"
+        },
+        {
+            "id": 1532,
+            "name": "ET FIELD15 (FPL route field) Row3 Part2"
+        },
+        {
+            "id": 1533,
+            "name": "ET FIELD15 (FPL route field) Row3 Part3"
+        },
+        {
+            "id": 1534,
+            "name": "ET FIELD15 (FPL route field) Row3 Part4"
+        },
+        {
+            "id": 1541,
+            "name": "ET FIELD15 (FPL route field) Row4 Part1"
+        },
+        {
+            "id": 1542,
+            "name": "ET FIELD15 (FPL route field) Row4 Part2"
+        },
+        {
+            "id": 1543,
+            "name": "ET FIELD15 (FPL route field) Row4 Part3"
+        },
+        {
+            "id": 1544,
+            "name": "ET FIELD15 (FPL route field) Row4 Part4"
+        },
+        {
+            "id": 1551,
+            "name": "ET FIELD15 (FPL route field) Row5 Part1"
+        },
+        {
+            "id": 1552,
+            "name": "ET FIELD15 (FPL route field) Row5 Part2"
+        },
+        {
+            "id": 1553,
+            "name": "ET FIELD15 (FPL route field) Row5 Part3"
+        },
+        {
+            "id": 1554,
+            "name": "ET FIELD15 (FPL route field) Row5 Part4"
+        },
+        {
+            "id": 1561,
+            "name": "ET FIELD15 (FPL route field) Row6 Part1"
+        },
+        {
+            "id": 1562,
+            "name": "ET FIELD15 (FPL route field) Row6 Part2"
+        },
+        {
+            "id": 1563,
+            "name": "ET FIELD15 (FPL route field) Row6 Part3"
+        },
+        {
+            "id": 1564,
+            "name": "ET FIELD15 (FPL route field) Row6 Part4"
+        },
+        {
+            "id": 1571,
+            "name": "ET FIELD15 (FPL route field) Row7 Part1"
+        },
+        {
+            "id": 1572,
+            "name": "ET FIELD15 (FPL route field) Row7 Part2"
+        },
+        {
+            "id": 1573,
+            "name": "ET FIELD15 (FPL route field) Row7 Part3"
+        },
+        {
+            "id": 1574,
+            "name": "ET FIELD15 (FPL route field) Row7 Part4"
+        },
+        {
+            "id": 1581,
+            "name": "ET FIELD15 (FPL route field) Row8 Part1"
+        },
+        {
+            "id": 1582,
+            "name": "ET FIELD15 (FPL route field) Row8 Part2"
+        },
+        {
+            "id": 1583,
+            "name": "ET FIELD15 (FPL route field) Row8 Part3"
+        },
+        {
+            "id": 1584,
+            "name": "ET FIELD15 (FPL route field) Row8 Part4"
+        },
+        {
+            "id": 1591,
+            "name": "ET FIELD15 (FPL route field) Row9 Part1"
+        },
+        {
+            "id": 1592,
+            "name": "ET FIELD15 (FPL route field) Row9 Part2"
+        },
+        {
+            "id": 1593,
+            "name": "ET FIELD15 (FPL route field) Row9 Part3"
+        },
+        {
+            "id": 1594,
+            "name": "ET FIELD15 (FPL route field) Row9 Part4"
+        },
+        {
+            "id": 1811,
+            "name": "ET FIELD18 (FPL remarks field) Row1 Part1"
+        },
+        {
+            "id": 1812,
+            "name": "ET FIELD18 (FPL remarks field) Row1 Part2"
+        },
+        {
+            "id": 1813,
+            "name": "ET FIELD18 (FPL remarks field) Row1 Part3"
+        },
+        {
+            "id": 1814,
+            "name": "ET FIELD18 (FPL remarks field) Row1 Part4"
+        },
+        {
+            "id": 1821,
+            "name": "ET FIELD18 (FPL remarks field) Row2 Part1"
+        },
+        {
+            "id": 1822,
+            "name": "ET FIELD18 (FPL remarks field) Row2 Part2"
+        },
+        {
+            "id": 1823,
+            "name": "ET FIELD18 (FPL remarks field) Row2 Part3"
+        },
+        {
+            "id": 1824,
+            "name": "ET FIELD18 (FPL remarks field) Row2 Part4"
+        },
+        {
+            "id": 1831,
+            "name": "ET FIELD18 (FPL remarks field) Row3 Part1"
+        },
+        {
+            "id": 1832,
+            "name": "ET FIELD18 (FPL remarks field) Row3 Part2"
+        },
+        {
+            "id": 1833,
+            "name": "ET FIELD18 (FPL remarks field) Row3 Part3"
+        },
+        {
+            "id": 1834,
+            "name": "ET FIELD18 (FPL remarks field) Row3 Part4"
+        },
+        {
+            "id": 1841,
+            "name": "ET FIELD18 (FPL remarks field) Row4 Part1"
+        },
+        {
+            "id": 1842,
+            "name": "ET FIELD18 (FPL remarks field) Row4 Part2"
+        },
+        {
+            "id": 1843,
+            "name": "ET FIELD18 (FPL remarks field) Row4 Part3"
+        },
+        {
+            "id": 1844,
+            "name": "ET FIELD18 (FPL remarks field) Row4 Part4"
+        },
+        {
+            "id": 1851,
+            "name": "ET FIELD18 (FPL remarks field) Row5 Part1"
+        },
+        {
+            "id": 1852,
+            "name": "ET FIELD18 (FPL remarks field) Row5 Part2"
+        },
+        {
+            "id": 1853,
+            "name": "ET FIELD18 (FPL remarks field) Row5 Part3"
+        },
+        {
+            "id": 1854,
+            "name": "ET FIELD18 (FPL remarks field) Row5 Part4"
+        },
+        {
+            "id": 1861,
+            "name": "ET FIELD18 (FPL remarks field) Row6 Part1"
+        },
+        {
+            "id": 1862,
+            "name": "ET FIELD18 (FPL remarks field) Row6 Part2"
+        },
+        {
+            "id": 1863,
+            "name": "ET FIELD18 (FPL remarks field) Row6 Part3"
+        },
+        {
+            "id": 1864,
+            "name": "ET FIELD18 (FPL remarks field) Row6 Part4"
+        },
+        {
+            "id": 1911,
+            "name": "ET OP_TEXT (Same row with MALRT) Row1 Part1"
+        },
+        {
+            "id": 1912,
+            "name": "ET OP_TEXT (Same row with MALRT) Row1 Part2"
+        },
+        {
+            "id": 1913,
+            "name": "ET OP_TEXT (Same row with MALRT) Row1 Part3"
+        },
+        {
+            "id": 1914,
+            "name": "ET OP_TEXT (Same row with MALRT) Row1 Part4"
+        },
+        {
+            "id": 1921,
+            "name": "ET OP_TEXT (Same row with MALRT) Row2 Part1"
+        },
+        {
+            "id": 1922,
+            "name": "ET OP_TEXT (Same row with MALRT) Row2 Part2"
+        },
+        {
+            "id": 1923,
+            "name": "ET OP_TEXT (Same row with MALRT) Row2 Part3"
+        },
+        {
+            "id": 1924,
+            "name": "ET OP_TEXT (Same row with MALRT) Row2 Part4"
+        },
+        {
+            "id": 2011,
+            "name": "ET OP_TEXT2 Row1 Part1"
+        },
+        {
+            "id": 2012,
+            "name": "ET OP_TEXT2 Row1 Part2"
+        },
+        {
+            "id": 2013,
+            "name": "ET OP_TEXT2 Row1 Part3"
+        },
+        {
+            "id": 2014,
+            "name": "ET OP_TEXT2 Row1 Part4"
+        },
+        {
+            "id": 2111,
+            "name": "ET MALRT (Manual Alerts) Row1 Part1"
+        },
+        {
+            "id": 2112,
+            "name": "ET MALRT (Manual Alerts) Row1 Part2"
+        },
+        {
+            "id": 2113,
+            "name": "ET MALRT (Manual Alerts) Row1 Part3"
+        },
+        {
+            "id": 2114,
+            "name": "ET MALRT (Manual Alerts) Row1 Part4"
+        },
+        {
+            "id": 2211,
+            "name": "ET OP_TEXT (Different row with MALRT) Row1 Part1"
+        },
+        {
+            "id": 2212,
+            "name": "ET OP_TEXT (Different row with MALRT) Row1 Part2"
+        },
+        {
+            "id": 2213,
+            "name": "ET OP_TEXT (Different row with MALRT) Row1 Part3"
+        },
+        {
+            "id": 2214,
+            "name": "ET OP_TEXT (Different row with MALRT) Row1 Part4"
+        },
+        {
+            "id": 2221,
+            "name": "ET OP_TEXT (Different row with MALRT) Row2 Part1"
+        },
+        {
+            "id": 2222,
+            "name": "ET OP_TEXT (Different row with MALRT) Row2 Part2"
+        },
+        {
+            "id": 2223,
+            "name": "ET OP_TEXT (Different row with MALRT) Row2 Part3"
+        },
+        {
+            "id": 2224,
+            "name": "ET OP_TEXT (Different row with MALRT) Row2 Part4"
+        },
+        {
+            "id": 2311,
+            "name": "ET FMF Row1 Part1"
+        },
+        {
+            "id": 2312,
+            "name": "ET FMF Row1 Part2"
+        },
+        {
+            "id": 2313,
+            "name": "ET FMF Row1 Part3"
+        },
+        {
+            "id": 2314,
+            "name": "ET FMF Row1 Part4"
+        },
+        {
+            "id": 2411,
+            "name": "ET OCM (Oceanic Clearance Message) Row1 Part1"
+        },
+        {
+            "id": 2412,
+            "name": "ET OCM (Oceanic Clearance Message) Row1 Part2"
+        },
+        {
+            "id": 2413,
+            "name": "ET OCM (Oceanic Clearance Message) Row1 Part3"
+        },
+        {
+            "id": 2414,
+            "name": "ET OCM (Oceanic Clearance Message) Row1 Part4"
+        },
+        {
+            "id": 2421,
+            "name": "ET OCM (Oceanic Clearance Message) Row2 Part1"
+        },
+        {
+            "id": 2422,
+            "name": "ET OCM (Oceanic Clearance Message) Row2 Part2"
+        },
+        {
+            "id": 2423,
+            "name": "ET OCM (Oceanic Clearance Message) Row2 Part3"
+        },
+        {
+            "id": 2424,
+            "name": "ET OCM (Oceanic Clearance Message) Row2 Part4"
+        },
+        {
+            "id": 2431,
+            "name": "ET OCM (Oceanic Clearance Message) Row3 Part1"
+        },
+        {
+            "id": 2432,
+            "name": "ET OCM (Oceanic Clearance Message) Row3 Part2"
+        },
+        {
+            "id": 2433,
+            "name": "ET OCM (Oceanic Clearance Message) Row3 Part3"
+        },
+        {
+            "id": 2434,
+            "name": "ET OCM (Oceanic Clearance Message) Row3 Part4"
+        },
+        {
+            "id": 2441,
+            "name": "ET OCM (Oceanic Clearance Message) Row4 Part1"
+        },
+        {
+            "id": 2442,
+            "name": "ET OCM (Oceanic Clearance Message) Row4 Part2"
+        },
+        {
+            "id": 2443,
+            "name": "ET OCM (Oceanic Clearance Message) Row4 Part3"
+        },
+        {
+            "id": 2444,
+            "name": "ET OCM (Oceanic Clearance Message) Row4 Part4"
+        },
+        {
+            "id": 10001,
+            "name": "List PEL (Planned Entry Level)"
+        },
+        {
+            "id": 10002,
+            "name": "List CFL (Cleared Flight Level)"
+        },
+        {
+            "id": 10003,
+            "name": "List XFL (Exit Flight Level)"
+        },
+        {
+            "id": 10004,
+            "name": "List COPN (Entry point)"
+        },
+        {
+            "id": 10005,
+            "name": "List COPX (Exit point)"
+        },
+        {
+            "id": 10006,
+            "name": "List RFL (Requested Flight Level)"
+        },
+        {
+            "id": 10007,
+            "name": "List ADEP (Departure)"
+        },
+        {
+            "id": 10008,
+            "name": "List ADES (Destination)"
+        },
+        {
+            "id": 10009,
+            "name": "List DRWY (Departure runway)"
+        },
+        {
+            "id": 10010,
+            "name": "List ARWY (Arrival runway)"
+        },
+        {
+            "id": 10011,
+            "name": "List SID"
+        },
+        {
+            "id": 10012,
+            "name": "List STAR"
+        },
+        {
+            "id": 10013,
+            "name": "List AFL (Actual Flight Level)"
+        },
+        {
+            "id": 10014,
+            "name": "List SI (Sector Indicator)"
+        },
+        {
+            "id": 10016,
+            "name": "List ETN (Estimated Time Over sector entry)"
+        },
+        {
+            "id": 10017,
+            "name": "List ETX (Estimated Time Over sector exit)"
+        },
+        {
+            "id": 10018,
+            "name": "List ETD (FPL Estimated Time of Departure)"
+        },
+        {
+            "id": 10019,
+            "name": "List ROUTE (FPL route field)"
+        },
+        {
+            "id": 10020,
+            "name": "List ASSR (A+Assigned SSR code) (DEP list)"
+        },
+        {
+            "id": 10021,
+            "name": "List CALLSIGN"
+        },
+        {
+            "id": 10022,
+            "name": "List N/ATYP (Number/Aircraft type)"
+        },
+        {
+            "id": 10023,
+            "name": "List ASSR (A+Assigned SSR code)"
+        },
+        {
+            "id": 10024,
+            "name": "List HP (Holding point)"
+        },
+        {
+            "id": 10026,
+            "name": "List SQ (Arrival sequence number)"
+        },
+        {
+            "id": 10027,
+            "name": "List a (Vertical speed indicator)"
+        },
+        {
+            "id": 10028,
+            "name": "List ATYP (Aircraft type)"
+        },
+        {
+            "id": 10029,
+            "name": "List V (Flight rules indicator) (with spaces around)"
+        },
+        {
+            "id": 10030,
+            "name": "List WTC (Wake turbulence category) (with spaces around)"
+        },
+        {
+            "id": 10031,
+            "name": "List V (Flight rules indicator)"
+        },
+        {
+            "id": 10032,
+            "name": "List WTC (Wake turbulence category)"
+        },
+        {
+            "id": 10033,
+            "name": "List ETA (Estimated Time of Arrival)"
+        },
+        {
+            "id": 10034,
+            "name": "List ETN (Estimated Time Over Entry point)"
+        },
+        {
+            "id": 10035,
+            "name": "List ETX (Estimated Time Over Exit point)"
+        },
+        {
+            "id": 10036,
+            "name": "List ETOHP (Estimater Time Over Holding point)"
+        },
+        {
+            "id": 10037,
+            "name": "List ASP (Assigned speed)"
+        },
+        {
+            "id": 10038,
+            "name": "List AHDG (Assigned heading)"
+        },
+        {
+            "id": 10039,
+            "name": "List ARC (Assigned vertical rate)"
+        },
+        {
+            "id": 10040,
+            "name": "List NRAC (Number of aircraft)"
+        },
+        {
+            "id": 10041,
+            "name": "List ASSR (Assigned SSR code)"
+        },
+        {
+            "id": 10042,
+            "name": "List ASSR (Assigned SSR code) (DEP list)"
+        },
+        {
+            "id": 10043,
+            "name": "List * (Unit indicator)"
+        },
+        {
+            "id": 10044,
+            "name": "List TAS (FPL TAS)"
+        },
+        {
+            "id": 10045,
+            "name": "List FCOPX (FIR COPX)"
+        },
+        {
+            "id": 10046,
+            "name": "List CLR (Clearance received flag) (short)"
+        },
+        {
+            "id": 10047,
+            "name": "List CLR (Clearance received flag) (long)"
+        },
+        {
+            "id": 10048,
+            "name": "List STS (Ground status)"
+        },
+        {
+            "id": 10049,
+            "name": "List CFL (Cleared Flight Level) (DEP list)"
+        },
+        {
+            "id": 10050,
+            "name": "List DRWY (Departure runway) (DEP list)"
+        },
+        {
+            "id": 10051,
+            "name": "List Label (Label hidden flag)"
+        },
+        {
+            "id": 10052,
+            "name": "List COPX (Exit point) (DEP list)"
+        },
+        {
+            "id": 10053,
+            "name": "List XFL (Exit Flight Level) (DEP list)"
+        },
+        {
+            "id": 10054,
+            "name": "List ATD (FPL Actual Time of Departure)"
+        },
+        {
+            "id": 10055,
+            "name": "List ATD (FPL Actual Time of Departure) (if different from ETD)"
+        },
+        {
+            "id": 10056,
+            "name": "List DSQ (Departure sequence number)"
+        },
+        {
+            "id": 10057,
+            "name": "Dummy item - List"
+        },
+        {
+            "id": 10058,
+            "name": "List OP_TEXT"
+        },
+        {
+            "id": 10059,
+            "name": "List OP_TEXT2"
+        },
+        {
+            "id": 10060,
+            "name": "List AHDG (Assigned heading) (DEP list)"
+        },
+        {
+            "id": 10061,
+            "name": "List SI (Sector Indicator) (DEP list)"
+        },
+        {
+            "id": 10062,
+            "name": "List RFL (Requested Flight Level) (DEP list)"
+        },
+        {
+            "id": 10063,
+            "name": "List ROUTE (FPL route field) (DEP list, part 1)"
+        },
+        {
+            "id": 10064,
+            "name": "List ROUTE (FPL route field) (DEP list, part 2)"
+        },
+        {
+            "id": 10065,
+            "name": "List COPX (Exit point) (with holding)"
+        },
+        {
+            "id": 10066,
+            "name": "List EST/DEP/ABT (Manual departure)"
+        },
+        {
+            "id": 10067,
+            "name": "List SI (Sector Indicator) (Previous)"
+        },
+        {
+            "id": 10068,
+            "name": "List SI (Sector Indicator) (Next)"
+        },
+        {
+            "id": 10069,
+            "name": "List SI (Sector Indicator) (Current)"
+        },
+        {
+            "id": 10070,
+            "name": "List EET (FPL Estimated Elapsed Time)"
+        },
+        {
+            "id": 10071,
+            "name": "List ROUTE (FPL route field) (part 1 of 2)"
+        },
+        {
+            "id": 10072,
+            "name": "List ROUTE (FPL route field) (part 2 of 2)"
+        },
+        {
+            "id": 10073,
+            "name": "List ROUTE (FPL route field) (part 1 of 3)"
+        },
+        {
+            "id": 10074,
+            "name": "List ROUTE (FPL route field) (part 2 of 3)"
+        },
+        {
+            "id": 10075,
+            "name": "List ROUTE (FPL route field) (part 3 of 3)"
+        },
+        {
+            "id": 10076,
+            "name": "List ATD (FPL Actual Time of Departure) (if not empty or \"0\")"
+        },
+        {
+            "id": 10077,
+            "name": "List TML1 POINT"
+        },
+        {
+            "id": 10078,
+            "name": "List TML1 ETO"
+        },
+        {
+            "id": 10079,
+            "name": "List TML2 POINT"
+        },
+        {
+            "id": 10080,
+            "name": "List TML2 ETO"
+        },
+        {
+            "id": 10081,
+            "name": "List WTG (ICAO wake turbulence group)"
+        },
+        {
+            "id": 10082,
+            "name": "List WTG (ICAO wake turbulence group) (with spaces around)"
+        },
+        {
+            "id": 10083,
+            "name": "List WTG (RECAT-EU wake turbulence group)"
+        },
+        {
+            "id": 10084,
+            "name": "List WTG (RECAT-EU wake turbulence group) (with spaces around)"
+        },
+        {
+            "id": 10085,
+            "name": "List DCL (DCL Status indicator)"
+        },
+        {
+            "id": 10086,
+            "name": "List PSSR (Previous SSR code)"
+        },
+        {
+            "id": 10087,
+            "name": "List PSSR (A+Previous SSR code)"
+        },
+        {
+            "id": 10088,
+            "name": "List AN (Area Navigation)"
+        },
+        {
+            "id": 10089,
+            "name": "List Check indicator (ETWR)"
+        },
+        {
+            "id": 10090,
+            "name": "List ALT1 (FPL alternate airport 1)"
+        },
+        {
+            "id": 10091,
+            "name": "List ALT2 (FPL alternate airport 2)"
+        },
+        {
+            "id": 10092,
+            "name": "List ETO FCOPX (Estimater Time Over FIR Exit point)"
+        },
+        {
+            "id": 10093,
+            "name": "List ATIS (ATIS message identifier)"
+        },
+        {
+            "id": 10094,
+            "name": "List CMT (RCD-RMK indicator)"
+        },
+        {
+            "id": 10095,
+            "name": "List FText (Free Text)"
+        },
+        {
+            "id": 10096,
+            "name": "List TML1 HOLD (hold/xhold)"
+        },
+        {
+            "id": 10097,
+            "name": "List TML2 HOLD (hold/xhold)"
+        },
+        {
+            "id": 10098,
+            "name": "List Check indicator (LOAD)"
+        },
+        {
+            "id": 10099,
+            "name": "List Check indicator (SEL)"
+        },
+        {
+            "id": 10100,
+            "name": "List Check indicator (SIL)"
+        },
+        {
+            "id": 10101,
+            "name": "List Check indicator (VFR)"
+        },
+        {
+            "id": 10102,
+            "name": "List Check indicator (TML1)"
+        },
+        {
+            "id": 10103,
+            "name": "List Check indicator (TML2)"
+        },
+        {
+            "id": 10104,
+            "name": "List Check indicator (Resect)"
+        },
+        {
+            "id": 10105,
+            "name": "List FCOPN (FIR COPN)"
+        },
+        {
+            "id": 10106,
+            "name": "List ETO FCOPN (Estimater Time Over FIR Entry point)"
+        },
+        {
+            "id": 10107,
+            "name": "List NSSR (Assigned SSR code) (if not same as TSSR)"
+        },
+        {
+            "id": 10108,
+            "name": "List NSSR (A+Assigned SSR code) (if not same as TSSR)"
+        },
+        {
+            "id": 10109,
+            "name": "List SQ_AMAN (AMAN Arrival sequence number)"
+        },
+        {
+            "id": 10110,
+            "name": "List FF (Feeder fix)"
+        },
+        {
+            "id": 10111,
+            "name": "List MFX (Metering fix)"
+        },
+        {
+            "id": 10112,
+            "name": "List MFX_FF (Metering fix or Feeder fix)"
+        },
+        {
+            "id": 10113,
+            "name": "List STAFF (STA at Feeder fix)"
+        },
+        {
+            "id": 10114,
+            "name": "List TOM (Time of Metering)"
+        },
+        {
+            "id": 10115,
+            "name": "List TOM_STAFF (Time of Metering or STA at Feeder fix)"
+        },
+        {
+            "id": 10116,
+            "name": "List TTLTTG_FF (Time to Lose/Gain at Feeder fix)"
+        },
+        {
+            "id": 10117,
+            "name": "List TTL_TTG (Time to Lose/Gain at Metering fix)"
+        },
+        {
+            "id": 10118,
+            "name": "List TTLTTG_MFX_FF (Time to Lose/Gain at Metering fix or Feeder fix)"
+        },
+        {
+            "id": 10119,
+            "name": "List NAT (North Atlantic Track name)"
+        },
+        {
+            "id": 10120,
+            "name": "List NBT (Not Before Time (OCM))"
+        },
+        {
+            "id": 10121,
+            "name": "List NLT (Not Later than Time (OCM))"
+        },
+        {
+            "id": 10122,
+            "name": "List OAN (Oceanic Control Area entry point)"
+        },
+        {
+            "id": 10123,
+            "name": "List MNR (Oceanic cruising speed on OAN)"
+        },
+        {
+            "id": 10124,
+            "name": "List OFL (Oceanic cruising Flight Level on OAN)"
+        },
+        {
+            "id": 10125,
+            "name": "List CTO (Clearance Time on OAN)"
+        },
+        {
+            "id": 10126,
+            "name": "List + (Time restriction indicator in OCM)"
+        },
+        {
+            "id": 10127,
+            "name": "List ASP (Assigned speed) (DEP list)"
+        },
+        {
+            "id": 10128,
+            "name": "List CLR/DCL/CMT"
+        },
+        {
+            "id": 10129,
+            "name": "List ACF (Approach clearance)"
+        },
+        {
+            "id": 10130,
+            "name": "List CLR/DCL/CMT (short)"
+        },
+        {
+            "id": 10131,
+            "name": "List Check indicator (Dep)"
+        },
+        {
+            "id": 10132,
+            "name": "List EAT (Expected Approach Time)"
+        },
+        {
+            "id": 10133,
+            "name": "List EAT given indicator"
+        }
+    ],
+    "functions": [
+        {
+            "id": 1,
+            "name": "Open Extended label"
+        },
+        {
+            "id": 2,
+            "name": "Edit OP_TEXT2"
+        },
+        {
+            "id": 3,
+            "name": "Toggle Units"
+        },
+        {
+            "id": 4,
+            "name": "Toggle Callsign highlight"
+        },
+        {
+            "id": 5,
+            "name": "Toggle Mark"
+        },
+        {
+            "id": 6,
+            "name": "Open Callsign menu"
+        },
+        {
+            "id": 7,
+            "name": "Toggle Freq"
+        },
+        {
+            "id": 8,
+            "name": "Toggle Inbound clearance flag"
+        },
+        {
+            "id": 9,
+            "name": "Toggle Military coordination flag"
+        },
+        {
+            "id": 11,
+            "name": "Edit OP_TEXT"
+        },
+        {
+            "id": 12,
+            "name": "Open CFL menu"
+        },
+        {
+            "id": 14,
+            "name": "Open AHDG menu"
+        },
+        {
+            "id": 15,
+            "name": "Open ASP menu"
+        },
+        {
+            "id": 16,
+            "name": "Open ARC menu"
+        },
+        {
+            "id": 22,
+            "name": "Open AFL menu"
+        },
+        {
+            "id": 24,
+            "name": "Toggle ATYP highlight"
+        },
+        {
+            "id": 27,
+            "name": "Open SQ menu"
+        },
+        {
+            "id": 28,
+            "name": "Toggle Mode S data"
+        },
+        {
+            "id": 39,
+            "name": "Toggle Route draw (MTCD+SAP) (with autohide)"
+        },
+        {
+            "id": 42,
+            "name": "Toggle SI frequency"
+        },
+        {
+            "id": 44,
+            "name": "Open CFL/PEL menu (deprecated)"
+        },
+        {
+            "id": 45,
+            "name": "Open Waypoint menu"
+        },
+        {
+            "id": 50,
+            "name": "Toggle ADES display"
+        },
+        {
+            "id": 51,
+            "name": "Toggle ATYP/W display"
+        },
+        {
+            "id": 52,
+            "name": "Toggle GS display"
+        },
+        {
+            "id": 53,
+            "name": "Toggle N/ATYP display"
+        },
+        {
+            "id": 54,
+            "name": "Toggle WTC display"
+        },
+        {
+            "id": 58,
+            "name": "Toggle ATYP display"
+        },
+        {
+            "id": 59,
+            "name": "Open RFL menu"
+        },
+        {
+            "id": 61,
+            "name": "Toggle FCOPX display"
+        },
+        {
+            "id": 62,
+            "name": "Open ASSR menu"
+        },
+        {
+            "id": 63,
+            "name": "Toggle CRC display"
+        },
+        {
+            "id": 64,
+            "name": "Toggle RWY display"
+        },
+        {
+            "id": 65,
+            "name": "Open Stack Manager Window"
+        },
+        {
+            "id": 67,
+            "name": "Toggle Label display"
+        },
+        {
+            "id": 68,
+            "name": "Open PEL menu"
+        },
+        {
+            "id": 69,
+            "name": "Open Tactical transfer menu"
+        },
+        {
+            "id": 70,
+            "name": "Open Tactical Info Window"
+        },
+        {
+            "id": 71,
+            "name": "Ack RJC or FAIL ASP coord / Clear value"
+        },
+        {
+            "id": 72,
+            "name": "Toggle DSFL display"
+        },
+        {
+            "id": 73,
+            "name": "Toggle DIAS display"
+        },
+        {
+            "id": 74,
+            "name": "Toggle DMACH display"
+        },
+        {
+            "id": 75,
+            "name": "Toggle DHDG display"
+        },
+        {
+            "id": 76,
+            "name": "Toggle DRC display"
+        },
+        {
+            "id": 77,
+            "name": "Toggle DGS display"
+        },
+        {
+            "id": 78,
+            "name": "Open PDC Window"
+        },
+        {
+            "id": 79,
+            "name": "Open CPDLC Emergency Acknowledgement menu"
+        },
+        {
+            "id": 80,
+            "name": "CPDLC Warning functions"
+        },
+        {
+            "id": 81,
+            "name": "Send CPDLC Squawk SSR"
+        },
+        {
+            "id": 82,
+            "name": "Open CPDLC Current Message Window (AHDG)"
+        },
+        {
+            "id": 83,
+            "name": "Open CPDLC Current Message Window (ASP)"
+        },
+        {
+            "id": 84,
+            "name": "Open CPDLC Current Message Window (RFL)"
+        },
+        {
+            "id": 85,
+            "name": "Open CPDLC Current Message Window (NPT)"
+        },
+        {
+            "id": 86,
+            "name": "Acknowledge PFREQ"
+        },
+        {
+            "id": 88,
+            "name": "Open CPDLC Current Message Window (CPDLC_W)"
+        },
+        {
+            "id": 89,
+            "name": "Open DSQ menu"
+        },
+        {
+            "id": 90,
+            "name": "DSQ number decrement"
+        },
+        {
+            "id": 91,
+            "name": "DSQ number increment"
+        },
+        {
+            "id": 92,
+            "name": "Open Time menu (ETD)"
+        },
+        {
+            "id": 93,
+            "name": "Open Time menu (ATD)"
+        },
+        {
+            "id": 94,
+            "name": "Open Time menu (SLOT)"
+        },
+        {
+            "id": 95,
+            "name": "Open Time menu (EOBT)"
+        },
+        {
+            "id": 96,
+            "name": "Open AHDG menu (DEP List)"
+        },
+        {
+            "id": 97,
+            "name": "No function"
+        },
+        {
+            "id": 98,
+            "name": "Reset ATD to ETD"
+        },
+        {
+            "id": 99,
+            "name": "Toggle Route draw (MTCD+SAP)"
+        },
+        {
+            "id": 100,
+            "name": "Assume/Transfer"
+        },
+        {
+            "id": 101,
+            "name": "Toggle EST/DEP/ABT"
+        },
+        {
+            "id": 103,
+            "name": "Toggle GS highlight"
+        },
+        {
+            "id": 104,
+            "name": "Toggle WTC highlight"
+        },
+        {
+            "id": 105,
+            "name": "Open XFL menu"
+        },
+        {
+            "id": 106,
+            "name": "Toggle WTG highlight"
+        },
+        {
+            "id": 107,
+            "name": "Toggle enhanced AFL display"
+        },
+        {
+            "id": 108,
+            "name": "Open AFL menu / Toggle enhanced AFL display"
+        },
+        {
+            "id": 109,
+            "name": "Open CFL menu (DEP List)"
+        },
+        {
+            "id": 110,
+            "name": "Open Vertical Aid Window"
+        },
+        {
+            "id": 112,
+            "name": "Edit FText"
+        },
+        {
+            "id": 114,
+            "name": "Edit ATIS letter"
+        },
+        {
+            "id": 116,
+            "name": "Toggle ADES highlight"
+        },
+        {
+            "id": 117,
+            "name": "Toggle FLTID/TSSR highlight"
+        },
+        {
+            "id": 118,
+            "name": "Toggle Check indicator (ETWR)"
+        },
+        {
+            "id": 119,
+            "name": "Toggle No Fix flag"
+        },
+        {
+            "id": 120,
+            "name": "Toggle TML1 HOLD/XHOLD"
+        },
+        {
+            "id": 121,
+            "name": "Toggle TML2 HOLD/XHOLD"
+        },
+        {
+            "id": 122,
+            "name": "Open DCL Window"
+        },
+        {
+            "id": 123,
+            "name": "Acknowledge SID allocation"
+        },
+        {
+            "id": 124,
+            "name": "Acknowledge STAR allocation"
+        },
+        {
+            "id": 125,
+            "name": "Open CMT Pop-up"
+        },
+        {
+            "id": 126,
+            "name": "Toggle Check indicator (LOAD)"
+        },
+        {
+            "id": 127,
+            "name": "Toggle Check indicator (SEL)"
+        },
+        {
+            "id": 128,
+            "name": "Toggle Check indicator (SIL)"
+        },
+        {
+            "id": 129,
+            "name": "Toggle Check indicator (VFR)"
+        },
+        {
+            "id": 130,
+            "name": "Toggle Check indicator (TML1)"
+        },
+        {
+            "id": 131,
+            "name": "Toggle Check indicator (TML2)"
+        },
+        {
+            "id": 132,
+            "name": "Toggle Check indicator (Resect)"
+        },
+        {
+            "id": 133,
+            "name": "Ack RJC or FAIL AHDG coord / Clear value / Assign present heading"
+        },
+        {
+            "id": 134,
+            "name": "Ack RJC or FAIL ARC coord / Clear value"
+        },
+        {
+            "id": 135,
+            "name": "Invoke SEP tool"
+        },
+        {
+            "id": 136,
+            "name": "Invoke SEP tool with VSEP"
+        },
+        {
+            "id": 137,
+            "name": "Find ASSR"
+        },
+        {
+            "id": 138,
+            "name": "Find PSSR"
+        },
+        {
+            "id": 139,
+            "name": "Open CFL/PEL menu"
+        },
+        {
+            "id": 140,
+            "name": "Toggle Route draw (MTCD only) (with autohide)"
+        },
+        {
+            "id": 141,
+            "name": "Toggle Route draw (MTCD only)"
+        },
+        {
+            "id": 142,
+            "name": "Toggle Route draw (SAP only) (with autohide)"
+        },
+        {
+            "id": 143,
+            "name": "Toggle Route draw (SAP only)"
+        },
+        {
+            "id": 144,
+            "name": "Acknowledge OCM"
+        },
+        {
+            "id": 145,
+            "name": "Acknowledge/clear OCM NBT"
+        },
+        {
+            "id": 146,
+            "name": "Acknowledge/clear OCM NLT"
+        },
+        {
+            "id": 147,
+            "name": "Open Time menu (NBT)"
+        },
+        {
+            "id": 148,
+            "name": "Open Time menu (NLT)"
+        },
+        {
+            "id": 149,
+            "name": "Toggle Oceanic Level Highlight"
+        },
+        {
+            "id": 150,
+            "name": "Acknowledge OCM / Toggle OFL Highlight"
+        },
+        {
+            "id": 151,
+            "name": "Toggle Level Band Highlight (AFL)"
+        },
+        {
+            "id": 152,
+            "name": "Toggle Level Band Highlight (XFL)"
+        },
+        {
+            "id": 153,
+            "name": "Acknowledge AIW alert"
+        },
+        {
+            "id": 154,
+            "name": "Open Oceanic Time Restriction Window"
+        },
+        {
+            "id": 155,
+            "name": "Open DCL Window / Open PDC Window"
+        },
+        {
+            "id": 156,
+            "name": "Toggle ACF field color"
+        },
+        {
+            "id": 157,
+            "name": "Clear approach clearance"
+        },
+        {
+            "id": 158,
+            "name": "Toggle minimised label"
+        },
+        {
+            "id": 159,
+            "name": "Open Extended label (click) / Toggle minimised label (shift+click)"
+        },
+        {
+            "id": 160,
+            "name": "Toggle AFL highlight"
+        },
+        {
+            "id": 161,
+            "name": "Open AFL menu / Toggle AFL highlight"
+        },
+        {
+            "id": 162,
+            "name": "Toggle TTLTTG display"
+        },
+        {
+            "id": 163,
+            "name": "Toggle Check indicator (Dep)"
+        },
+        {
+            "id": 164,
+            "name": "Open Time menu (EAT)"
+        },
+        {
+            "id": 165,
+            "name": "Toggle EAT given indicator"
+        },
+        {
+            "id": 1001,
+            "name": "Open FPL Window"
+        }
+    ]
+}
