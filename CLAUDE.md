@@ -467,7 +467,10 @@ Licensed data never enters either output. `build-airways` writes airways.db to
 straight to the server through the hub's `/admin/navdata` page. Both are excluded
 defensively from `distribute` (see the section above), and the AIRAC / navdata versions
 a vAcc is pinned to are hub-managed (`/admin/airac`, `/admin/navdata`,
-`/{vacc}/airac`, `/{vacc}/navdata`), not CLI-managed.
+`/{vacc}/airac`, `/{vacc}/navdata`), not CLI-managed. The CLI does not build open-navdata.db, but
+`index-navdata <dbPath>` adds the two lookup indexes the client reads it through
+(`airports.icao_code`, `runways.airport_ident`); run it on the file before the upload or the copy
+in the client's data root. It is safe to run again.
 
 ### Where the schemas repo fits
 
