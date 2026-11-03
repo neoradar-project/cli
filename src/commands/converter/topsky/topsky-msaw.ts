@@ -1,3 +1,5 @@
+import * as turf from "@turf/turf";
+
 import {
   coordinateFrom,
   densifyCircle,
@@ -88,6 +90,10 @@ function push(
   const polygon = ringToPolygon(ring);
   if (!polygon) {
     warn(line, "record has fewer than three distinct vertices and is not an area");
+    return false;
+  }
+  if (turf.kinks(polygon).features.length > 0) {
+    warn(line, "ring crosses itself, which the client refuses to load; the record is not written");
     return false;
   }
   checkMsa(line, msaFt);
