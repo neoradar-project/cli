@@ -23,8 +23,16 @@ export interface Profile {
 // A profile path such as \..\..\Data\Settings\Tags.txt is relative to the profile's own folder, as EuroScope reads it.
 export function resolveProfilePath(profileFile: string, raw: string): string {
   const value = raw.trim();
-  if (/^[A-Za-z]:[\\/]/.test(value)) return path.normalize(value);
-  return path.resolve(path.dirname(profileFile), ...value.split(/[\\/]+/).filter((part) => part !== ""));
+  if (/^[A-Za-z]:[\\/]/.test(value) || /^[\\/]{2}[^\\/]/.test(value)) return path.normalize(value);
+  const folder = path.resolve(path.dirname(profileFile));
+  const root = path.parse(folder).root;
+  const kept = path.relative(root, folder).split(path.sep).filter((part) => part !== "");
+  for (const part of value.split(/[\\/]+/)) {
+    if (part === "" || part === ".") continue;
+    if (part !== "..") kept.push(part);
+    else if (kept.pop() === undefined) throw new Error(`the path ${value} in the profile ${profileFile} climbs above the root of ${folder}`);
+  }
+  return path.join(root, ...kept);
 }
 
 export function readProfile(file: string): Profile {

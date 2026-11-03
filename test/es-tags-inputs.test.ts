@@ -56,6 +56,17 @@ test("a profile path that starts with \\..\\..\\ is relative to the profile's fo
   assert.equal(resolveProfilePath(profile, "C:\\Elsewhere\\Tags.txt"), path.normalize("C:\\Elsewhere\\Tags.txt"));
 });
 
+test("AUncProfilePath_IsAbsolute_AndResolvesAsItself", () => {
+  const { profile } = euroscopeTree();
+  assert.equal(resolveProfilePath(profile, "\\\\server\\share\\Data\\Tags.txt"), path.normalize("\\\\server\\share\\Data\\Tags.txt"));
+});
+
+test("AProfilePath_ClimbingPastTheDriveRoot_IsRefused_NotClamped", () => {
+  const { profile } = euroscopeTree();
+  const climb = path.relative(path.parse(profile).root, path.dirname(profile)).split(path.sep).filter(Boolean).length + 1;
+  assert.throws(() => resolveProfilePath(profile, "\\" + "..\\".repeat(climb) + "Tags.txt"), /climbs above the root of/);
+});
+
 test("the profile names the Tags.txt and the General settings, the ASR the family, and the report says where each came from", async () => {
   const { root, profile } = euroscopeTree();
   withDecisions(root);
