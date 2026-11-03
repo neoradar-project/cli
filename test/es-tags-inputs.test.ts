@@ -149,3 +149,11 @@ test("a profile with no fast key and no recent ASR is refused, asking for --asr"
   const { root, profile } = euroscopeTree(["Settings\tSettingsfile\t\\..\\..\\Data\\Settings\\General.txt", "Settings\tSettingsfileTAGS\t\\..\\..\\Data\\Settings\\Tags.txt"]);
   await assert.rejects(convertTags({ profile, yes: true, ...outputs(root) }, neverAsks), /lists no fast key or recent ASR; pass --asr/);
 });
+
+test("a profile whose file name has a space keeps its whole name in the screen key", async () => {
+  const { root, profile } = euroscopeTree();
+  const spaced = path.join(path.dirname(profile), "South Central.prf");
+  fs.renameSync(profile, spaced);
+  const result = await convertTags({ profile: spaced, yes: true, ...outputs(root) }, neverAsks);
+  assert.deepEqual(result.open, ["screen|South Central.prf"]);
+});
