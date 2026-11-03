@@ -256,7 +256,7 @@ function colourStyleVariants(context) {
         ["kConcerned", "notified", leaderConcerned === "non-concerned" ? "non concerned" : "notified"],
         ["kIncomingTransfer", "transfer to me initiated", "notified"],
         ["kAssumed", "assumed", "assumed"],
-        ["kOutgoingTransfer", redundantOut ? "redundant" : "assumed", "assumed"],
+        ["kOutgoingTransfer", redundantOut ? "redundant" : "assumed", redundantOut ? "redundant" : "assumed"],
         ["kIntruder", intruder, intruder],
     ];
     const groups = [];

@@ -1,7 +1,4 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.typeName = exports.GROUND_NO_RADAR = exports.GROUND_S_MODE = exports.FLIGHT_PLAN_TRACK = exports.UNIDENTIFIED_TYPES = exports.RADAR_TYPE_SELECTORS = exports.defaultStructure = exports.LEVEL_SETTINGS = exports.settingLine = exports.settingKey = exports.DEFAULT_SOURCE = void 0;
 exports.defaultSettings = defaultSettings;
@@ -10,8 +7,8 @@ exports.settingLines = settingLines;
 exports.usedTypes = usedTypes;
 exports.typesLeftOut = typesLeftOut;
 exports.levelStates = levelStates;
-const fs_1 = __importDefault(require("fs"));
 const tags_file_1 = require("./tags-file");
+const read_1 = require("./read");
 // The setting's key in the file and the UK AC screen's value (Settings/AC/AC_General.txt), the default.
 const SETTINGS = [
     ["allowAssumedTagDown", "m_AllowAssumedACTagDown", false],
@@ -42,7 +39,7 @@ function defaultSettings() {
 // hold keeps its default, and a value other than 0 or 1 is refused.
 function readEsSettings(file) {
     const settings = defaultSettings();
-    fs_1.default.readFileSync(file, "latin1")
+    (0, read_1.readEuroScopeFile)(file)
         .split(/\r?\n/)
         .forEach((line, index) => {
         const separator = line.indexOf(":");

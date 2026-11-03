@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.screenName = void 0;
 exports.resolveProfilePath = resolveProfilePath;
+exports.profileScreenKey = profileScreenKey;
 exports.readProfile = readProfile;
 exports.profileSetting = profileSetting;
 exports.readAsrFamily = readAsrFamily;
@@ -12,18 +13,46 @@ exports.profileScreens = profileScreens;
 exports.screensByFamily = screensByFamily;
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
+const read_1 = require("./read");
 // A profile path such as \..\..\Data\Settings\Tags.txt is relative to the profile's own folder, as EuroScope reads it.
 function resolveProfilePath(profileFile, raw) {
     const value = raw.trim();
-    if (/^[A-Za-z]:[\\/]/.test(value))
+    if (/^[A-Za-z]:[\\/]/.test(value) || /^[\\/]{2}[^\\/]/.test(value))
         return path_1.default.normalize(value);
-    return path_1.default.resolve(path_1.default.dirname(profileFile), ...value.split(/[\\/]+/).filter((part) => part !== ""));
+    const folder = path_1.default.resolve(path_1.default.dirname(profileFile));
+    const root = path_1.default.parse(folder).root;
+    const kept = path_1.default.relative(root, folder).split(path_1.default.sep).filter((part) => part !== "");
+    for (const part of value.split(/[\\/]+/)) {
+        if (part === "" || part === ".")
+            continue;
+        if (part !== "..")
+            kept.push(part);
+        else if (kept.pop() === undefined)
+            throw new Error(`the path ${value} in the profile ${profileFile} climbs above the root of ${folder}`);
+    }
+    return path_1.default.join(root, ...kept);
+}
+// The key a profile's saved screen choice is filed under: its path under the EuroScope root, the folder its
+// \..\..\ settings paths climb to, so the same profile keys alike on every machine. No such path: its full path.
+function profileScreenKey(profile) {
+    const folder = path_1.default.resolve(path_1.default.dirname(profile.file));
+    for (const raw of profile.settings.values()) {
+        const climbs = raw.trim().split(/[\\/]+/).filter((part) => part !== "").findIndex((part) => part !== "..");
+        const up = climbs < 0 ? 0 : climbs;
+        if (up === 0 || /^[A-Za-z]:[\\/]/.test(raw.trim()))
+            continue;
+        let root = folder;
+        for (let step = 0; step < up; step++)
+            root = path_1.default.dirname(root);
+        return `screen|${path_1.default.relative(root, path_1.default.resolve(profile.file)).split(path_1.default.sep).join("\\")}`;
+    }
+    return `screen|${path_1.default.normalize(path_1.default.resolve(profile.file))}`;
 }
 function readProfile(file) {
     if (!fs_1.default.existsSync(file))
         throw new Error(`the profile ${file} does not exist`);
     const profile = { file, settings: new Map(), fastKeys: [], recentFiles: [] };
-    for (const line of fs_1.default.readFileSync(file, "latin1").split(/\r?\n/)) {
+    for (const line of (0, read_1.readEuroScopeFile)(file).split(/\r?\n/)) {
         const fields = line.split("\t");
         if (fields[0] === "Settings" && fields.length >= 3)
             profile.settings.set(fields[1], fields.slice(2).join("\t"));
@@ -48,8 +77,7 @@ function profileSetting(profile, key) {
 function readAsrFamily(file) {
     if (!fs_1.default.existsSync(file))
         throw new Error(`the ASR ${file} does not exist`);
-    const line = fs_1.default
-        .readFileSync(file, "latin1")
+    const line = (0, read_1.readEuroScopeFile)(file)
         .split(/\r?\n/)
         .find((candidate) => candidate.startsWith("TAGFAMILY:"));
     if (!line)

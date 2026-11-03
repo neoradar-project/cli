@@ -17,6 +17,7 @@ const structure_1 = require("./es-tags/structure");
 const symbology_1 = require("./es-tags/symbology");
 const tables_1 = require("./es-tags/tables");
 const tags_file_1 = require("./es-tags/tags-file");
+const read_1 = require("./es-tags/read");
 const ajv = new ajv_1.default({ allErrors: true, strict: false });
 const validateLabels = ajv.compile(tables_1.LABELS_SCHEMA);
 const validateSection = ajv.compile({ $ref: "#/$defs/section", $defs: tables_1.LABELS_SCHEMA.$defs });
@@ -51,7 +52,7 @@ async function convertTags(options, io) {
         settings: inputs.esSettings ? (0, structure_1.readEsSettings)(inputs.esSettings.path) : (0, structure_1.defaultSettings)(),
         symbology: inputs.symbology ? (0, symbology_1.parseSymbology)(inputs.symbology.path) : undefined,
     };
-    const family = (0, tags_file_1.findFamily)((0, tags_file_1.parseTagsFile)(fs_1.default.readFileSync(inputs.tags.path, "latin1")), chosen.family);
+    const family = (0, tags_file_1.findFamily)((0, tags_file_1.parseTagsFile)((0, read_1.readEuroScopeFile)(inputs.tags.path)), chosen.family);
     const questions = (0, mapper_1.planQuestions)(family, structure);
     let open = (0, mapper_1.openQuestions)(questions, decisions);
     if (open.length > 0 && interactive) {
@@ -111,7 +112,6 @@ function resolveInputs(options) {
                 : undefined,
     };
 }
-const screenKey = (profile) => `screen|${path_1.default.basename(profile)}`;
 // --family, else the ASR's TAGFAMILY, else the profile's screens: a saved choice, else asked, else none.
 async function chooseFamily(options, inputs, decisions, decisionsFile, interactive, io, print) {
     if (options.family)
@@ -123,7 +123,7 @@ async function chooseFamily(options, inputs, decisions, decisionsFile, interacti
     if (screens.length === 0)
         throw new Error(`the profile ${inputs.profile} lists no fast key or recent ASR; pass --asr`);
     const question = {
-        key: screenKey(inputs.profile),
+        key: (0, inputs_1.profileScreenKey)(profile),
         kind: "screen",
         name: `the screen of ${path_1.default.basename(inputs.profile)} to convert`,
         shows: "Each screen (ASR) draws one tag family; screens that share a family convert to the same airborne section",

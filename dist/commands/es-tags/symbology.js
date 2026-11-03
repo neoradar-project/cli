@@ -7,6 +7,7 @@ exports.colorrefToRgb = void 0;
 exports.parseSymbology = parseSymbology;
 const fs_1 = __importDefault(require("fs"));
 const sector_file_tools_1 = require("sector-file-tools");
+const read_1 = require("./read");
 // The same decoder the SCT colour defines go through (sector-file-tools' Color).
 const colorrefToRgb = (value) => [...sector_file_tools_1.Color.withNameAndValue("", value).toRGB()];
 exports.colorrefToRgb = colorrefToRgb;
@@ -14,7 +15,7 @@ function parseSymbology(file) {
     if (!fs_1.default.existsSync(file))
         throw new Error(`the symbology file ${file} does not exist`);
     const symbology = { file, datablock: new Map(), otherSections: new Map() };
-    fs_1.default.readFileSync(file, "latin1")
+    (0, read_1.readEuroScopeFile)(file)
         .split(/\r?\n/)
         .forEach((line, index) => {
         const fields = line.split(":");
