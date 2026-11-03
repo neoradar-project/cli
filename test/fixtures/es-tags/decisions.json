@@ -1,0 +1,21 @@
+{
+  "format": "neoradar-es-tags-decisions",
+  "formatVersion": 1,
+  "decisions": {
+    "tagType|5": { "name": "tag type 5: Flight plan track", "answer": { "choice": "coasting" } },
+    "tagType|6": { "name": "tag type 6: Ground S mode", "answer": { "choice": "ground" } },
+    "tagType|7": { "name": "tag type 7: Ground no radar", "answer": { "choice": "leave-out" } },
+    "level|untagged-tagged": { "name": "tagging levels Untagged and Tagged", "answer": { "choice": "handoff-and-assumed" } },
+    "option|default-hidden": { "name": "items hidden by default", "answer": { "choice": "toggle-group" } },
+    "item|TopSky plugin|22": { "name": "TopSky plugin item 22: CALLSIGN", "answer": { "use": [{ "itemName": "callsign" }] } },
+    "item|TopSky plugin|43": { "name": "TopSky plugin item 43: CFL (Cleared Flight Level)", "answer": { "use": [{ "itemName": "clearedFlightLevel", "format": "altitude", "placeholder": "CFL" }] } },
+    "item|TopSky plugin|246": { "name": "TopSky plugin item 246: CFL (Cleared Flight Level) (2+) (unselected track)", "answer": { "use": [{ "itemName": "computedCFL", "format": "altitude", "applyWhen": ["NOT", [["in", "attentionState", "0 1"]]] }] } },
+    "item|UK Controller Plugin|101": { "name": "UK Controller Plugin item 101: Intention Code", "answer": { "leaveOut": true } },
+    "item|Mystery Plugin|7": { "name": "Mystery Plugin item 7 (no table for this plugin)", "answer": { "text": "MYS" } },
+    "item|EuroScope|4": { "name": "EuroScope item 4: Altitude", "answer": { "use": [{ "itemName": "computedAltitude", "format": "altitude" }] } },
+    "item|EuroScope|81": { "name": "EuroScope item 81: Airline callsign", "answer": { "use": [{ "itemName": "callsign", "truncate": [0, 3] }] } },
+    "function|TopSky plugin|12": { "name": "TopSky plugin function 12: Open CFL menu", "answer": { "action": "cfl" } },
+    "function|Mystery Plugin|5": { "name": "Mystery Plugin function 5 (no table for this plugin)", "answer": { "leaveOut": true } },
+    "function|EuroScope|6": { "name": "EuroScope function 6: Toggle next sector ID/freq display", "answer": { "leaveOut": true } }
+  }
+}

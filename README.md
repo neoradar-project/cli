@@ -133,6 +133,26 @@ If `-o` is omitted, the database is written to `server-artifacts/airways.db` nex
 
 `airways.db` is a **licensed, server-only artifact** (Navigraph-derived) — it is uploaded privately for the NeoRadar server, never shipped inside a distributed package. Do not point `-o` at anything under `package/`: `distribute` defensively warns and strips any `airways.db` it finds inside the package before zipping, but the file should never be produced there in the first place.
 
+### Converting a EuroScope screen's tags to labels.json
+
+`neoradar-cli convert-tags --profile "<EuroScope>\Area\London AC\South Central.prf" --into <package>\systems\default\labels.json`
+
+Converts the tag family a EuroScope screen draws into the **airborne** section of a system's `labels.json`, with its colours, and writes a report beside it. The inputs are the ones a controller loads:
+
+- `--profile <file.prf>`: the profile's `Settings` lines name the `Tags.txt` (`SettingsfileTAGS`), the symbology (`SettingsfileSYMBOLOGY`) and the General settings (`Settingsfile`). Their `\..\..\` paths are read from the profile's folder, as EuroScope reads them; a line naming a missing file is refused.
+- `--asr <file.asr>`: the screen; its `TAGFAMILY:` line names the family. Without it (and without `--family`) the profile's fast-key screens (else its recent ASRs) are listed, grouped by family, and you choose one; the choice is saved, so a rerun does not ask.
+- `--tags`, `--family`, `--es-settings` and `--symbology` override one input each. Without a profile, `--tags` and a family (`--family` or `--asr`) are required.
+- `--into <labels.json>`: the output is a copy of that file in which only the value of `airborne` is replaced; every other key, the vAcc's `ground` section included, keeps its text. Without it the output is the airborne section alone, and the ground section and the root keys must come from the vAcc's existing file. Ground tags are never converted: a `Tags.txt` cannot describe NeoRadar's ground section.
+- `--out`, `--report`, `--decisions` (default `es-tags-decisions.json`), `--questions` and `--yes`.
+
+**Tag types and tagging levels follow a fixed rule and are never asked.** The five radar tag types select by catalog keys; the flight plan track is left out (NeoRadar draws no flight-plan-only track). Untagged serves kUnconcerned, kNotified, kIntruder and kConcerned, Tagged kAssumed, kIncomingTransfer and kOutgoingTransfer, Detailed is the hovered tag (`detailed: true`) for every state. The General settings adjust that: `m_AllowConcernedACTagDown:0` moves kNotified and kConcerned to Tagged, `m_AllowCorrelatedTAGDown:0` tags every correlated flight, `m_ShowDetailedOverUntagged:0` gives Detailed to the Tagged states only. Items EuroScope hides by default are left out of the Untagged and Tagged rows.
+
+**Colours** come from the symbology's `Datablock` lines, as EuroScope uses them: an unidentified track is non concerned, squawk 7700 makes every item emergency, the attention colours become one style variant per colour, each with its `leaderLineColor` (the line from the target to the tag) in the colour EuroScope draws that line, the warning items take information, the user colours their items, and the coordination colours colour the sector indicator and the entry and exit items by `coordinationState`. **Backgrounds** come from the General settings: `m_TransparentTagBackground:1` gives an Untagged or Tagged tag no background, `m_TransparentDetailedTagBackground:0` gives the hovered tag the symbology's detailed background (`detailedBackgroundColor`), `m_UseArrDepTagBgColor:1` adds arrival and departure style variants. The size, line weight, style and alignment of a Datablock line are reported, not converted.
+
+What has an exact equivalent is written without asking. Every other item, click function and colour is **asked**, one question at a time, in a terminal: what it shows, where it sits, and the closest NeoRadar candidates with one line each on how they differ. Answer with a number, `0` to leave an item or function out, a catalog item name or `text:"..."` (an item), or a click action name (a function); `q` stops and keeps the answers so far. Every answer is saved to the decisions file, keyed by plugin and id, so one file serves every screen of a vAcc and a rerun asks only what is new. With `--yes`, or with no terminal, nothing is asked: an open question fails the run and is written, with its candidates, to the questions file. The report lists every input and where it came from, every decision and its source, every Datablock line and what it became, and everything not carried.
+
+**For another vAcc:** for each NeoRadar system, pick the EuroScope profile its controllers load and the screen (ASR) whose tags the system should look like, for example the profile of a centre position and its main radar screen. Run the command in a terminal with `--profile`, `--asr` (or choose the screen when asked) and `--into` the system's current `labels.json`, answer the questions, keep the decisions file with the package environment, and review the output and its report before it replaces the system's file.
+
 ## Development
 
 Run the test suite with `pnpm test` (uses the built-in `node:test` runner).

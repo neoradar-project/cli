@@ -1,0 +1,1590 @@
+{
+  "labels": [
+    {
+      "description": "Fixture: Primary only, detailed (slot 9)",
+      "detailed": true,
+      "applyWhen": [
+        "==",
+        "correlationState",
+        "0"
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "text",
+            "value": "PSR"
+          }
+        ],
+        [
+          {
+            "itemName": "text",
+            "value": "TSSR"
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Primary only, untagged (slot 3)",
+      "applyWhen": [
+        "==",
+        "correlationState",
+        "0"
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "text",
+            "value": "PSR"
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Uncorrelated A+C mode, detailed (slot 12)",
+      "detailed": true,
+      "applyWhen": [
+        "AND",
+        [
+          [
+            "==",
+            "correlationState",
+            "1"
+          ],
+          [
+            "NOT",
+            [
+              [
+                "AND",
+                [
+                  [
+                    ">=",
+                    "radarCoverage",
+                    "4"
+                  ],
+                  [
+                    "in",
+                    "surveillanceCapability",
+                    "3 4"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "squawk"
+          }
+        ],
+        [
+          {
+            "itemName": "computedAltitude",
+            "format": "altitude"
+          }
+        ],
+        [
+          {
+            "itemName": "callsign"
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Uncorrelated A+C mode, untagged (slot 10)",
+      "applyWhen": [
+        "AND",
+        [
+          [
+            "==",
+            "correlationState",
+            "1"
+          ],
+          [
+            "NOT",
+            [
+              [
+                "AND",
+                [
+                  [
+                    ">=",
+                    "radarCoverage",
+                    "4"
+                  ],
+                  [
+                    "in",
+                    "surveillanceCapability",
+                    "3 4"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "squawk"
+          }
+        ],
+        [
+          {
+            "itemName": "computedAltitude",
+            "format": "altitude"
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Uncorrelated S mode, detailed (slot 15)",
+      "detailed": true,
+      "applyWhen": [
+        "AND",
+        [
+          [
+            "==",
+            "correlationState",
+            "1"
+          ],
+          [
+            "AND",
+            [
+              [
+                ">=",
+                "radarCoverage",
+                "4"
+              ],
+              [
+                "in",
+                "surveillanceCapability",
+                "3 4"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "squawk"
+          }
+        ],
+        [
+          {
+            "itemName": "computedAltitude",
+            "format": "altitude"
+          }
+        ],
+        [
+          {
+            "itemName": "callsign"
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Uncorrelated S mode, untagged (slot 13)",
+      "applyWhen": [
+        "AND",
+        [
+          [
+            "==",
+            "correlationState",
+            "1"
+          ],
+          [
+            "AND",
+            [
+              [
+                ">=",
+                "radarCoverage",
+                "4"
+              ],
+              [
+                "in",
+                "surveillanceCapability",
+                "3 4"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "squawk"
+          }
+        ],
+        [
+          {
+            "itemName": "computedAltitude",
+            "format": "altitude"
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Correlated A+C mode, detailed (slot 2)",
+      "detailed": true,
+      "applyWhen": [
+        "AND",
+        [
+          [
+            "in",
+            "correlationState",
+            "2 3"
+          ],
+          [
+            "NOT",
+            [
+              [
+                "in",
+                "surveillanceCapability",
+                "3 4"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "callsign",
+            "leftClick": "fpDialog"
+          }
+        ],
+        [
+          {
+            "itemName": "computedAltitude",
+            "format": "altitude"
+          },
+          {
+            "itemName": "clearedFlightLevel",
+            "separatorBefore": true,
+            "format": "altitude",
+            "placeholder": "CFL",
+            "rightClick": "cfl"
+          },
+          {
+            "itemName": "sectorIndicator",
+            "separatorBefore": true,
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "==",
+                  "coordinationState",
+                  "2"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              0,
+              128,
+              255
+            ]
+          },
+          {
+            "itemName": "sectorIndicator",
+            "separatorBefore": true,
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "==",
+                  "coordinationState",
+                  "1"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              255,
+              0,
+              128
+            ]
+          },
+          {
+            "itemName": "sectorIndicator",
+            "separatorBefore": true,
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "==",
+                  "coordinationState",
+                  "3"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              0,
+              128,
+              0
+            ]
+          },
+          {
+            "itemName": "sectorIndicator",
+            "separatorBefore": true,
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "==",
+                  "coordinationState",
+                  "4"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              128,
+              0,
+              0
+            ]
+          },
+          {
+            "itemName": "sectorIndicator",
+            "separatorBefore": true,
+            "applyWhen": [
+              "OR",
+              [
+                [
+                  "==",
+                  "squawk",
+                  "7700"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "coordinationState",
+                      "2"
+                    ],
+                    [
+                      "==",
+                      "coordinationState",
+                      "1"
+                    ],
+                    [
+                      "==",
+                      "coordinationState",
+                      "3"
+                    ],
+                    [
+                      "==",
+                      "coordinationState",
+                      "4"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "itemName": "sectorEntryExitLevel",
+            "format": "flightLevel",
+            "leftClick": "copnAltitudeMenu",
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      "==",
+                      "coordinationState",
+                      "2"
+                    ],
+                    [
+                      "==",
+                      "coordinationKind",
+                      "1"
+                    ]
+                  ]
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              0,
+              128,
+              255
+            ]
+          },
+          {
+            "itemName": "sectorEntryExitLevel",
+            "format": "flightLevel",
+            "leftClick": "copnAltitudeMenu",
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      "==",
+                      "coordinationState",
+                      "1"
+                    ],
+                    [
+                      "==",
+                      "coordinationKind",
+                      "1"
+                    ]
+                  ]
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              255,
+              0,
+              128
+            ]
+          },
+          {
+            "itemName": "sectorEntryExitLevel",
+            "format": "flightLevel",
+            "leftClick": "copnAltitudeMenu",
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      "==",
+                      "coordinationState",
+                      "3"
+                    ],
+                    [
+                      "==",
+                      "coordinationKind",
+                      "1"
+                    ]
+                  ]
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              0,
+              128,
+              0
+            ]
+          },
+          {
+            "itemName": "sectorEntryExitLevel",
+            "format": "flightLevel",
+            "leftClick": "copnAltitudeMenu",
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      "==",
+                      "coordinationState",
+                      "4"
+                    ],
+                    [
+                      "==",
+                      "coordinationKind",
+                      "1"
+                    ]
+                  ]
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              128,
+              0,
+              0
+            ]
+          },
+          {
+            "itemName": "sectorEntryExitLevel",
+            "format": "flightLevel",
+            "leftClick": "copnAltitudeMenu",
+            "applyWhen": [
+              "OR",
+              [
+                [
+                  "==",
+                  "squawk",
+                  "7700"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "AND",
+                      [
+                        [
+                          "==",
+                          "coordinationState",
+                          "2"
+                        ],
+                        [
+                          "==",
+                          "coordinationKind",
+                          "1"
+                        ]
+                      ]
+                    ],
+                    [
+                      "AND",
+                      [
+                        [
+                          "==",
+                          "coordinationState",
+                          "1"
+                        ],
+                        [
+                          "==",
+                          "coordinationKind",
+                          "1"
+                        ]
+                      ]
+                    ],
+                    [
+                      "AND",
+                      [
+                        [
+                          "==",
+                          "coordinationState",
+                          "3"
+                        ],
+                        [
+                          "==",
+                          "coordinationKind",
+                          "1"
+                        ]
+                      ]
+                    ],
+                    [
+                      "AND",
+                      [
+                        [
+                          "==",
+                          "coordinationState",
+                          "4"
+                        ],
+                        [
+                          "==",
+                          "coordinationKind",
+                          "1"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Correlated A+C mode, tagged (slot 1)",
+      "applyWhen": [
+        "AND",
+        [
+          [
+            "in",
+            "correlationState",
+            "2 3"
+          ],
+          [
+            "NOT",
+            [
+              [
+                "in",
+                "surveillanceCapability",
+                "3 4"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "applyToAttentionStates": [
+        "kIncomingTransfer",
+        "kAssumed",
+        "kOutgoingTransfer"
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "callsign",
+            "leftClick": "triggerScratchpad",
+            "rightClick": "cfl"
+          }
+        ],
+        [
+          {
+            "itemName": "computedAltitude",
+            "separatorBefore": true,
+            "format": "altitude"
+          },
+          {
+            "itemName": "computedCFL",
+            "separatorBefore": true,
+            "format": "altitude",
+            "applyWhen": [
+              "NOT",
+              [
+                [
+                  "in",
+                  "attentionState",
+                  "0 1"
+                ]
+              ]
+            ]
+          },
+          {
+            "itemName": "temporaryAltitude",
+            "separatorBefore": true,
+            "format": "altitude",
+            "placeholder": "---",
+            "leftClick": "cfl"
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Correlated A+C mode, untagged (slot 0)",
+      "applyWhen": [
+        "AND",
+        [
+          [
+            "in",
+            "correlationState",
+            "2 3"
+          ],
+          [
+            "NOT",
+            [
+              [
+                "in",
+                "surveillanceCapability",
+                "3 4"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "applyToAttentionStates": [
+        "kUnconcerned",
+        "kNotified",
+        "kIntruder",
+        "kConcerned"
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "callsign",
+            "leftClick": "triggerScratchpad",
+            "rightClick": "cfl"
+          },
+          {
+            "itemName": "sectorExitLevel",
+            "separatorBefore": true,
+            "format": "flightLevel",
+            "leftClick": "coordinationMenu",
+            "applyWhen": [
+              "NOT",
+              [
+                [
+                  "==",
+                  "squawk",
+                  "7700"
+                ]
+              ]
+            ],
+            "color": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "itemName": "sectorExitLevel",
+            "separatorBefore": true,
+            "format": "flightLevel",
+            "leftClick": "coordinationMenu",
+            "applyWhen": [
+              "==",
+              "squawk",
+              "7700"
+            ]
+          },
+          {
+            "itemName": "text",
+            "separatorBefore": true,
+            "value": "A:B"
+          }
+        ],
+        [
+          {
+            "itemName": "scratchpad",
+            "separatorBefore": true,
+            "applyWhen": [
+              "NOT",
+              [
+                [
+                  "==",
+                  "squawk",
+                  "7700"
+                ]
+              ]
+            ],
+            "color": [
+              255,
+              255,
+              255
+            ]
+          },
+          {
+            "itemName": "scratchpad",
+            "separatorBefore": true,
+            "applyWhen": [
+              "==",
+              "squawk",
+              "7700"
+            ]
+          },
+          {
+            "itemName": "text",
+            "separatorBefore": true,
+            "value": "MYS"
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Correlated S mode, detailed (slot 17)",
+      "detailed": true,
+      "applyWhen": [
+        "AND",
+        [
+          [
+            "in",
+            "correlationState",
+            "2 3"
+          ],
+          [
+            "in",
+            "surveillanceCapability",
+            "3 4"
+          ]
+        ]
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "callsign",
+            "leftClick": "fpDialog"
+          }
+        ],
+        [
+          {
+            "itemName": "computedAltitude",
+            "format": "altitude"
+          },
+          {
+            "itemName": "clearedFlightLevel",
+            "separatorBefore": true,
+            "format": "altitude",
+            "placeholder": "CFL",
+            "rightClick": "cfl"
+          },
+          {
+            "itemName": "sectorIndicator",
+            "separatorBefore": true,
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "==",
+                  "coordinationState",
+                  "2"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              0,
+              128,
+              255
+            ]
+          },
+          {
+            "itemName": "sectorIndicator",
+            "separatorBefore": true,
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "==",
+                  "coordinationState",
+                  "1"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              255,
+              0,
+              128
+            ]
+          },
+          {
+            "itemName": "sectorIndicator",
+            "separatorBefore": true,
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "==",
+                  "coordinationState",
+                  "3"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              0,
+              128,
+              0
+            ]
+          },
+          {
+            "itemName": "sectorIndicator",
+            "separatorBefore": true,
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "==",
+                  "coordinationState",
+                  "4"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              128,
+              0,
+              0
+            ]
+          },
+          {
+            "itemName": "sectorIndicator",
+            "separatorBefore": true,
+            "applyWhen": [
+              "OR",
+              [
+                [
+                  "==",
+                  "squawk",
+                  "7700"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "coordinationState",
+                      "2"
+                    ],
+                    [
+                      "==",
+                      "coordinationState",
+                      "1"
+                    ],
+                    [
+                      "==",
+                      "coordinationState",
+                      "3"
+                    ],
+                    [
+                      "==",
+                      "coordinationState",
+                      "4"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "itemName": "sectorEntryExitLevel",
+            "format": "flightLevel",
+            "leftClick": "copnAltitudeMenu",
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      "==",
+                      "coordinationState",
+                      "2"
+                    ],
+                    [
+                      "==",
+                      "coordinationKind",
+                      "1"
+                    ]
+                  ]
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              0,
+              128,
+              255
+            ]
+          },
+          {
+            "itemName": "sectorEntryExitLevel",
+            "format": "flightLevel",
+            "leftClick": "copnAltitudeMenu",
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      "==",
+                      "coordinationState",
+                      "1"
+                    ],
+                    [
+                      "==",
+                      "coordinationKind",
+                      "1"
+                    ]
+                  ]
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              255,
+              0,
+              128
+            ]
+          },
+          {
+            "itemName": "sectorEntryExitLevel",
+            "format": "flightLevel",
+            "leftClick": "copnAltitudeMenu",
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      "==",
+                      "coordinationState",
+                      "3"
+                    ],
+                    [
+                      "==",
+                      "coordinationKind",
+                      "1"
+                    ]
+                  ]
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              0,
+              128,
+              0
+            ]
+          },
+          {
+            "itemName": "sectorEntryExitLevel",
+            "format": "flightLevel",
+            "leftClick": "copnAltitudeMenu",
+            "applyWhen": [
+              "AND",
+              [
+                [
+                  "AND",
+                  [
+                    [
+                      "==",
+                      "coordinationState",
+                      "4"
+                    ],
+                    [
+                      "==",
+                      "coordinationKind",
+                      "1"
+                    ]
+                  ]
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "==",
+                      "squawk",
+                      "7700"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "color": [
+              128,
+              0,
+              0
+            ]
+          },
+          {
+            "itemName": "sectorEntryExitLevel",
+            "format": "flightLevel",
+            "leftClick": "copnAltitudeMenu",
+            "applyWhen": [
+              "OR",
+              [
+                [
+                  "==",
+                  "squawk",
+                  "7700"
+                ],
+                [
+                  "NOT",
+                  [
+                    [
+                      "AND",
+                      [
+                        [
+                          "==",
+                          "coordinationState",
+                          "2"
+                        ],
+                        [
+                          "==",
+                          "coordinationKind",
+                          "1"
+                        ]
+                      ]
+                    ],
+                    [
+                      "AND",
+                      [
+                        [
+                          "==",
+                          "coordinationState",
+                          "1"
+                        ],
+                        [
+                          "==",
+                          "coordinationKind",
+                          "1"
+                        ]
+                      ]
+                    ],
+                    [
+                      "AND",
+                      [
+                        [
+                          "==",
+                          "coordinationState",
+                          "3"
+                        ],
+                        [
+                          "==",
+                          "coordinationKind",
+                          "1"
+                        ]
+                      ]
+                    ],
+                    [
+                      "AND",
+                      [
+                        [
+                          "==",
+                          "coordinationState",
+                          "4"
+                        ],
+                        [
+                          "==",
+                          "coordinationKind",
+                          "1"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Correlated S mode, tagged (slot 16)",
+      "applyWhen": [
+        "AND",
+        [
+          [
+            "in",
+            "correlationState",
+            "2 3"
+          ],
+          [
+            "in",
+            "surveillanceCapability",
+            "3 4"
+          ]
+        ]
+      ],
+      "applyToAttentionStates": [
+        "kIncomingTransfer",
+        "kAssumed",
+        "kOutgoingTransfer"
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "callsign",
+            "leftClick": "triggerScratchpad",
+            "rightClick": "cfl"
+          }
+        ],
+        [
+          {
+            "itemName": "computedAltitude",
+            "separatorBefore": true,
+            "format": "altitude"
+          },
+          {
+            "itemName": "computedCFL",
+            "separatorBefore": true,
+            "format": "altitude",
+            "applyWhen": [
+              "NOT",
+              [
+                [
+                  "in",
+                  "attentionState",
+                  "0 1"
+                ]
+              ]
+            ]
+          },
+          {
+            "itemName": "temporaryAltitude",
+            "separatorBefore": true,
+            "format": "altitude",
+            "placeholder": "---",
+            "leftClick": "cfl"
+          }
+        ]
+      ]
+    },
+    {
+      "description": "Fixture: Correlated S mode, untagged (slot 4)",
+      "applyWhen": [
+        "AND",
+        [
+          [
+            "in",
+            "correlationState",
+            "2 3"
+          ],
+          [
+            "in",
+            "surveillanceCapability",
+            "3 4"
+          ]
+        ]
+      ],
+      "applyToAttentionStates": [
+        "kUnconcerned",
+        "kNotified",
+        "kIntruder",
+        "kConcerned"
+      ],
+      "rows": [
+        [
+          {
+            "itemName": "callsign",
+            "leftClick": "triggerScratchpad",
+            "rightClick": "cfl"
+          },
+          {
+            "itemName": "sectorExitLevel",
+            "separatorBefore": true,
+            "format": "flightLevel",
+            "leftClick": "coordinationMenu",
+            "applyWhen": [
+              "NOT",
+              [
+                [
+                  "==",
+                  "squawk",
+                  "7700"
+                ]
+              ]
+            ],
+            "color": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "itemName": "sectorExitLevel",
+            "separatorBefore": true,
+            "format": "flightLevel",
+            "leftClick": "coordinationMenu",
+            "applyWhen": [
+              "==",
+              "squawk",
+              "7700"
+            ]
+          },
+          {
+            "itemName": "text",
+            "separatorBefore": true,
+            "value": "A:B"
+          }
+        ],
+        [
+          {
+            "itemName": "scratchpad",
+            "separatorBefore": true,
+            "applyWhen": [
+              "NOT",
+              [
+                [
+                  "==",
+                  "squawk",
+                  "7700"
+                ]
+              ]
+            ],
+            "color": [
+              255,
+              255,
+              255
+            ]
+          },
+          {
+            "itemName": "scratchpad",
+            "separatorBefore": true,
+            "applyWhen": [
+              "==",
+              "squawk",
+              "7700"
+            ]
+          },
+          {
+            "itemName": "text",
+            "separatorBefore": true,
+            "value": "MYS"
+          }
+        ]
+      ]
+    }
+  ],
+  "styleDefaults": {
+    "detailedBackgroundColor": [
+      0,
+      0,
+      128
+    ]
+  },
+  "styleVariants": [
+    {
+      "description": "EuroScope: an unidentified track's items and leader line are all non concerned",
+      "applyWhen": [
+        "in",
+        "correlationState",
+        "0 1"
+      ],
+      "textColor": [
+        128,
+        128,
+        128
+      ],
+      "leaderLineColor": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "description": "EuroScope: squawk 7700 makes every item and the leader line emergency",
+      "applyWhen": [
+        "==",
+        "squawk",
+        "7700"
+      ],
+      "textColor": [
+        255,
+        0,
+        0
+      ],
+      "leaderLineColor": [
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "description": "EuroScope: the attention-state colours: kUnconcerned, kIntruder",
+      "applyToAttentionStates": [
+        "kUnconcerned",
+        "kIntruder"
+      ],
+      "textColor": [
+        128,
+        128,
+        128
+      ],
+      "leaderLineColor": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "description": "EuroScope: the attention-state colours: kNotified, kConcerned",
+      "applyToAttentionStates": [
+        "kNotified",
+        "kConcerned"
+      ],
+      "textColor": [
+        255,
+        255,
+        0
+      ],
+      "leaderLineColor": [
+        255,
+        255,
+        0
+      ]
+    },
+    {
+      "description": "EuroScope: the attention-state colours: kIncomingTransfer",
+      "applyToAttentionStates": [
+        "kIncomingTransfer"
+      ],
+      "textColor": [
+        0,
+        255,
+        255
+      ],
+      "leaderLineColor": [
+        255,
+        255,
+        0
+      ]
+    },
+    {
+      "description": "EuroScope: the attention-state colours: kAssumed",
+      "applyToAttentionStates": [
+        "kAssumed"
+      ],
+      "textColor": [
+        0,
+        255,
+        0
+      ],
+      "leaderLineColor": [
+        0,
+        255,
+        0
+      ]
+    },
+    {
+      "description": "EuroScope: the attention-state colours: kOutgoingTransfer",
+      "applyToAttentionStates": [
+        "kOutgoingTransfer"
+      ],
+      "textColor": [
+        64,
+        64,
+        64
+      ],
+      "leaderLineColor": [
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "description": "EuroScope: any other state, non concerned",
+      "textColor": [
+        128,
+        128,
+        128
+      ],
+      "leaderLineColor": [
+        128,
+        128,
+        128
+      ]
+    }
+  ]
+}

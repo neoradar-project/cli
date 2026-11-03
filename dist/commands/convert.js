@@ -12,6 +12,7 @@ const sct_1 = require("./converter/sct");
 const indexer_1 = require("./indexer");
 const ese_1 = require("./converter/ese");
 const server_dataset_1 = require("../helper/server-dataset");
+const path_rules_1 = require("../helper/path-rules");
 const config_1 = require("../helper/config");
 const logger_1 = require("../helper/logger");
 const atc_data_parser_1 = require("./converter/atc-data-parser");
@@ -212,6 +213,13 @@ const convert = async (packagePath, skipProfiles, timezone) => {
         process.exitCode = 1;
         return;
     }
+    // A refused pathRules file stops the run here, before anything is overwritten.
+    const refusedReason = (0, server_dataset_1.refusedPathRules)(packagePath);
+    if (refusedReason !== undefined) {
+        console.error(refusedReason);
+        process.exitCode = 1;
+        return;
+    }
     const confirmMessage = "\n⚠️  CAUTION: This operation will:\n" +
         "   • Override existing geojson datasets with the same names\n" +
         "   • Override fields that require update in the NSE\n" +
@@ -219,7 +227,9 @@ const convert = async (packagePath, skipProfiles, timezone) => {
         "   • Override the atc-data file\n" +
         (hasTopSky ? `   • Convert ${topsky_1.TOPSKY_FOLDER}/ and overwrite ${(0, topsky_1.topSkyOutputNames)().join(", ")}\n` : "") +
         (skipProfiles ? "" : "   • Override existing STP profiles\n") +
-        "   • Override server-dataset.json next to the package folder\n" +
+        "   • Override server-dataset.json next to the package folder" +
+        (fs_1.default.existsSync(path_1.default.join(packagePath, path_rules_1.PATH_RULES_FILENAME)) ? `, carrying ${path_rules_1.PATH_RULES_FILENAME} as its pathRules` : "") +
+        "\n" +
         "   • Add missing layers to the manifest\n" +
         "   • Remove retired sections from the NSE: procedure (the server sends it) and mapItemsIndex (the item tables are in the layer files)\n" +
         "IT WILL NOT:\n" +
