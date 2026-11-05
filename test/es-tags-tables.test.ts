@@ -145,13 +145,20 @@ test("the level items are the ones the client's coordination resolver answers", 
   assert.equal(firstItemName(EUROSCOPE, 20), "temporaryAltitude");
 });
 
+test("EuroScope item 32 is written without a question, as the catalog key that hides the temporary altitude while it equals the entry/exit level", () => {
+  const row = itemMapping(EUROSCOPE, 32);
+  assert.equal(row.kind, "exact");
+  assert.deepEqual((row as { render: unknown[] }).render, [{ itemName: "temporaryAltitudeIfDifferent", format: "altitude" }]);
+  assert.ok(CATALOG.some((entry) => entry.key === "temporaryAltitudeIfDifferent"));
+});
+
 test("TopSky's CFL, PEL, XFL and CFL/PEL items are asked, never mapped as equal", () => {
   for (const id of [43, 246, 64, 50, 53, 52]) assert.notEqual(itemMapping("TopSky plugin", id).kind, "exact", `TopSky ${id}`);
 });
 
-test("the vendored catalog is the 238 aircraft keys", () => {
-  assert.equal(CATALOG.length, 238);
-  assert.equal(new Set(CATALOG.map((entry) => entry.key)).size, 238);
+test("the vendored catalog is the 239 aircraft keys", () => {
+  assert.equal(CATALOG.length, 239);
+  assert.equal(new Set(CATALOG.map((entry) => entry.key)).size, 239);
 });
 
 const clientCore = siblingFile("client", "src", "NeoRadar.Core");

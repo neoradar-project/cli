@@ -44,7 +44,7 @@ test("the table's near matches come first, in its order, and are not repeated by
     { render: [{ itemName: "clearedFlightLevel" }], differs: "always shown" },
   ];
   const ranked = rankItemCandidates(semanticTags("CFL (Cleared Flight Level)"), near);
-  assert.deepEqual(ranked.map((candidate) => candidate.label), ['computedCFL (format "altitude")', "clearedFlightLevel", "temporaryAltitude"]);
+  assert.deepEqual(ranked.map((candidate) => candidate.label), ['computedCFL (format "altitude")', "clearedFlightLevel", "temporaryAltitude", "temporaryAltitudeIfDifferent"]);
   assert.equal(ranked[0].differs, "blank within 80 ft");
 });
 
