@@ -1323,6 +1323,13 @@
             "valueType": "String"
         },
         {
+            "key": "temporaryAltitudeIfDifferent",
+            "title": "Temporary altitude if different",
+            "description": "Temporary altitude (ft) while it differs from the sector entry/exit level, else blank",
+            "group": "Computed",
+            "valueType": "String"
+        },
+        {
             "key": "computedSpeed",
             "title": "Computed speed",
             "description": "Formatted assigned speed",
