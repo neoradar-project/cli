@@ -444,7 +444,7 @@ default-invisible one at the other two.
 **The tables** (`src/definitions/es-tags/`, pinned by `test/es-tags-tables.test.ts`): EuroScope's
 109 items and 46 functions; TopSky 2.5.0.0's 590 items and 129 functions, read statically from
 `TopSky.dll` (names and ids only; the four UK TopSky profiles carry one file); the UK Controller
-Plugin's ids from its source at a pinned commit; CCDS-R's two items; the client's 238 aircraft
+Plugin's ids from its source at a pinned commit; CCDS-R's two items; the client's 239 aircraft
 catalog keys (compared with `@client`) and the labels schema (compared with `@schemas`).
 `mapping.json` says what each item and function becomes: `exact` is written, `near` is asked
 with its candidates first, anything absent is asked with candidates ranked by what it shows

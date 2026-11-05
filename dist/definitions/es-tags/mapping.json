@@ -25,6 +25,7 @@
         "EuroScope|26": { "kind": "exact", "render": [{ "itemName": "sectorIndicator" }] },
         "EuroScope|27": { "kind": "exact", "render": [{ "itemName": "text", "value": "DUPE", "applyWhen": ["==", "isDuplicateSquawk", "1"] }] },
         "EuroScope|29": { "kind": "exact", "render": [{ "itemName": "sectorEntryExitLevel", "format": "flightLevel" }] },
+        "EuroScope|32": { "kind": "exact", "render": [{ "itemName": "temporaryAltitudeIfDifferent", "format": "altitude" }] },
         "EuroScope|34": { "kind": "exact", "render": [{ "itemName": "assignedDirect" }] },
         "EuroScope|39": { "kind": "exact", "render": [{ "itemName": "text", "value": "TSSR" }] },
         "EuroScope|40": { "kind": "exact", "render": [{ "itemName": "groundSpeed", "padWithZeroLeft": 3 }] },
@@ -75,9 +76,6 @@
             ] },
         "EuroScope|30": { "kind": "near", "candidates": [
                 { "render": [{ "itemName": "firExitPoint" }], "differs": "the point the route leaves the FIR by the client's sector data, not the first FIR_COPX line" }
-            ] },
-        "EuroScope|32": { "kind": "near", "candidates": [
-                { "render": [{ "itemName": "temporaryAltitude", "format": "altitude" }], "differs": "always shown; EuroScope hides it while it equals the sector entry/exit level, and no catalog key compares the two" }
             ] },
         "EuroScope|42": { "kind": "near", "candidates": [
                 { "render": [{ "itemName": "alertText" }], "differs": "the highest alert of NeoRadar's own nets in the policy's order, worded by the net" }
