@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { convert } from "../src/commands/convert";
 import { emitServerDataset, PATH_RULES_FILENAME, refusedRunwayPreferences, runServerDatasetStep, ServerDatasetNse } from "../src/helper/server-dataset";
-import { RUNWAY_PREFERENCES_FILENAME, RUNWAY_PREFERENCES_SCHEMA } from "../src/helper/runway-preferences";
+import { readRunwayPreferences, RUNWAY_PREFERENCES_FILENAME, RUNWAY_PREFERENCES_SCHEMA } from "../src/helper/runway-preferences";
 import { ATCData } from "../src/definitions/package-atc-data";
 import { CLI_ROOT, siblingFile } from "./sibling-repos";
 
@@ -179,21 +179,25 @@ function findSectorSource(): string {
   }
 }
 const sectorSource = findSectorSource();
-const ukWorkedFile = sectorSource && path.join(sectorSource, "UK-Sector-File", RUNWAY_PREFERENCES_FILENAME);
-const haveUkWorkedFile = Boolean(ukWorkedFile && fs.existsSync(ukWorkedFile));
+const ukRoot = sectorSource && path.join(sectorSource, "UK-Sector-File", ".claude", "worktrees", "w2d-wind");
+const ukWorkedFile = ukRoot && path.join(ukRoot, RUNWAY_PREFERENCES_FILENAME);
+const ukManifest = ukRoot && path.join(ukRoot, "package", "manifest.json");
+const haveUkWorkedFile = Boolean(ukWorkedFile && fs.existsSync(ukWorkedFile) && fs.existsSync(ukManifest));
 
 test("the schema copy the convert checks against is @schemas' file", { skip: !schemasCopy }, () => {
   const vendored = path.join(CLI_ROOT, "src", "definitions", "runway-preferences.schema.json");
   assert.deepEqual(JSON.parse(fs.readFileSync(vendored, "utf-8")), JSON.parse(fs.readFileSync(schemasCopy, "utf-8")));
 });
 
-test("the UK sector file's runwayPreferences passes the convert's check", { skip: !haveUkWorkedFile }, () => {
+test("the UK sector file's runwayPreferences names the UK package's manifest namespace", { skip: !haveUkWorkedFile }, () => {
+  const { namespace } = JSON.parse(fs.readFileSync(ukManifest, "utf-8")) as { namespace: string };
   withEnvironment((envDir) => {
     const text = fs.readFileSync(ukWorkedFile, "utf-8");
     write(envDir, text);
     const { $schema: _editorHint, ...served } = JSON.parse(text) as Record<string, unknown>;
+    assert.deepEqual(JSON.parse(readRunwayPreferences(envDir, namespace) ?? "null"), served);
     assert.deepEqual(JSON.parse(emitted(envDir)).runwayPreferences, served);
-  }, "uk");
+  }, namespace);
 });
 
 const tree = (dir: string): string[] =>
