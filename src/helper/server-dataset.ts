@@ -6,10 +6,11 @@ import { ATCData } from "../definitions/package-atc-data";
 import { NseNavaid, PackageAtcPosition, PackageManifest, PackageProcedure } from "../definitions/package-defs";
 import { PACKAGED_ATC_DATA_PATH } from "../commands/converter/atc-data-parser";
 import { PATH_RULES_FILENAME, readPathRules } from "./path-rules";
+import { readRunwayPreferences, RUNWAY_PREFERENCES_FILENAME } from "./runway-preferences";
 import { readReferenceData } from "./reference-data";
 import { logReferenceDataWarning } from "./logger";
 
-export { PATH_RULES_FILENAME };
+export { PATH_RULES_FILENAME, RUNWAY_PREFERENCES_FILENAME };
 
 // Spec ruling P6 (2026-08-22 admin panel design): the artifact carries RAW importer
 // inputs; the Go server does all geometry resolution. No runway section, no mapItemsIndex.
@@ -63,6 +64,18 @@ export function refusedPathRules(packageEnvironmentPath: string): string | undef
   }
 }
 
+// The reason a runwayPreferences file beside the package is refused, or undefined when there is none or it is read; nothing is written.
+export function refusedRunwayPreferences(packageEnvironmentPath: string): string | undefined {
+  if (!fs.existsSync(path.join(packageEnvironmentPath, RUNWAY_PREFERENCES_FILENAME))) return undefined;
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(packageEnvironmentPath, "package", "manifest.json"), "utf-8")) as PackageManifest;
+    readRunwayPreferences(packageEnvironmentPath, manifest.namespace);
+    return undefined;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
 export function emitServerDataset(
   packageEnvironmentPath: string,
   atcData: ATCData,
@@ -73,6 +86,7 @@ export function emitServerDataset(
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as PackageManifest;
 
   const pathRulesJson = readPathRules(packageEnvironmentPath, manifest.namespace);
+  const runwayPreferencesJson = readRunwayPreferences(packageEnvironmentPath, manifest.namespace);
   const referenceData = readReferenceData(packageEnvironmentPath);
 
   const atcDataJson = JSON.stringify(atcData);
@@ -103,9 +117,10 @@ export function emitServerDataset(
   // the ones hashed above (no canonicalization drift between hash and embed).
   const head = JSON.stringify(envelope);
   const pathRules = pathRulesJson === undefined ? "" : `,"pathRules":${pathRulesJson}`;
+  const runwayPreferences = runwayPreferencesJson === undefined ? "" : `,"runwayPreferences":${runwayPreferencesJson}`;
   const holds = referenceData.holds === undefined ? "" : `,"holds":${referenceData.holds}`;
   const altimetry = referenceData.altimetry === undefined ? "" : `,"altimetry":${referenceData.altimetry}`;
-  const artifact = `${head.slice(0, -1)}${pathRules}${holds}${altimetry},"atcData":${atcDataJson},"nse":${nseJson}}`;
+  const artifact = `${head.slice(0, -1)}${pathRules}${runwayPreferences}${holds}${altimetry},"atcData":${atcDataJson},"nse":${nseJson}}`;
 
   // Next to the package root, never inside datasets/: server-only, must not ship in the package.
   const outputPath = path.join(packageEnvironmentPath, SERVER_DATASET_FILENAME);
