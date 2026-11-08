@@ -2,14 +2,17 @@
 paths:
   - "src/helper/server-dataset.ts"
   - "src/helper/path-rules.ts"
+  - "src/helper/runway-preferences.ts"
   - "src/helper/nse.ts"
   - "src/commands/converter/ese.ts"
   - "src/commands/indexer.ts"
   - "src/commands/convert.ts"
   - "src/definitions/path-rules.schema.json"
+  - "src/definitions/runway-preferences.schema.json"
   - "src/definitions/package-atc-data.ts"
   - "test/server-dataset.test.ts"
   - "test/path-rules.test.ts"
+  - "test/runway-preferences.test.ts"
 ---
 # server-dataset.json and the slim nse.json
 
@@ -17,7 +20,7 @@ paths:
 
 `src/helper/server-dataset.ts` emits the raw-importer-inputs artifact the panel stages:
 envelope `{format: "neoradar-server-dataset", formatVersion: 1, namespace,
-packageVersion, generator, generatedAt, atcDataSha256, nseSha256, areaActivation, [pathRules], [holds], [altimetry], atcData, nse}` where
+packageVersion, generator, generatedAt, atcDataSha256, nseSha256, areaActivation, [pathRules], [runwayPreferences], [holds], [altimetry], atcData, nse}` where
 `holds` and `altimetry` are `data/holds.geojson` and `data/altimetry.json` (`vacc-reference-data.md`) spliced as compact JSON without `$schema`,
 each present only when its file is, and
 `areaActivation` is `{ aupUrl }` from `TopSkySettings.txt` `HTTP_AUP_URL` (`{}` without one; the server
@@ -28,6 +31,9 @@ vAcc's override of the server's predicted-path values, `@schemas/datasets/path-r
 `src/helper/path-rules.ts` against a vendored copy in `src/definitions/`; `$schema` is dropped, the rest spliced as
 compact JSON; a file that fails the schema, is not JSON or names another vAcc than the manifest namespace stops the
 convert before anything is overwritten, and no file means no key, so the server keeps its defaults) and
+`runwayPreferences` (the same in every respect for `runwayPreferences.json`: the vAcc's runway configurations the
+server picks from where no runway is set, `@schemas/datasets/runway-preferences.schema.json`, checked by
+`src/helper/runway-preferences.ts`; no file means no key, so the server picks from the wind alone) and
 `nse` carries the six server sections (`position`, `procedure`, `vor`, `ndb`, `fix`,
 `airport`; the navaid sections stripped from the packaged nse.json live on here). The
 sha256 fields are computed over the pre-stringified section JSON and those exact bytes

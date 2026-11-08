@@ -5,8 +5,9 @@ import ora from "ora";
 import { cliParseSCTESE, cliParseSingleSCT } from "./converter/sct";
 import { indexer } from "./indexer";
 import { EseParseResult, eseParser } from "./converter/ese";
-import { AreaActivationSources, refusedPathRules, refusedReferenceData, runServerDatasetStep } from "../helper/server-dataset";
+import { AreaActivationSources, refusedPathRules, refusedReferenceData, refusedRunwayPreferences, runServerDatasetStep } from "../helper/server-dataset";
 import { PATH_RULES_FILENAME } from "../helper/path-rules";
+import { RUNWAY_PREFERENCES_FILENAME } from "../helper/runway-preferences";
 import { ALTIMETRY_FILENAME, HOLDS_FILENAME, REFERENCE_DATA_FOLDER } from "../helper/reference-data";
 import { parseConfig } from "../helper/config";
 import { eseParsingErrorCount, sctParsingErrorCount } from "../helper/logger";
@@ -233,8 +234,8 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
     return;
   }
 
-  // A refused pathRules or data/ file stops the run here, before anything is overwritten.
-  const refusedReason = refusedPathRules(packagePath) ?? refusedReferenceData(packagePath);
+  // A refused pathRules, runwayPreferences or data/ file stops the run here, before anything is overwritten.
+  const refusedReason = refusedPathRules(packagePath) ?? refusedRunwayPreferences(packagePath) ?? refusedReferenceData(packagePath);
   if (refusedReason !== undefined) {
     console.error(refusedReason);
     process.exitCode = 1;
@@ -259,6 +260,7 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
     (skipProfiles ? "" : "   • Override existing STP profiles\n") +
     "   • Override server-dataset.json next to the package folder" +
     (fs.existsSync(path.join(packagePath, PATH_RULES_FILENAME)) ? `, carrying ${PATH_RULES_FILENAME} as its pathRules` : "") +
+    (fs.existsSync(path.join(packagePath, RUNWAY_PREFERENCES_FILENAME)) ? `, carrying ${RUNWAY_PREFERENCES_FILENAME} as its runwayPreferences` : "") +
     [HOLDS_FILENAME, ALTIMETRY_FILENAME]
       .filter((name) => fs.existsSync(path.join(packagePath, REFERENCE_DATA_FOLDER, name)))
       .map((name) => `, carrying ${REFERENCE_DATA_FOLDER}/${name}`)
