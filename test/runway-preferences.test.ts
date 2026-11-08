@@ -179,7 +179,7 @@ function findSectorSource(): string {
   }
 }
 const sectorSource = findSectorSource();
-const ukRoot = sectorSource && path.join(sectorSource, "UK-Sector-File", ".claude", "worktrees", "w2d-wind");
+const ukRoot = sectorSource && path.join(sectorSource, "UK-Sector-File");
 const ukWorkedFile = ukRoot && path.join(ukRoot, RUNWAY_PREFERENCES_FILENAME);
 const ukManifest = ukRoot && path.join(ukRoot, "package", "manifest.json");
 const haveUkWorkedFile = Boolean(ukWorkedFile && fs.existsSync(ukWorkedFile) && fs.existsSync(ukManifest));
