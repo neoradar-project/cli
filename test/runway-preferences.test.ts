@@ -85,6 +85,29 @@ test("a runwayPreferences file is carried after the pathRules file when the pack
   });
 });
 
+const combined = {
+  vacc: "egxx",
+  airports: {
+    EGKK: { timezone: "Europe/London", description: "exclusions alone", exclude: [{ runways: ["08L", "26R"] }] },
+    EGCC: {
+      timezone: "Europe/London",
+      conditions: { night: { localTime: { from: "22:00", to: "06:00" } }, works: ["AND", ["$night", { dates: [{ from: "2026-11-23T22:00", to: "2026-11-24" }] }]] },
+      exclude: [{ runways: ["05R", "23L"], unless: ["OR", [["NOT", ["$night"]], "$works"]] }],
+      configurations: [
+        { name: "LVP", when: { maxRvr: { runway: "23R", limit: 550 } }, mode: "fixed", runways: { departure: ["23R"], arrival: ["23R"] } },
+        { name: "PREF 23R", when: { maxTailwind: 5 }, mode: "fixed", runways: { departure: ["23R"], arrival: ["23R"] } },
+      ],
+    },
+  },
+};
+
+test("exclusions, named conditions, operators, dates and maxRvr are carried as written", () => {
+  withEnvironment((envDir) => {
+    write(envDir, JSON.stringify(combined));
+    assert.deepEqual(JSON.parse(emitted(envDir)).runwayPreferences, combined);
+  });
+});
+
 test("no runwayPreferences file gives no runwayPreferences key, so the server picks from the wind alone", () => {
   withEnvironment((envDir) => {
     const envelope = JSON.parse(emitted(envDir));
@@ -126,13 +149,31 @@ const refused: [string, string, RegExp][] = [
   ["no days", withConfiguration({ ...fixed, when: { days: [] } }), /when\/days/],
   ["a negative wind limit", withConfiguration({ ...fixed, when: { maxTailwind: -1 } }), /when\/maxTailwind/],
   ["a fractional wind limit", withConfiguration({ ...fixed, when: { maxCrosswind: 12.5 } }), /when\/maxCrosswind/],
+  ["an airport with neither configurations nor exclusions", JSON.stringify({ vacc: "egxx", airports: { EGKK: { timezone: "Europe/London" } } }), /airports\/EGKK: names neither configurations nor exclude/],
+  ["an unknown condition inside an operator", withConfiguration({ ...fixed, when: ["AND", [{ maxVisibility: 550 }, ["NOT", [{ maxGust: 30 }]]]] }), /configurations\/0\/when\/1\/1\/1\/0\/maxGust: not a condition/],
+  ["an unknown operator", withConfiguration({ ...fixed, when: ["XOR", [{ maxVisibility: 550 }]] }), /configurations\/0\/when\/0: "XOR" is not AND, OR or NOT/],
+  ["an operator over no condition", withConfiguration({ ...fixed, when: ["OR", []] }), /configurations\/0\/when\/1: lists no condition/],
+  ["NOT over one condition rather than a list", withConfiguration({ ...fixed, when: ["NOT", { maxVisibility: 550 }] }), /configurations\/0\/when\/1: not a list: an operator takes \[operator, \[conditions\]\]/],
+  ["an empty condition", withConfiguration({ ...fixed, when: {} }), /configurations\/0\/when: names no condition/],
+  ["a number inside an operator", withConfiguration({ ...fixed, when: ["AND", [5]] }), /^(?!.*configurations\/0\/when: ).*configurations\/0\/when\/1\/0: not a condition: an object/],
+  ["a condition that is a number", withConfiguration({ ...fixed, when: 5 }), /configurations\/0\/when: not a condition: an object of conditions, a "\$name" or \[operator, \[conditions\]\]/],
+  ["a condition name out of its pattern", withConfiguration({ ...fixed, when: "$Night" }), /configurations\/0\/when: "\$Night" is not a \$name/],
+  ["a named condition out of its pattern", JSON.stringify({ vacc: "egxx", airports: { EGLL: { timezone: "Europe/London", conditions: { Night: { maxVisibility: 1 } }, configurations: [fixed] } } }), /airports\/EGLL\/conditions\/Night: not a key that may be set here/],
+  ["an exclusion with no runway", JSON.stringify({ vacc: "egxx", airports: { EGKK: { timezone: "Europe/London", exclude: [{ runways: [] }] } } }), /airports\/EGKK\/exclude\/0\/runways/],
+  ["an unknown condition under unless", JSON.stringify({ vacc: "egxx", airports: { EGKK: { timezone: "Europe/London", exclude: [{ runways: ["08L"], unless: { works: true } }] } } }), /airports\/EGKK\/exclude\/0\/unless\/works: not a condition/],
+  ["a dates end not YYYY-MM-DD", withConfiguration({ ...fixed, when: { dates: [{ from: "16 Nov 2026", to: "2026-11-21" }] } }), /when\/dates\/0\/from/],
+  ["a fractional RVR limit", withConfiguration({ ...fixed, when: { maxRvr: { runway: "27L", limit: 550.5 } } }), /when\/maxRvr\/limit/],
 ];
+
+// Under a condition's oneOf, the branches the value is not the type of restate nothing the author can act on.
+const branchNoise = /must be (string|array|object)|oneOf|must match exactly one schema/;
 
 for (const [name, text, reason] of refused) {
   test(`a runwayPreferences file with ${name} stops the dataset with the reason and writes nothing`, () => {
     withEnvironment((envDir) => {
       write(envDir, text);
       assert.throws(() => emitServerDataset(envDir, atc, nse), reason);
+      assert.doesNotMatch(refusedRunwayPreferences(envDir) ?? "", branchNoise);
       assert.ok(!fs.existsSync(path.join(envDir, "server-dataset.json")));
     });
   });
