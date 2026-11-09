@@ -35,7 +35,8 @@ export interface ServerDatasetSpinner {
   fail(text?: string): unknown;
 }
 
-const sha256Hex = (value: string | Buffer): string => crypto.createHash("sha256").update(value).digest("hex");
+// The one hash of a dataset section, for emitting and for the push preflight alike.
+export const sha256Hex = (value: string | Buffer): string => crypto.createHash("sha256").update(value).digest("hex");
 
 // SHA-256 of the packaged atc-data.json exactly as it sits on disk, the bytes a client loads.
 export function packagedAtcDataSha256(packageEnvironmentPath: string): string {
@@ -146,4 +147,152 @@ export function runServerDatasetStep(
     process.exitCode = 1;
     return false;
   }
+}
+
+// The stage route's request body limit; a body of exactly this many bytes is accepted.
+export const MAX_SERVER_DATASET_BYTES = 64 << 20;
+
+const SERVER_DATASET_FORMAT = "neoradar-server-dataset";
+const SERVER_DATASET_FORMAT_VERSION = 1;
+
+// A server-dataset refused before upload; key names the envelope key at fault ("size" and "json" for the file as a whole).
+export class ServerDatasetRefusal extends Error {
+  constructor(
+    readonly key: string,
+    message: string
+  ) {
+    super(message);
+    this.name = "ServerDatasetRefusal";
+  }
+}
+
+export interface ServerDatasetEnvelope {
+  namespace: string;
+  packageVersion: string;
+  generator: string;
+  atcDataSha256: string;
+}
+
+export function refuseOversizedServerDataset(size: number): void {
+  if (size > MAX_SERVER_DATASET_BYTES) {
+    throw new ServerDatasetRefusal("size", `artifact exceeds the ${MAX_SERVER_DATASET_BYTES >> 20}MB limit (${size} bytes)`);
+  }
+}
+
+// The envelope checks the server's readDataset makes first, worded as it words them; the server re-checks everything.
+export function preflightServerDataset(raw: Buffer, vacc: string): ServerDatasetEnvelope {
+  refuseOversizedServerDataset(raw.length);
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw.toString("utf-8"));
+  } catch (error) {
+    throw new ServerDatasetRefusal("json", `malformed artifact: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new ServerDatasetRefusal("json", "malformed artifact: the top level is not a JSON object");
+  }
+  const artifact = parsed as Record<string, unknown>;
+
+  if (artifact.format !== SERVER_DATASET_FORMAT || artifact.formatVersion !== SERVER_DATASET_FORMAT_VERSION) {
+    throw new ServerDatasetRefusal(
+      artifact.format !== SERVER_DATASET_FORMAT ? "format" : "formatVersion",
+      `expected a ${JSON.stringify(SERVER_DATASET_FORMAT)} formatVersion ${SERVER_DATASET_FORMAT_VERSION} artifact, ` +
+        `got format ${JSON.stringify(artifact.format ?? "")} formatVersion ${JSON.stringify(artifact.formatVersion ?? 0)}`
+    );
+  }
+
+  const namespace = typeof artifact.namespace === "string" ? artifact.namespace : "";
+  if (namespace.trim().toLowerCase() !== vacc.toLowerCase()) {
+    throw new ServerDatasetRefusal(
+      "namespace",
+      `artifact namespace ${JSON.stringify(namespace)} does not match the vAcc scope ${JSON.stringify(vacc)}; ` +
+        "regenerate the artifact for this vAcc or upload it to its own scope"
+    );
+  }
+
+  const sections = topLevelValueSpans(raw);
+  for (const key of ["atcData", "nse"]) {
+    if (!sections.has(key)) {
+      throw new ServerDatasetRefusal(key, "artifact is missing its embedded atcData or nse section");
+    }
+  }
+
+  const declared = typeof artifact.atcDataSha256 === "string" ? artifact.atcDataSha256 : "";
+  if (declared === "") {
+    throw new ServerDatasetRefusal(
+      "atcDataSha256",
+      "the artifact carries no atcDataSha256, so it was made by an older neoradar-cli; " +
+        "convert the sector file again with the current neoradar-cli and upload its server-dataset.json"
+    );
+  }
+  const [start, end] = sections.get("atcData")!;
+  const embedded = sha256Hex(raw.subarray(start, end));
+  if (embedded !== declared) {
+    throw new ServerDatasetRefusal(
+      "atcDataSha256",
+      `the artifact's atcData does not match its atcDataSha256, so it is not the server-dataset.json neoradar-cli wrote ` +
+        `(declared ${declared}, embedded ${embedded}); upload that file unchanged, or convert the sector file again`
+    );
+  }
+
+  return {
+    namespace,
+    packageVersion: typeof artifact.packageVersion === "string" ? artifact.packageVersion : "",
+    generator: typeof artifact.generator === "string" ? artifact.generator : "",
+    atcDataSha256: declared,
+  };
+}
+
+const isJsonSpace = (byte: number): boolean => byte === 0x20 || byte === 0x09 || byte === 0x0a || byte === 0x0d;
+
+function skipJsonSpace(raw: Buffer, index: number): number {
+  while (index < raw.length && isJsonSpace(raw[index])) index++;
+  return index;
+}
+
+// index is at the opening quote; returns the index just past the closing one.
+function endOfJsonString(raw: Buffer, index: number): number {
+  index++;
+  while (raw[index] !== 0x22) index += raw[index] === 0x5c ? 2 : 1;
+  return index + 1;
+}
+
+function endOfJsonValue(raw: Buffer, index: number): number {
+  const first = raw[index];
+  if (first === 0x22) return endOfJsonString(raw, index);
+  if (first === 0x7b || first === 0x5b) {
+    let depth = 0;
+    for (;;) {
+      const byte = raw[index];
+      if (byte === 0x22) {
+        index = endOfJsonString(raw, index);
+        continue;
+      }
+      if (byte === 0x7b || byte === 0x5b) depth++;
+      else if ((byte === 0x7d || byte === 0x5d) && --depth === 0) return index + 1;
+      index++;
+    }
+  }
+  while (index < raw.length && !isJsonSpace(raw[index]) && raw[index] !== 0x2c && raw[index] !== 0x7d) index++;
+  return index;
+}
+
+// The byte span of each top-level value of a document JSON.parse has accepted, as Go's json.RawMessage holds it:
+// the value's own bytes, surrounding whitespace excluded, the last of a repeated key kept.
+function topLevelValueSpans(raw: Buffer): Map<string, [number, number]> {
+  const spans = new Map<string, [number, number]>();
+  let index = skipJsonSpace(raw, 0) + 1;
+  index = skipJsonSpace(raw, index);
+  while (raw[index] === 0x22) {
+    const keyEnd = endOfJsonString(raw, index);
+    const key = JSON.parse(raw.toString("utf-8", index, keyEnd)) as string;
+    const valueStart = skipJsonSpace(raw, skipJsonSpace(raw, keyEnd) + 1);
+    const valueEnd = endOfJsonValue(raw, valueStart);
+    spans.set(key, [valueStart, valueEnd]);
+    index = skipJsonSpace(raw, valueEnd);
+    if (raw[index] !== 0x2c) break;
+    index = skipJsonSpace(raw, index + 1);
+  }
+  return spans;
 }
