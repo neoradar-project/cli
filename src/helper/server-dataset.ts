@@ -155,6 +155,25 @@ export const MAX_SERVER_DATASET_BYTES = 64 << 20;
 const SERVER_DATASET_FORMAT = "neoradar-server-dataset";
 const SERVER_DATASET_FORMAT_VERSION = 1;
 
+// Every top-level key the server's readDataset decodes; it refuses any other, and matches these without regard to case.
+const SERVER_DATASET_KEYS = [
+  "format",
+  "formatVersion",
+  "namespace",
+  "packageVersion",
+  "generator",
+  "generatedAt",
+  "atcDataSha256",
+  "nseSha256",
+  "areaActivation",
+  "pathRules",
+  "runwayPreferences",
+  "holds",
+  "altimetry",
+  "atcData",
+  "nse",
+];
+
 // A server-dataset refused before upload; key names the envelope key at fault ("size" and "json" for the file as a whole).
 export class ServerDatasetRefusal extends Error {
   constructor(
@@ -194,11 +213,15 @@ export function preflightServerDataset(raw: Buffer, vacc: string): ServerDataset
   }
   const artifact = parsed as Record<string, unknown>;
 
-  if (artifact.format !== SERVER_DATASET_FORMAT || artifact.formatVersion !== SERVER_DATASET_FORMAT_VERSION) {
+  const sections = topLevelValueSpans(raw);
+  for (const key of sections.keys()) refuseUnreadKey(key);
+
+  const formatVersionToken = sections.has("formatVersion") ? raw.toString("utf-8", ...sections.get("formatVersion")!) : "0";
+  if (artifact.format !== SERVER_DATASET_FORMAT || formatVersionToken !== String(SERVER_DATASET_FORMAT_VERSION)) {
     throw new ServerDatasetRefusal(
       artifact.format !== SERVER_DATASET_FORMAT ? "format" : "formatVersion",
       `expected a ${JSON.stringify(SERVER_DATASET_FORMAT)} formatVersion ${SERVER_DATASET_FORMAT_VERSION} artifact, ` +
-        `got format ${JSON.stringify(artifact.format ?? "")} formatVersion ${JSON.stringify(artifact.formatVersion ?? 0)}`
+        `got format ${JSON.stringify(artifact.format ?? "")} formatVersion ${formatVersionToken}`
     );
   }
 
@@ -211,7 +234,6 @@ export function preflightServerDataset(raw: Buffer, vacc: string): ServerDataset
     );
   }
 
-  const sections = topLevelValueSpans(raw);
   for (const key of ["atcData", "nse"]) {
     if (!sections.has(key)) {
       throw new ServerDatasetRefusal(key, "artifact is missing its embedded atcData or nse section");
@@ -242,6 +264,17 @@ export function preflightServerDataset(raw: Buffer, vacc: string): ServerDataset
     generator: typeof artifact.generator === "string" ? artifact.generator : "",
     atcDataSha256: declared,
   };
+}
+
+function refuseUnreadKey(key: string): void {
+  if (SERVER_DATASET_KEYS.includes(key)) return;
+  const read = SERVER_DATASET_KEYS.find((candidate) => candidate.toLowerCase() === key.toLowerCase());
+  throw new ServerDatasetRefusal(
+    key,
+    read === undefined
+      ? `the artifact has a key ${JSON.stringify(key)} that the server does not read`
+      : `the artifact's key ${JSON.stringify(key)} differs only in case from ${JSON.stringify(read)}, which the server would also match; use the key exactly as neoradar-cli writes it`
+  );
 }
 
 const isJsonSpace = (byte: number): boolean => byte === 0x20 || byte === 0x09 || byte === 0x0a || byte === 0x0d;

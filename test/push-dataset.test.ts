@@ -85,6 +85,29 @@ test("the preflight refuses a namespace that differs from --vacc in case or padd
   assert.equal(refusalOf(Buffer.from(artifactText({ namespace: " testvacc " }))).key, "namespace");
 });
 
+test("the preflight refuses a top-level key that differs only in case, as the server would match it, naming the key", () => {
+  const refusal = refusalOf(Buffer.from(artifactText().replace('"namespace":', '"Namespace":')));
+
+  assert.equal(refusal.key, "Namespace");
+  assert.match(refusal.message, /differs only in case from "namespace"/);
+});
+
+test("the preflight refuses a formatVersion written as 1.0, which the server refuses for an int", () => {
+  const refusal = refusalOf(Buffer.from(artifactText().replace('"formatVersion":1,', '"formatVersion":1.0,')));
+
+  assert.equal(refusal.key, "formatVersion");
+});
+
+test("the preflight refuses a namespace repeated in another case, which the server refuses", () => {
+  const refusal = refusalOf(Buffer.from(artifactText().replace('"namespace":"testvacc",', '"namespace":"testvacc","NAMESPACE":"egxx",')));
+
+  assert.equal(refusal.key, "NAMESPACE");
+});
+
+test("the preflight refuses a top-level key the server does not read", () => {
+  assert.equal(refusalOf(Buffer.from(artifactText().replace('"nse":', '"extra":1,"nse":'))).key, "extra");
+});
+
 test("the preflight refuses malformed JSON", () => {
   const refusal = refusalOf(Buffer.from(artifactText().slice(0, 40)));
 
