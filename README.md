@@ -20,6 +20,9 @@ See the manual of the tool with neoradar-cli help
 
 ## Quickstart
 
+New here? `@client` `docs/reference/getting-started.md` covers the whole path: this CLI, a local
+`@server` and the client. This page is the CLI's own reference.
+
 ### Installation
 
 The CLI requires NodeJS 24 and pnpm 10, see NodeJS installation guides for help.
@@ -30,7 +33,7 @@ Install the CLI tool: pnpm add -g github:neoradar-project/cli
 
 Create a new package: `neoradar-cli init ./MyNewPackage --lat 42.000 --lon 1.000 --name LFXX_FULL_PACKAGE --namespace lfxx`
 
-Replace lat and lon with a latitude and longitude in decimal degree of a point that is roughly at the center of the area covered by your package. Replace the value of -o with your chosen output directory, and replace -s with a short, all character namespace name that will not change between versions of your package
+Replace lat and lon with a latitude and longitude in decimal degree of a point that is roughly at the center of the area covered by your package. The first argument is your chosen output directory, and `--namespace` (short form `-s`) is a short, all character namespace name that will not change between versions of your package. It is the vAcc id the server serves the package's dataset under. `init` downloads the base package from the GitHub releases API, so it needs network access
 
 You will now be presented with a folder structure like below which includes:
 `ASRs`
@@ -62,7 +65,9 @@ A file called config.json is also placed at the root of the environment. Edit th
 
 `neoradar-cli convert ./MyNewPackage`
 
-The conversion will now start, and you may be prompted with several questions. In case of errors, a log file will be created in the current working directory called neoradar-cli.log
+The conversion will now start, and you may be prompted with several questions, starting with a confirmation of what it will overwrite (there is no `--yes` flag). In case of errors, a log file will be created in the current working directory called neoradar-cli.log
+
+Besides the package, `convert` writes `server-dataset.json` at the root of the environment, next to `package/`. It is what `@server` imports (`neoradar-server import-vacc -vacc <namespace> -dataset server-dataset.json`), it carries `pathRules.json`, `runwayPreferences.json`, holds and altimetry when the environment has them, and it is never part of the distributed package. `convert` refuses to run if a licensed `airways.db` sits anywhere under `package/`.
 
 ### Preparing the package for distribution
 
