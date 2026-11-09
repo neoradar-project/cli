@@ -22,6 +22,7 @@ const migrate_labels_1 = require("./commands/migrate-labels");
 const import_ukcp_1 = require("./commands/import-ukcp");
 const import_topsky_altimetry_1 = require("./commands/import-topsky-altimetry");
 const convert_tags_1 = require("./commands/convert-tags");
+const push_dataset_1 = require("./commands/push-dataset");
 console.log(figlet_1.default.textSync("NeoRadar CLI", {
     font: (0, fun_1.isHalloweenWeek)() ? "Ghost" : "Standard",
 }));
@@ -132,6 +133,19 @@ program
     .option("--yes", "Never ask: use the decisions file and fail, listing the open questions, if anything is undecided")
     .action((options) => {
     (0, convert_tags_1.convertTagsCommand)(options);
+});
+program
+    .command("push-dataset")
+    .description(`Stages a server-dataset.json on the server for a vAcc, prints the server's review of what it changes, and publishes it once the vAcc id is typed. ` +
+    `The staff token is read from ${push_dataset_1.STAFF_TOKEN_ENV} only. The file is checked first (format, formatVersion, namespace, atcDataSha256, 64 MB) and nothing is sent if it fails.`)
+    .argument("[path]", "The server-dataset.json to push", push_dataset_1.DEFAULT_PUSH_DATASET_PATH)
+    .requiredOption("--vacc <vacc>", "The vAcc to push to; the file's namespace must name it")
+    .requiredOption("--server <url>", "The server's base URL, e.g. https://server.example.org")
+    .option("--stage-only", "Stage and print the review, then stop; a reviewer publishes it with --review")
+    .option("--review", "Upload nothing: print the review of what is staged, then publish it once the vAcc id is typed")
+    .option("--discard", "Upload nothing: discard what is staged for the vAcc")
+    .action(async (artifactPath, options) => {
+    await (0, push_dataset_1.pushDatasetCommand)(artifactPath, options);
 });
 program
     .command("create-plugin-archives <buildDir>")
