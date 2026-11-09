@@ -69,6 +69,41 @@ The conversion will now start, and you may be prompted with several questions, s
 
 Besides the package, `convert` writes `server-dataset.json` at the root of the environment, next to `package/`. It is what `@server` imports (`neoradar-server import-vacc -vacc <namespace> -dataset server-dataset.json`), it carries `pathRules.json`, `runwayPreferences.json`, holds and altimetry when the environment has them, and it is never part of the distributed package. `convert` refuses to run if a licensed `airways.db` sits anywhere under `package/`.
 
+### Pushing the server dataset
+
+A developer holding a staff token for the vAcc pushes `server-dataset.json` to the server with:
+
+```bash
+export NEORADAR_STAFF_TOKEN=<your staff token>
+neoradar-cli push-dataset --vacc <vacc> --server https://<server> ./MyNewPackage/server-dataset.json
+```
+
+The path defaults to `./server-dataset.json`. The token is read from `NEORADAR_STAFF_TOKEN` only, never from a flag, so it stays out of shell history; it is never printed. A token is issued per developer per vAcc by the server operator; ask them for one, and for a new one if yours is revoked.
+
+What happens:
+
+1. Without the token the command stops before it reads the file.
+2. The file is checked first: valid JSON, only the keys `convert` writes, spelled exactly (the server would match other cases), `format` and `formatVersion` 1 written as `1`, `namespace` identical to `--vacc` (which must be the lower-case vAcc id: a letter then letters or digits, 2 to 8 characters), `atcDataSha256` matching the embedded `atcData`, at most 64 MB. A failure names the key and nothing is sent; convert again rather than editing the file.
+3. The file is staged. The server checks everything again and is the authority; a refusal is printed with its HTTP status, code and message.
+4. The review is printed: per collection (sectors, copx, nseWaypoints, procedures, squawkRanges) the added, removed and changed counts and the first items; the change to each document (pathRules, runwayPreferences, holds, altimetry, areaActivation); and every warning.
+5. Type the vAcc id to publish. Anything else publishes nothing, leaves the dataset staged and exits non-zero.
+6. The dataset is published against the version the review was diffed against, and the new configVersion is printed.
+
+Options:
+
+- `--stage-only` stops after the review, for a second reviewer.
+- `--review` uploads nothing: it prints the review of what is staged for the vAcc, then asks and publishes as above. A second reviewer uses it with their own token.
+- `--discard` uploads nothing and discards what is staged for the vAcc.
+
+When it fails:
+
+- 401 or 403: the token is missing, revoked, or not for that vAcc. 404: the server does not serve that vAcc (or, with `--review`, nothing is staged).
+- 409 on publish: the staged dataset was replaced or someone published since the review. Run `push-dataset --review` and review again.
+- 413: the file is over the server's 64 MB limit. 429: a stage for the vAcc is already running, or too many were staged this hour; wait for `Retry-After` when it is shown.
+- A network failure during the stage means it may or may not have landed; run `push-dataset --review` to see what is staged. Nothing is retried automatically.
+
+A dataset staged here can also be reviewed and published in the hub's datasets page, and the reverse.
+
 ### Preparing the package for distribution
 
 Once your package is ready, and you have made the required changes, you can prepare the package for distribution by running the following command:

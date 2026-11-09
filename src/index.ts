@@ -18,6 +18,7 @@ import { migrateLabels } from "./commands/migrate-labels";
 import { importUkcpCommand } from "./commands/import-ukcp";
 import { importTopSkyAltimetryCommand } from "./commands/import-topsky-altimetry";
 import { convertTagsCommand } from "./commands/convert-tags";
+import { DEFAULT_PUSH_DATASET_PATH, pushDatasetCommand, STAFF_TOKEN_ENV } from "./commands/push-dataset";
 
 console.log(
   figlet.textSync("NeoRadar CLI", {
@@ -151,6 +152,22 @@ program
   .option("--yes", "Never ask: use the decisions file and fail, listing the open questions, if anything is undecided")
   .action((options: { profile?: string; asr?: string; tags?: string; family?: string; esSettings?: string; symbology?: string; into?: string; out?: string; report?: string; decisions?: string; questions?: string; yes?: boolean }) => {
     convertTagsCommand(options);
+  });
+
+program
+  .command("push-dataset")
+  .description(
+    `Stages a server-dataset.json on the server for a vAcc, prints the server's review of what it changes, and publishes it once the vAcc id is typed. ` +
+      `The staff token is read from ${STAFF_TOKEN_ENV} only. The file is checked first (format, formatVersion, namespace, atcDataSha256, 64 MB) and nothing is sent if it fails.`
+  )
+  .argument("[path]", "The server-dataset.json to push", DEFAULT_PUSH_DATASET_PATH)
+  .requiredOption("--vacc <vacc>", "The vAcc to push to; the file's namespace must name it")
+  .requiredOption("--server <url>", "The server's base URL, e.g. https://server.example.org")
+  .option("--stage-only", "Stage and print the review, then stop; a reviewer publishes it with --review")
+  .option("--review", "Upload nothing: print the review of what is staged, then publish it once the vAcc id is typed")
+  .option("--discard", "Upload nothing: discard what is staged for the vAcc")
+  .action(async (artifactPath: string, options: { vacc: string; server: string; stageOnly?: boolean; review?: boolean; discard?: boolean }) => {
+    await pushDatasetCommand(artifactPath, options);
   });
 
 program
