@@ -80,8 +80,9 @@ test("the preflight passes the server-dataset.json emitServerDataset writes", ()
   assert.equal(preflightServerDataset(fs.readFileSync(artifactPath), VACC).namespace, VACC);
 });
 
-test("the preflight matches the namespace as the server does, trimmed and in any case", () => {
-  assert.doesNotThrow(() => preflightServerDataset(Buffer.from(artifactText({ namespace: " TestVacc " })), VACC));
+test("the preflight refuses a namespace that differs from --vacc in case or padding", () => {
+  assert.equal(refusalOf(Buffer.from(artifactText({ namespace: "TESTVACC" }))).key, "namespace");
+  assert.equal(refusalOf(Buffer.from(artifactText({ namespace: " testvacc " }))).key, "namespace");
 });
 
 test("the preflight refuses malformed JSON", () => {
@@ -516,6 +517,38 @@ test("push-dataset never prints the token, even when a refusal echoes it", async
 
   assert.equal(result.code, 1);
   assert.match(result.stderr, /HTTP 401/);
+});
+
+for (const vacc of ["EBBU", "TestVacc", " testvacc", "testvacc ", "", "1abc", "a", "toolongvacc", "test-vacc", "tést"]) {
+  test(`push-dataset refuses --vacc ${JSON.stringify(vacc)} that is not a canonical vAcc id before reading the file or sending anything`, async () => {
+    const fake = await startFakeServer(HAPPY_ROUTES);
+
+    const result = await run({ server: fake.url, vacc, path: MISSING_FILE }, vacc);
+
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /--vacc/);
+    assert.doesNotMatch(result.stderr, /no-such-dir-neoradar/);
+    assert.equal(fake.requests.length, 0);
+  });
+}
+
+test("push-dataset refuses a non-canonical --vacc for --review and --discard, and before the token is checked", async () => {
+  const fake = await startFakeServer(HAPPY_ROUTES);
+
+  assert.equal((await run({ server: fake.url, vacc: "EBBU", review: true }, "EBBU")).code, 1);
+  assert.equal((await run({ server: fake.url, vacc: "EBBU", discard: true }, "EBBU")).code, 1);
+  assert.match((await run({ server: fake.url, vacc: "EBBU" }, "EBBU", {})).stderr, /--vacc/);
+  assert.equal(fake.requests.length, 0);
+});
+
+test("push-dataset does not stage an artifact whose namespace differs from --vacc in case", async () => {
+  const fake = await startFakeServer(HAPPY_ROUTES);
+
+  const result = await run({ server: fake.url, path: writeArtifact(artifactText({ namespace: "TestVacc" })) }, VACC);
+
+  assert.equal(result.code, 1);
+  assert.ok(result.stderr.includes("Refused before upload (namespace)"), result.stderr);
+  assert.equal(fake.requests.length, 0);
 });
 
 test("push-dataset refuses a server that is not an http or https URL before reading the file", async () => {

@@ -203,7 +203,7 @@ export function preflightServerDataset(raw: Buffer, vacc: string): ServerDataset
   }
 
   const namespace = typeof artifact.namespace === "string" ? artifact.namespace : "";
-  if (namespace.trim().toLowerCase() !== vacc.toLowerCase()) {
+  if (namespace !== vacc) {
     throw new ServerDatasetRefusal(
       "namespace",
       `artifact namespace ${JSON.stringify(namespace)} does not match the vAcc scope ${JSON.stringify(vacc)}; ` +

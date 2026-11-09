@@ -158,7 +158,7 @@ function preflightServerDataset(raw, vacc) {
             `got format ${JSON.stringify(artifact.format ?? "")} formatVersion ${JSON.stringify(artifact.formatVersion ?? 0)}`);
     }
     const namespace = typeof artifact.namespace === "string" ? artifact.namespace : "";
-    if (namespace.trim().toLowerCase() !== vacc.toLowerCase()) {
+    if (namespace !== vacc) {
         throw new ServerDatasetRefusal("namespace", `artifact namespace ${JSON.stringify(namespace)} does not match the vAcc scope ${JSON.stringify(vacc)}; ` +
             "regenerate the artifact for this vAcc or upload it to its own scope");
     }

@@ -13,6 +13,8 @@ const server_dataset_1 = require("../helper/server-dataset");
 exports.STAFF_TOKEN_ENV = "NEORADAR_STAFF_TOKEN";
 exports.DEFAULT_PUSH_DATASET_PATH = `./${server_dataset_1.SERVER_DATASET_FILENAME}`;
 const REVIEW_ITEMS_PER_COLLECTION = 10;
+// A vAcc id as the server accepts it (@server internal/panel/http_vacc_admin.go): it is the wire namespace, so it is sent exactly as typed.
+const VACC_ID_PATTERN = /^[a-z][a-z0-9]{1,7}$/;
 class Session {
     options;
     io;
@@ -200,6 +202,11 @@ function serverBaseUrl(server) {
 }
 // Stages the artifact (or reads what is staged), prints its review, and publishes it once the vAcc id is typed. Returns the exit code.
 async function pushDataset(options, io) {
+    if (!VACC_ID_PATTERN.test(options.vacc)) {
+        io.stderr.write(`--vacc ${JSON.stringify(options.vacc)} is not a vAcc id: use the lower-case id the server serves, 2 to 8 characters, a letter then letters or digits. Nothing was read or sent.
+`);
+        return 1;
+    }
     const token = io.env[exports.STAFF_TOKEN_ENV]?.trim() ?? "";
     if (token === "") {
         io.stderr.write(`${exports.STAFF_TOKEN_ENV} is not set; export the staff token for ${options.vacc} in it and run again. Nothing was read or sent.\n`);
@@ -215,12 +222,8 @@ async function pushDataset(options, io) {
     }
 }
 async function runSession(options, io, token, plain) {
-    const vacc = options.vacc.trim();
+    const vacc = options.vacc;
     const baseUrl = serverBaseUrl(options.server);
-    if (vacc === "") {
-        plain.err("--vacc is empty; name the vAcc to push to.");
-        return 1;
-    }
     if (baseUrl === undefined) {
         plain.err(`--server ${JSON.stringify(options.server)} is not an http or https URL.`);
         return 1;

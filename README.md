@@ -83,7 +83,7 @@ The path defaults to `./server-dataset.json`. The token is read from `NEORADAR_S
 What happens:
 
 1. Without the token the command stops before it reads the file.
-2. The file is checked first: valid JSON, `format` and `formatVersion` 1, `namespace` equal to `--vacc`, `atcDataSha256` matching the embedded `atcData`, at most 64 MB. A failure names the key and nothing is sent; convert again rather than editing the file.
+2. The file is checked first: valid JSON, `format` and `formatVersion` 1, `namespace` identical to `--vacc` (which must be the lower-case vAcc id: a letter then letters or digits, 2 to 8 characters), `atcDataSha256` matching the embedded `atcData`, at most 64 MB. A failure names the key and nothing is sent; convert again rather than editing the file.
 3. The file is staged. The server checks everything again and is the authority; a refusal is printed with its HTTP status, code and message.
 4. The review is printed: per collection (sectors, copx, nseWaypoints, procedures, squawkRanges) the added, removed and changed counts and the first items; the change to each document (pathRules, runwayPreferences, holds, altimetry, areaActivation); and every warning.
 5. Type the vAcc id to publish. Anything else publishes nothing, leaves the dataset staged and exits non-zero.
