@@ -33,7 +33,7 @@ zips packages for distribution, and builds the server-only artifacts. Node/TypeS
 commander-based; commands live in `src/commands/`, shared helpers in `src/helper/`. Commands: `init`,
 `convert`, `topsky-convert`, `index`, `distribute`, `migrate-labels`, `convert-tags`,
 `create-plugin-archives`, `generate-symbols`, `build-airways`, `import-ukcp`, `import-topsky-altimetry`,
-`index-navdata`.
+`index-navdata`, `push-dataset`.
 
 ## The convert pipeline
 
@@ -57,11 +57,12 @@ One parse produces two independent outputs; nothing is shared between them at ru
   to S3 or Cloudflare R2 with `--publish`, and purges the Cloudflare cache. The client reads it through
   `PackageProviderSettings`.
 - **The server dataset** (an operator upload): `emitServerDataset` writes `<envRoot>/server-dataset.json`
-  next to `package/` (`.claude/rules/server-dataset-and-nse.md`). An operator uploads it on the hub's
-  `/<vacc>/datasets` page (`checkDatasetArtifact` pre-flight, then a POST through the `/api/panel` BFF); the
-  server stages, diffs and publishes it (`POST /v1/panel/{vacc}/datasets`, `GET .../datasets/staged`,
-  `POST .../versions`, `.../versions/rollback`) and serves procedures, routes, squawk allocation and 4D
-  prediction to connected clients over the ServerLink config channel.
+  next to `package/` (`.claude/rules/server-dataset-and-nse.md`). It reaches the server one of two ways, both
+  landing in the same version history (`@server` `docs/how-the-server-works.md` §3.6): `neoradar-cli
+  push-dataset` over the staff routes `/v1/{vacc}/admin/datasets/*` (stage, the server's review, publish once
+  the vAcc id is typed), or `neoradar-server import-vacc` on the host (no review). The server stages, diffs
+  and publishes it, and serves procedures, routes, squawk allocation and 4D prediction to connected clients
+  over the ServerLink config channel.
 
 ## Licensed databases are never packaged
 
@@ -87,7 +88,7 @@ behaviour let two locally built zips ship a 40 MB airways.db.
 `@schemas` describes the package and system files this CLI writes and the client reads. The CLI keeps
 vendored copies in `src/definitions/` and validates with `ajv` only the labels section (`convert-tags`),
 `cas.json`, `pathRules.json`, `runwayPreferences.json`, `data/holds.geojson` and `data/altimetry.json`; the copies are held equal with
-`@schemas` by tests. `init-package` and the converters write everything else (manifest, profiles, systems,
+`@schemas` by tests, and `pnpm sync-vendored` refreshes them (and `convert-tags`' catalogue of the client's aircraft keys); `--check` only reports. `init-package` and the converters write everything else (manifest, profiles, systems,
 `datasets/atc-data.json`, `server-dataset.json`) from hand-rolled types in `src/definitions/`, and nothing
 validates the result. Nothing in `@schemas` covers `atc-data.json` or `server-dataset.json`; the types in
 `src/definitions/package-atc-data.ts` are their only description.

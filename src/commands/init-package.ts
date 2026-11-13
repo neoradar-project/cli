@@ -3,73 +3,63 @@ const BASE_PACKAGE_GITHUB_REPO = "base-package";
 
 import fs from "fs";
 import ky from "ky";
-const tmpDir = require("os").tmpdir();
-const tmpZipPath = require("path").join(
-  tmpDir,
-  `base-package-${Date.now()}.zip`
-);
 import yauzl from "yauzl";
 import path from "path";
 import { getCurrentAiracCycle } from "../utils";
 import { defaultPackageConfig } from "../definitions/package-config";
-import ora from "ora";
+import ora, { Ora } from "ora";
 import { toMercator } from "@turf/turf";
 
-const downloadBasePackage = async (
-  packageDirectory: string,
-  downloadUrl: string
-) => {
-  const downloadedBytes = await (await ky.get(downloadUrl)).arrayBuffer();
-  // Save to temporary file
-  fs.writeFileSync(tmpZipPath, new Uint8Array(downloadedBytes));
+export interface BasePackageDownload {
+  version: string;
+  zip: Uint8Array;
+}
 
-  // Create the package subdirectory
-  const packageOutputDir = path.join(packageDirectory, "package");
-  if (!fs.existsSync(packageOutputDir)) {
-    fs.mkdirSync(packageOutputDir, { recursive: true });
-  }
+export type DownloadBasePackage = () => Promise<BasePackageDownload>;
 
-  // Extract zip file to package directory
-  await new Promise<void>((resolve, reject) => {
-    yauzl.open(tmpZipPath, { lazyEntries: true }, (err: any, zipfile: any) => {
+const downloadFromGitHub: DownloadBasePackage = async () => {
+  const release = (await ky
+    .get(`https://api.github.com/repos/${BASE_PACKAGE_GITHUB_ORG}/${BASE_PACKAGE_GITHUB_REPO}/releases/latest`)
+    .json()) as any;
+  const zip = new Uint8Array(await (await ky.get(release.zipball_url as string)).arrayBuffer());
+  return { version: release.tag_name as string, zip };
+};
+
+const extractBasePackage = (zip: Uint8Array, packageOutputDir: string): Promise<void> => {
+  fs.mkdirSync(packageOutputDir, { recursive: true });
+
+  return new Promise<void>((resolve, reject) => {
+    yauzl.fromBuffer(Buffer.from(zip), { lazyEntries: true }, (err: any, zipfile: any) => {
       if (err) return reject(err);
 
       let rootFolderName = "";
 
+      zipfile.on("error", reject);
       zipfile.readEntry();
       zipfile.on("entry", (entry: any) => {
         if (/\/$/.test(entry.fileName)) {
-          // Directory entry
           if (!rootFolderName) {
-            // This is the root folder from GitHub zip
             rootFolderName = entry.fileName;
           }
           zipfile.readEntry();
         } else {
-          // File entry
           zipfile.openReadStream(entry, (err: any, readStream: any) => {
             if (err) return reject(err);
 
-            // Remove the root folder from the path
             const relativePath = entry.fileName.replace(rootFolderName, "");
             const outputPath = path.join(packageOutputDir, relativePath);
-            const outputDir = path.dirname(outputPath);
+            fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 
-            if (!fs.existsSync(outputDir)) {
-              fs.mkdirSync(outputDir, { recursive: true });
-            }
-
-            readStream.pipe(fs.createWriteStream(outputPath));
-            readStream.on("end", () => zipfile.readEntry());
+            const output = fs.createWriteStream(outputPath);
+            output.on("error", reject);
+            output.on("finish", () => zipfile.readEntry());
+            readStream.on("error", reject);
+            readStream.pipe(output);
           });
         }
       });
 
-      zipfile.on("end", () => {
-        // Clean up temporary file
-        fs.unlinkSync(tmpZipPath);
-        resolve();
-      });
+      zipfile.on("end", resolve);
     });
   });
 };
@@ -81,7 +71,7 @@ const createOtherDirectories = (packageDirectory: string) => {
     const dirPath = path.join(packageDirectory, dir);
     if (!fs.existsSync(dirPath)) {
       fs.mkdirSync(dirPath, { recursive: true });
-      console.log(`Created directory: ${dirPath}`);
+      console.log(`Created directory: ${dir}`);
     }
   });
 };
@@ -91,44 +81,60 @@ export const initPackage = async (
   name: string,
   latitude: number | undefined,
   longitude: number | undefined,
-  namespace: string | undefined
+  namespace: string | undefined,
+  download: DownloadBasePackage = downloadFromGitHub
 ) => {
-
-  const spinner = ora(
-    `Initializing package "${name}" in directory: ${packageDirectory}`
-  ).start();
-
-  // Create the package directory if it doesn't exist
-  if (!fs.existsSync(packageDirectory)) {
-    fs.mkdirSync(packageDirectory, { recursive: true });
-  } else {
-    spinner.fail(
-      `Package directory already exists: ${packageDirectory}. Please choose a different name or remove the existing directory.`
-    );
-    return;
+  const resolvedDirectory = path.resolve(packageDirectory);
+  if (fs.existsSync(resolvedDirectory)) {
+    throw new Error(`Package directory already exists: ${resolvedDirectory}. Please choose a different name or remove the existing directory.`);
   }
 
+  const spinner = ora(`Initializing package "${name}" in directory: ${packageDirectory}`).start();
+
+  // The outermost folder this call has to make, removed again on failure. Built beside the target so the final rename stays on one volume.
+  let outermostCreated: string | undefined;
+  for (let folder = path.dirname(resolvedDirectory); !fs.existsSync(folder); folder = path.dirname(folder)) {
+    outermostCreated = folder;
+  }
+  fs.mkdirSync(path.dirname(resolvedDirectory), { recursive: true });
+  const stagingDirectory = fs.mkdtempSync(path.join(path.dirname(resolvedDirectory), `.${path.basename(resolvedDirectory)}-init-`));
+
+  try {
+    await populatePackage(stagingDirectory, name, latitude, longitude, namespace, download, spinner);
+    fs.renameSync(stagingDirectory, resolvedDirectory);
+  } catch (error) {
+    spinner.stop();
+    fs.rmSync(stagingDirectory, { recursive: true, force: true });
+    if (outermostCreated) fs.rmSync(outermostCreated, { recursive: true, force: true });
+    const reason = (error instanceof Error ? error.message : String(error)).split(stagingDirectory).join(resolvedDirectory);
+    throw new Error(`Could not initialise the package at ${resolvedDirectory}, nothing was created: ${reason}`);
+  }
+
+  spinner.succeed("Package initialization complete.");
+};
+
+const populatePackage = async (
+  stagingDirectory: string,
+  name: string,
+  latitude: number | undefined,
+  longitude: number | undefined,
+  namespace: string | undefined,
+  download: DownloadBasePackage,
+  spinner: Ora
+) => {
   spinner.text = `Downloading base package from ${BASE_PACKAGE_GITHUB_ORG}/${BASE_PACKAGE_GITHUB_REPO}...`;
 
-  // Get latest release information with ky
-  const response = (await ky
-    .get(
-      `https://api.github.com/repos/${BASE_PACKAGE_GITHUB_ORG}/${BASE_PACKAGE_GITHUB_REPO}/releases/latest`
-    )
-    .json()) as any;
-
-  const basePackageVersion = response.tag_name;
-  const downloadUrl = response.zipball_url as string;
+  const { version: basePackageVersion, zip } = await download();
 
   spinner.info(`Found latest version: ${basePackageVersion}`);
 
-  await downloadBasePackage(packageDirectory, downloadUrl);
+  await extractBasePackage(zip, path.join(stagingDirectory, "package"));
 
-  spinner.info(`Package extracted to: ${packageDirectory}`);
+  spinner.info("Base package extracted.");
 
   spinner.text = "Updating manifest.json...";
   const packageJsonPath = path.join(
-    packageDirectory,
+    stagingDirectory,
     "package",
     "manifest.json"
   );
@@ -156,19 +162,18 @@ export const initPackage = async (
   // Write the updated manifest.json back to the file
   fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
 
-  spinner.info(`manifest.json updated: ${packageJsonPath}`);
+  spinner.info("manifest.json updated.");
 
   spinner.text = "Creating additional directories...";
-  createOtherDirectories(packageDirectory);
+  createOtherDirectories(stagingDirectory);
 
   spinner.text = "Create config.json file...";
-  const configFilePath = path.join(packageDirectory, "config.json");
+  const configFilePath = path.join(stagingDirectory, "config.json");
 
   fs.writeFileSync(
     configFilePath,
     JSON.stringify(defaultPackageConfig, null, 2)
   );
-  spinner.info(`config.json created: ${configFilePath}`);
+  spinner.info("config.json created.");
 
-  spinner.succeed("Package initialization complete.");
 };

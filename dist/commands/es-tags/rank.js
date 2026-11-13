@@ -10,7 +10,7 @@ const tables_1 = require("./tables");
 // Ranking compares these sets, so "CFL (Cleared Flight Level)" finds clearedFlightLevel and computedCFL and
 // not a key that merely shares letters with it.
 const RULES = [
-    [/\b(cfl|cleared|temporary|temp)\b/, ["level", "cleared"]],
+    [/\b(cfl|cleared (flight )?(level|altitude)|temporary|temp)\b/, ["level", "cleared"]],
     [/\b(pel|planned entry|entry level)\b/, ["level", "entry"]],
     [/\b(xfl|exit level)\b/, ["level", "exit"]],
     [/\b(rfl|final altitude|planned level|planned flight level|cruise)\b/, ["level", "planned"]],
@@ -50,6 +50,9 @@ const RULES = [
     [/\bedit\b/, ["edit"]],
     [/\b(assume|track an aircraft)\b/, ["track", "controller"]],
     [/\b(acknowledge|ack)\b/, ["alert"]],
+    [/\b(sep|separation|vsep)\b/, ["separation"]],
+    [/\bhold\b/, ["hold"]],
+    [/\blost\b/, ["lost"]],
 ];
 // Shared alone, these say little about what is shown.
 const GENERIC = new Set(["menu", "edit", "level", "point"]);

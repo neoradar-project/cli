@@ -12,7 +12,8 @@ test("a name's tags say what it shows, not what its letters are", () => {
   assert.deepEqual(semanticTags("CFL (Cleared Flight Level)"), ["cleared", "level"]);
   assert.deepEqual(semanticTags("AHDG (Assigned heading)"), ["assigned", "heading"]);
   assert.deepEqual(semanticTags("sectorExitLevel"), ["exit", "level", "sector"]);
-  assert.deepEqual(semanticTags("Invoke SEP tool"), []);
+  assert.deepEqual(semanticTags("Invoke SEP tool"), ["separation"]);
+  assert.deepEqual(semanticTags("Toggle the weather radar"), []);
 });
 
 test("the closest catalog keys for TopSky's level items are the coordination levels, best first", () => {
@@ -35,7 +36,8 @@ test("functions rank the click actions that do the same thing", () => {
   assert.deepEqual(firstActions("Open CFL menu", 2), ["cfl", "triggerCFL"]);
   assert.deepEqual(firstActions("Open AHDG menu"), ["hdg"]);
   assert.deepEqual(firstActions("Open Waypoint menu"), ["directMenu"]);
-  assert.deepEqual(firstActions("Invoke SEP tool"), []);
+  assert.deepEqual(firstActions("Invoke SEP tool"), ["invokeRadarSeparation"]);
+  assert.deepEqual(firstActions("Toggle the weather radar"), []);
 });
 
 test("the table's near matches come first, in its order, and are not repeated by the ranking", () => {

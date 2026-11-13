@@ -32,14 +32,14 @@ function read(name: string): string {
   return fs.readFileSync(path.join(FOLDER!, name), "utf8");
 }
 
-test("the UK MSAW file yields its 288 polygons, 3 circles and 28 grid rows", { skip: !HAVE_FOLDER }, () => {
+test("the UK MSAW file yields its 291 polygons, 3 circles and 28 grid rows", { skip: !HAVE_FOLDER }, () => {
   const result = parseMsaw("TopSkyMSAW.txt", read("TopSkyMSAW.txt"));
 
-  assert.equal(result.counts.polygons, 288);
+  assert.equal(result.counts.polygons, 291);
   assert.equal(result.counts.circles, 3);
   assert.equal(result.counts.wedges, 0);
   assert.ok(result.counts.gridCells > 0, "the AIP grid rows expand to cells");
-  assert.equal(result.features.length, 288 + 3 + result.counts.gridCells);
+  assert.equal(result.features.length, 291 + 3 + result.counts.gridCells);
   assert.ok(
     result.features.some((feature) => feature.properties?.source === "floor"),
     "the whole-FIR floors are recognised as floors"
