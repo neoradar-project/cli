@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.convertSingleSCT = exports.convert = void 0;
+exports.convertSingleSCT = exports.convert = exports.convertAtlasFolder = void 0;
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const utils_1 = require("../utils");
@@ -204,6 +204,7 @@ const convertAtlasFolder = async (packagePath) => {
         console.error("Atlas generation failed:", error);
     }
 };
+exports.convertAtlasFolder = convertAtlasFolder;
 const convert = async (packagePath, skipProfiles, timezone) => {
     console.log(`Starting conversion for package environment at path: ${packagePath}`);
     // The TopSky folder is optional, exactly as ASRs/ is; its presence changes what the run will
@@ -272,7 +273,7 @@ const convert = async (packagePath, skipProfiles, timezone) => {
     if (!skipProfiles) {
         await convertASRFolder(packagePath);
     }
-    await convertAtlasFolder(packagePath);
+    await (0, exports.convertAtlasFolder)(packagePath);
     const parsedAtcData = await atc_data_parser_1.atcData.parseAtcdata(packagePath, eseResult?.parsedEse);
     // Running the indexer after conversion
     await (0, indexer_1.indexer)(packagePath, true);

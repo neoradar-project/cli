@@ -169,7 +169,7 @@ const convertASRFolder = async (packagePath: string) => {
   }
 };
 
-const convertAtlasFolder = async (packagePath: string) => {
+export const convertAtlasFolder = async (packagePath: string) => {
   const spinner = ora("Finding Symbols folder...").start();
 
   const symbolsPath = path.join(packagePath, "symbols");

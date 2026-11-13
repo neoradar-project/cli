@@ -90,10 +90,11 @@ export const generateAtlas = async (inputFolder: string, outputFolder?: string) 
       packerMethod: "Smart",
     };
 
-    texturePacker(images, options, (files: any, error: any) => {
+    await new Promise<void>((resolve) => texturePacker(images, options, (files: any, error: any) => {
       if (error) {
         spinner.fail("Atlas generation failed");
         console.error("Packaging failed:", error);
+        resolve();
         return;
       }
 
@@ -115,7 +116,8 @@ export const generateAtlas = async (inputFolder: string, outputFolder?: string) 
       console.log(`\n✅ Successfully generated texture atlas from ${images.length} PNG files`);
       console.log(`📁 Input folder: ${resolvedInputPath}`);
       console.log(`📁 Output folder: ${resolvedOutputPath}`);
-    });
+      resolve();
+    }));
   } catch (error) {
     spinner.fail("Atlas generation failed");
     console.error("Error:", error instanceof Error ? error.message : "Unknown error");
