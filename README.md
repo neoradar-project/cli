@@ -42,6 +42,8 @@ You will now be presented with a folder structure like below which includes:
 `package`
 `sector_files`
 
+Base package 1.0.0 shipped a `systems/default/labels.json` in the retired row-set shape with no rows, and a `targets.json` with no variants, so a package started from it draws no tags and no targets. `neoradar-cli migrate-labels ./MyNewPackage` converts the labels shape only; it adds no rows. Then add rows to `labels.json` and a catch-all variant to `targets.json`, or copy both files (and `systems/shapes.json`) from base package 1.1.0 or later.
+
 ### Setting up the environment
 
 Let's go through each one of them and which files the tool expects:
