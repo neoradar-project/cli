@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.pathCommandRunners = void 0;
 exports.buildProgram = buildProgram;
 const commander_1 = require("commander");
 const path_1 = __importDefault(require("path"));
@@ -21,7 +22,17 @@ const import_ukcp_1 = require("./commands/import-ukcp");
 const import_topsky_altimetry_1 = require("./commands/import-topsky-altimetry");
 const convert_tags_1 = require("./commands/convert-tags");
 const push_dataset_1 = require("./commands/push-dataset");
-function buildProgram() {
+exports.pathCommandRunners = {
+    convert: convert_1.convert,
+    convertSingleSCT: convert_1.convertSingleSCT,
+    convertTopsky: convert_topsky_1.convertTopsky,
+    importUkcp: import_ukcp_1.importUkcpCommand,
+    importTopSkyAltimetry: import_topsky_altimetry_1.importTopSkyAltimetryCommand,
+    index: (packagePath) => (0, indexer_1.indexer)(packagePath),
+    distribute: distribute_1.distributeCommand,
+    migrateLabels: migrate_labels_1.migrateLabels,
+};
+function buildProgram(runners = exports.pathCommandRunners) {
     const program = new commander_1.Command();
     program.version(`${version_json_1.default.version} built at ${version_json_1.default.buildTime}`).description("CLI Tool for neoradar for packaging and releasing sector files");
     program
@@ -39,74 +50,74 @@ function buildProgram() {
     program
         .command("convert")
         .description("Converts an SCT2 and ESE (if available) as well as EuroScope config files to the neoradar format")
-        .argument("<string>", "Path to the package environment or built package, or SCT file, defaults to current directory")
+        .argument("[path]", "Path to the package environment or built package, or SCT file, defaults to current directory")
         .option("--only-sct <string>", "Parse only an SCT file, and not parsing ESE or other EuroScope files", false)
         .option("--no-profiles", "Skip converting STP profiles, defaults to false")
         .option("--layer-name <string>", "Output layer file name for the converted data if using --only-sct")
         .option("--timezone <string>", "IANA zone the TopSky area schedules fold into, defaults to this machine's")
         .action((packagePath, options) => {
         if (options.onlySct) {
-            (0, convert_1.convertSingleSCT)(packagePath || process.cwd(), options.layerName);
+            runners.convertSingleSCT(packagePath || process.cwd(), options.layerName);
         }
         else {
-            (0, convert_1.convert)(packagePath || process.cwd(), !options.profiles, options.timezone);
+            runners.convert(packagePath || process.cwd(), !options.profiles, options.timezone);
         }
     });
     program
         .command("topsky-convert")
         .description("Converts the TopSky data files in topsky/ to package datasets: maps, the MSA surface, the areas, the runway STCA regions and the raw video blocks")
-        .argument("<string>", "Path to the package environment or built package, defaults to current directory")
+        .argument("[path]", "Path to the package environment or built package, defaults to current directory")
         .option("--only <string>", "Comma-separated stages to run: maps, msaw, areas, stca, radars")
         .option("--timezone <string>", "IANA zone the area schedules fold into, defaults to this machine's")
         .action((packagePath, options) => {
-        (0, convert_topsky_1.convertTopsky)(packagePath || process.cwd(), { only: options.only, timezone: options.timezone });
+        runners.convertTopsky(packagePath || process.cwd(), { only: options.only, timezone: options.timezone });
     });
     program
         .command("import-ukcp")
         .description("Imports the UK Controller Plugin's holds, airfields, TMAs and altimeter setting regions into data/holds.geojson and data/altimetry.json, once: " +
         "the vAcc's copy is the master after that. Facts only, from the plugin's dependency files and its API's seed data.")
-        .argument("<string>", "Path to the package environment, defaults to current directory")
+        .argument("[path]", "Path to the package environment, defaults to current directory")
         .requiredOption("--dependencies <dir>", "The plugin's dependencies folder (holds.json, navaids.json, altimeter-setting-regions.json)")
         .requiredOption("--api <dir>", "A checkout of the UK Controller API, whose database/schema/mysql-schema.dump holds the seed data")
         .option("--overwrite", "Replace data/ files that already exist", false)
         .action((packagePath, options) => {
-        (0, import_ukcp_1.importUkcpCommand)(packagePath || process.cwd(), options.dependencies, options.api, options.overwrite);
+        runners.importUkcp(packagePath || process.cwd(), options.dependencies, options.api, options.overwrite);
     });
     program
         .command("import-topsky-altimetry")
         .description("Imports topsky/TopSkyAirspace.txt's QNHTL, TA_CIRCLE and TA_POLYGON lines into data/altimetry.json, once: the vAcc's copy is the master after that")
-        .argument("<string>", "Path to the package environment, defaults to current directory")
+        .argument("[path]", "Path to the package environment, defaults to current directory")
         .option("--overwrite", "Replace data/altimetry.json when it already exists", false)
         .action((packagePath, options) => {
-        (0, import_topsky_altimetry_1.importTopSkyAltimetryCommand)(packagePath || process.cwd(), options.overwrite);
+        runners.importTopSkyAltimetry(packagePath || process.cwd(), options.overwrite);
     });
     program
         .command("index")
         .description("Adds a manifest map layer for every layer file in datasets/ and datasets/maps/ that has none, named by the file's header")
-        .argument("<string>", "Directory of the package environment or built package, defaults to current directory")
+        .argument("[path]", "Directory of the package environment or built package, defaults to current directory")
         .action((packagePath) => {
-        (0, indexer_1.indexer)(packagePath || process.cwd());
+        runners.index(packagePath || process.cwd());
     });
     program
         .command("distribute")
         .description("Prepares the package for distribution by creating a zip file")
-        .argument("<string>", "Path to the package environment or built package, defaults to current directory")
+        .argument("[path]", "Path to the package environment or built package, defaults to current directory")
         .option("-n, --name <string>", "New package name for the distribution, defaults to the current package name")
         .option("--nv, --new-version <string>", "New version for the distribution, defaults to the current package version")
         .option("--no-indexing", "Skips the indexing step, defaults to false")
         .option("-p, --publish", "Publishes the package using the publish configuration inside config.json", false)
         .option("--keep-deploy", "Keep the deploy directory after publishing (useful for debugging)", false)
         .action((packagePath, options) => {
-        (0, distribute_1.distributeCommand)(packagePath || process.cwd(), options.name, options.newVersion, options.indexing ? false : true, options.publish, options.keepDeploy);
+        runners.distribute(packagePath || process.cwd(), options.name, options.newVersion, options.indexing ? false : true, options.publish, options.keepDeploy);
     });
     program
         .command("migrate-labels")
         .description("Converts every systems/*/labels.json to the labels array shape, replacing the fixed row sets (airborne unconcerned/concerned/detailed, ground default/arrival/departure/detailed/arrivalDetailed/departureDetailed). " +
         "Style variants, a ground \"#systemId\" reference and the root keys are preserved; a file already in the new shape is left untouched. JSON only, the CLI has no YAML dependency.")
-        .argument("<string>", "Path to the package environment or built package, defaults to current directory")
+        .argument("[path]", "Path to the package environment or built package, defaults to current directory")
         .option("--no-confirmation", "Skip confirmation prompt")
         .action((packagePath, options) => {
-        (0, migrate_labels_1.migrateLabels)(packagePath || process.cwd(), options.confirmation === false);
+        runners.migrateLabels(packagePath || process.cwd(), options.confirmation === false);
     });
     program
         .command("convert-tags")
