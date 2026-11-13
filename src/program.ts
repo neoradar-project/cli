@@ -57,7 +57,10 @@ export function buildProgram(runners: PathCommandRunners = pathCommandRunners): 
     )
     .action((folder, options) => {
       const packageName = options.name || path.basename(path.resolve(folder));
-      initPackage(folder, packageName, options.latitude, options.longitude, options.namespace);
+      initPackage(folder, packageName, options.latitude, options.longitude, options.namespace).catch((error: unknown) => {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      });
     });
 
   program
