@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import path from "node:path";
 import Ajv from "ajv";
 
 import {
@@ -20,6 +19,7 @@ import {
   itemEntry,
   itemMapping,
 } from "../src/commands/es-tags/tables";
+import { readClientAircraftRows } from "../src/dev/sync-vendored";
 import { siblingFile } from "./sibling-repos";
 
 const counts: [string, number, number][] = [
@@ -156,25 +156,17 @@ test("TopSky's CFL, PEL, XFL and CFL/PEL items are asked, never mapped as equal"
   for (const id of [43, 246, 64, 50, 53, 52]) assert.notEqual(itemMapping("TopSky plugin", id).kind, "exact", `TopSky ${id}`);
 });
 
-test("the vendored catalog is the 239 aircraft keys", () => {
-  assert.equal(CATALOG.length, 239);
-  assert.equal(new Set(CATALOG.map((entry) => entry.key)).size, 239);
+test("the vendored catalog is the 250 aircraft keys", () => {
+  assert.equal(CATALOG.length, 250);
+  assert.equal(new Set(CATALOG.map((entry) => entry.key)).size, 250);
 });
 
 const clientCore = siblingFile("client", "src", "NeoRadar.Core");
 
-test("the vendored catalog is the client's aircraft keys", { skip: !clientCore }, () => {
-  const keys: string[] = [];
-  const row = /new\(\s*"([A-Za-z0-9_]+)",\s*"(?:[^"\\]|\\.)*",\s*(?:"(?:[^"\\]|\\.)*"|[A-Za-z_][A-Za-z0-9_.]*)\s*,\s*DataType\.Aircraft\s*,/g;
-  const walk = (dir: string): void => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith("Expressions.cs")) for (const match of fs.readFileSync(full, "utf-8").matchAll(row)) keys.push(match[1]);
-    }
-  };
-  walk(clientCore);
-  assert.deepEqual([...CATALOG.map((entry) => entry.key)].sort(), keys.sort());
+test("the vendored catalog is the client's aircraft rows, key by key and word for word (pnpm sync-vendored)", { skip: !clientCore }, () => {
+  const byKey = <T extends { key: string }>(entries: T[]): T[] => [...entries].sort((a, b) => a.key.localeCompare(b.key));
+  const vendored = CATALOG.map(({ key, title, description, group, valueType }) => ({ key, title, description, group, valueType }));
+  assert.deepEqual(byKey(vendored), byKey(readClientAircraftRows(clientCore)));
 });
 
 const schemasCopy = siblingFile("schemas", "systems", "labels.schema.json");

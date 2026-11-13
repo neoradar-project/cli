@@ -87,7 +87,7 @@ behaviour let two locally built zips ship a 40 MB airways.db.
 `@schemas` describes the package and system files this CLI writes and the client reads. The CLI keeps
 vendored copies in `src/definitions/` and validates with `ajv` only the labels section (`convert-tags`),
 `cas.json`, `pathRules.json`, `runwayPreferences.json`, `data/holds.geojson` and `data/altimetry.json`; the copies are held equal with
-`@schemas` by tests. `init-package` and the converters write everything else (manifest, profiles, systems,
+`@schemas` by tests, and `pnpm sync-vendored` refreshes them (and `convert-tags`' catalogue of the client's aircraft keys); `--check` only reports. `init-package` and the converters write everything else (manifest, profiles, systems,
 `datasets/atc-data.json`, `server-dataset.json`) from hand-rolled types in `src/definitions/`, and nothing
 validates the result. Nothing in `@schemas` covers `atc-data.json` or `server-dataset.json`; the types in
 `src/definitions/package-atc-data.ts` are their only description.
