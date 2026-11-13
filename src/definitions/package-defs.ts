@@ -86,7 +86,6 @@ export interface PackageManifest {
   description: string;
   fonts: { alias: string; src: string }[];
   lastActiveProfile: string;
-  devDisableAntialiasing: boolean;
   centerPoint: number[];
   mapLayers: PackageMapLayer[];
 }

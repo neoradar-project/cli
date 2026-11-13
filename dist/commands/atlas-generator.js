@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.generateAtlas = void 0;
+exports.generateAtlas = exports.defaultAtlasOutput = void 0;
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const ora_1 = __importDefault(require("ora"));
@@ -29,30 +29,65 @@ const findPngFiles = (dir, baseDir = dir, relativePath = "") => {
     }
     return files;
 };
+// A sibling of the input folder: an output inside it would be packed as a frame the next time it is read.
+const defaultAtlasOutput = (inputFolder) => {
+    const resolvedInputPath = path_1.default.resolve(inputFolder);
+    return path_1.default.join(path_1.default.dirname(resolvedInputPath), `${path_1.default.basename(resolvedInputPath)}-atlas`);
+};
+exports.defaultAtlasOutput = defaultAtlasOutput;
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const PNG_IEND_CHUNK = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
+// The packer logs an unreadable image and carries on without it, or never calls back, so each file is checked first.
+const pngProblem = (contents) => {
+    if (contents.length < PNG_SIGNATURE.length + PNG_IEND_CHUNK.length || !contents.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+        return "it is not a PNG file";
+    }
+    if (contents.toString("ascii", 12, 16) !== "IHDR")
+        return "it has no PNG header chunk";
+    if (!contents.subarray(contents.length - PNG_IEND_CHUNK.length).equals(PNG_IEND_CHUNK))
+        return "it is truncated";
+    return undefined;
+};
+const frameCount = (files) => files
+    .filter((file) => file.name.endsWith(".json"))
+    .reduce((total, file) => total + Object.keys(JSON.parse(file.buffer.toString("utf-8")).frames ?? {}).length, 0);
+const packImages = (images, options) => new Promise((resolve, reject) => {
+    texturePacker(images, options, (files, error) => {
+        if (error || !files) {
+            reject(error instanceof Error ? error : new Error(`the packer failed: ${String(error)}`));
+            return;
+        }
+        resolve(files);
+    });
+});
+/** Writes the atlas, and rejects with the reason when the input or the packer fails; nothing is written then. */
 const generateAtlas = async (inputFolder, outputFolder) => {
     const resolvedInputPath = path_1.default.resolve(inputFolder);
-    const resolvedOutputPath = outputFolder ? path_1.default.resolve(outputFolder) : path_1.default.resolve(inputFolder, "atlas");
+    const resolvedOutputPath = outputFolder ? path_1.default.resolve(outputFolder) : (0, exports.defaultAtlasOutput)(inputFolder);
     if (!fs_1.default.existsSync(resolvedInputPath)) {
-        console.error(`Error: Input folder does not exist: ${resolvedInputPath}`);
-        return;
+        throw new Error(`Input folder does not exist: ${resolvedInputPath}`);
     }
     if (!fs_1.default.statSync(resolvedInputPath).isDirectory()) {
-        console.error(`Error: Input path is not a directory: ${resolvedInputPath}`);
-        return;
+        throw new Error(`Input path is not a directory: ${resolvedInputPath}`);
     }
     const spinner = (0, ora_1.default)("Scanning for PNG files...").start();
     try {
         const pngFileData = findPngFiles(resolvedInputPath);
         if (pngFileData.length === 0) {
-            spinner.fail("No PNG files found in the input folder");
-            return;
+            throw new Error(`No PNG files found in the input folder: ${resolvedInputPath}`);
         }
         spinner.text = `Found ${pngFileData.length} PNG files, preparing for packing...`;
-        // Prepare images array for texture packer
         const images = pngFileData.map(({ path: relativePath, fullPath }) => ({
-            path: relativePath, // This will be "img1.png", "subfolder/img2.png", etc.
+            path: relativePath,
             contents: fs_1.default.readFileSync(fullPath),
         }));
+        const unreadable = images.flatMap((image) => {
+            const problem = pngProblem(image.contents);
+            return problem ? [`${image.path}: ${problem}`] : [];
+        });
+        if (unreadable.length > 0) {
+            throw new Error(`Cannot pack ${unreadable.length} unreadable image(s), nothing was written: ${unreadable.join("; ")}`);
+        }
         spinner.text = "Generating texture atlas...";
         const options = {
             textureName: "symbols",
@@ -75,31 +110,26 @@ const generateAtlas = async (inputFolder, outputFolder) => {
             packer: "MaxRectsPacker",
             packerMethod: "Smart",
         };
-        texturePacker(images, options, (files, error) => {
-            if (error) {
-                spinner.fail("Atlas generation failed");
-                console.error("Packaging failed:", error);
-                return;
-            }
-            // Create output directory if it doesn't exist
-            fs_1.default.mkdirSync(resolvedOutputPath, { recursive: true });
-            spinner.text = "Writing atlas files...";
-            let filesWritten = 0;
-            for (const file of files) {
-                const outputPath = path_1.default.resolve(resolvedOutputPath, file.name);
-                console.log(`Writing ${outputPath}`);
-                fs_1.default.writeFileSync(outputPath, file.buffer);
-                filesWritten++;
-            }
-            spinner.succeed(`Atlas generation completed! ${filesWritten} files written to ${resolvedOutputPath}`);
-            console.log(`\n✅ Successfully generated texture atlas from ${images.length} PNG files`);
-            console.log(`📁 Input folder: ${resolvedInputPath}`);
-            console.log(`📁 Output folder: ${resolvedOutputPath}`);
-        });
+        const files = await packImages(images, options);
+        const packed = frameCount(files);
+        if (packed !== images.length) {
+            throw new Error(`The packer placed ${packed} of ${images.length} images, nothing was written.`);
+        }
+        fs_1.default.mkdirSync(resolvedOutputPath, { recursive: true });
+        spinner.text = "Writing atlas files...";
+        for (const file of files) {
+            const outputPath = path_1.default.resolve(resolvedOutputPath, file.name);
+            console.log(`Writing ${outputPath}`);
+            fs_1.default.writeFileSync(outputPath, file.buffer);
+        }
+        spinner.succeed(`Atlas generation completed! ${files.length} files written to ${resolvedOutputPath}`);
+        console.log(`Generated the texture atlas from ${images.length} PNG files`);
+        console.log(`Input folder: ${resolvedInputPath}`);
+        console.log(`Output folder: ${resolvedOutputPath}`);
     }
     catch (error) {
         spinner.fail("Atlas generation failed");
-        console.error("Error:", error instanceof Error ? error.message : "Unknown error");
+        throw error;
     }
 };
 exports.generateAtlas = generateAtlas;

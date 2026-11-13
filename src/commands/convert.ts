@@ -169,7 +169,7 @@ const convertASRFolder = async (packagePath: string) => {
   }
 };
 
-const convertAtlasFolder = async (packagePath: string) => {
+export const convertAtlasFolder = async (packagePath: string) => {
   const spinner = ora("Finding Symbols folder...").start();
 
   const symbolsPath = path.join(packagePath, "symbols");
@@ -215,7 +215,7 @@ const convertAtlasFolder = async (packagePath: string) => {
     spinner.succeed("Atlas generation completed successfully.");
   } catch (error) {
     spinner.fail("Atlas generation failed.");
-    console.error("Atlas generation failed:", error);
+    throw error;
   }
 };
 
@@ -294,7 +294,13 @@ export const convert = async (packagePath: string, skipProfiles: boolean, timezo
   if (!skipProfiles) {
     await convertASRFolder(packagePath);
   }
-  await convertAtlasFolder(packagePath);
+  try {
+    await convertAtlasFolder(packagePath);
+  } catch (error) {
+    console.error(`Conversion stopped: the symbol atlas failed. ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+    return;
+  }
   const parsedAtcData = await atcData.parseAtcdata(packagePath, eseResult?.parsedEse);
 
   // Running the indexer after conversion
