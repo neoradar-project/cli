@@ -28,9 +28,15 @@ const findPngFiles = (dir: string, baseDir: string = dir, relativePath: string =
   return files;
 };
 
+// A sibling of the input folder: an output inside it would be packed as a frame the next time it is read.
+export const defaultAtlasOutput = (inputFolder: string): string => {
+  const resolvedInputPath = path.resolve(inputFolder);
+  return path.join(path.dirname(resolvedInputPath), `${path.basename(resolvedInputPath)}-atlas`);
+};
+
 export const generateAtlas = async (inputFolder: string, outputFolder?: string) => {
   const resolvedInputPath = path.resolve(inputFolder);
-  const resolvedOutputPath = outputFolder ? path.resolve(outputFolder) : path.resolve(inputFolder, "atlas");
+  const resolvedOutputPath = outputFolder ? path.resolve(outputFolder) : defaultAtlasOutput(inputFolder);
 
   if (!fs.existsSync(resolvedInputPath)) {
     console.error(`Error: Input folder does not exist: ${resolvedInputPath}`);

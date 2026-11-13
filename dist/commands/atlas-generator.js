@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.generateAtlas = void 0;
+exports.generateAtlas = exports.defaultAtlasOutput = void 0;
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const ora_1 = __importDefault(require("ora"));
@@ -29,9 +29,15 @@ const findPngFiles = (dir, baseDir = dir, relativePath = "") => {
     }
     return files;
 };
+// A sibling of the input folder: an output inside it would be packed as a frame the next time it is read.
+const defaultAtlasOutput = (inputFolder) => {
+    const resolvedInputPath = path_1.default.resolve(inputFolder);
+    return path_1.default.join(path_1.default.dirname(resolvedInputPath), `${path_1.default.basename(resolvedInputPath)}-atlas`);
+};
+exports.defaultAtlasOutput = defaultAtlasOutput;
 const generateAtlas = async (inputFolder, outputFolder) => {
     const resolvedInputPath = path_1.default.resolve(inputFolder);
-    const resolvedOutputPath = outputFolder ? path_1.default.resolve(outputFolder) : path_1.default.resolve(inputFolder, "atlas");
+    const resolvedOutputPath = outputFolder ? path_1.default.resolve(outputFolder) : (0, exports.defaultAtlasOutput)(inputFolder);
     if (!fs_1.default.existsSync(resolvedInputPath)) {
         console.error(`Error: Input folder does not exist: ${resolvedInputPath}`);
         return;

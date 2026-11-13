@@ -198,7 +198,7 @@ export function buildProgram(runners: PathCommandRunners = pathCommandRunners): 
   program
     .command("generate-symbols <inputFolder>")
     .description("Generate symbol texture atlas from PNG files in a folder")
-    .option("-o, --output <dir>", "Output directory for atlas files (defaults to input folder/atlas)")
+    .option("-o, --output <dir>", "Output directory for atlas files (defaults to a folder named after the input folder with -atlas added, beside it, so convert never packs it)")
     .action((inputFolder: string, options: { output?: string }) => {
       generateAtlas(inputFolder, options.output);
     });
