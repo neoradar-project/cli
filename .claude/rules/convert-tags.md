@@ -41,8 +41,14 @@ default-invisible one at the other two.
 **The tables** (`src/definitions/es-tags/`, pinned by `test/es-tags-tables.test.ts`): EuroScope's
 109 items and 46 functions; TopSky 2.5.0.0's 590 items and 129 functions, read statically from
 `TopSky.dll` (names and ids only; the four UK TopSky profiles carry one file); the UK Controller
-Plugin's ids from its source at a pinned commit; CCDS-R's two items; the client's 239 aircraft
+Plugin's ids from its source at a pinned commit; CCDS-R's two items; the client's 250 aircraft
 catalogue keys (compared with `@client`) and the labels schema (compared with `@schemas`).
+**Both copies are refreshed by `pnpm sync-vendored`** (`src/dev/sync-vendored.ts`): it rewrites
+`neoradar-catalog.json` from the client's `ExpressionVariableInfo` rows (key, title, description,
+group and type, resolving their C# constants) and copies every vendored schema from `@schemas`;
+`--check` writes nothing and exits 1 on a difference. A new catalogue key or click action can
+reorder candidates, so after a sync run the suite and give a new click action a `mapping.json`
+`actions` row. The drift tests use the same reader, so they and the sync cannot disagree.
 `mapping.json` says what each item and function becomes: `exact` is written, `near` is asked
 with its candidates first, anything absent is asked with candidates ranked by what it shows
 (`rank.ts`, semantic tags, never string similarity).

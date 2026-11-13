@@ -253,7 +253,9 @@
     "EuroScope|8": { "kind": "near", "candidates": [
       { "action": "openNextControllerMenu", "differs": "sets who takes the flight next; the handoff itself is a separate action" },
       { "action": "handoffAircraft", "differs": "hands off at once to the next controller, with no list" },
-      { "action": "callsignMenu", "differs": "the callsign menu, which holds the track actions" }
+      { "action": "callsignMenu", "differs": "the callsign menu, which holds the track actions" },
+      { "action": "manualTransferMenu", "differs": "the manual handoff list only: every online controller, for a flight you hold" },
+      { "action": "releaseAircraft", "differs": "drops the track at once, with no list" }
     ] },
     "EuroScope|9": { "kind": "near", "candidates": [
       { "action": "assumeAircraft", "differs": "assumes the flight; EuroScope also accepts a handoff offered to me with the same click" }
@@ -373,6 +375,12 @@
     "decorrelateTarget": ["track", "callsign"],
     "quickLook": ["view"],
     "tagTogglesMenu": ["view", "menu"],
+    "invokeRadarSeparation": ["separation", "draw"],
+    "invokeRadarSeparationWithVsep": ["separation", "draw", "level"],
+    "manualTransferMenu": ["controller", "handoff", "menu"],
+    "openVerticalAid": ["view", "level"],
+    "assignHold": ["hold", "menu"],
+    "checkLostTrack": ["lost"],
     "acknowledgeAlert": ["alert"],
     "muteAlerts": ["alert"],
     "inhibitAlerts": ["alert"],

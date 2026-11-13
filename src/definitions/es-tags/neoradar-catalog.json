@@ -1,7 +1,7 @@
 {
  "source": {
   "repo": "@client",
-  "commit": "fix/sn-wave3 a95b0404",
+  "commit": "develop 7ada3e6a",
   "files": "src/NeoRadar.Core/**/*Expressions.cs, the ExpressionVariableInfo rows whose context is DataType.Aircraft (ExpressionCatalog.Contributions)",
   "note": "The keys a radar label tag item may name. test/es-tags-tables.test.ts compares this list with @client when it resolves."
  },
@@ -462,6 +462,34 @@
    "valueType": "String"
   },
   {
+   "key": "localiserCleared",
+   "title": "Localiser cleared",
+   "description": "Cleared for the localiser: set by the /LLZ/ scratchpad flag, ended by an ILS or visual clearance or an assigned heading",
+   "group": "ControllerData",
+   "valueType": "Bool"
+  },
+  {
+   "key": "assignedHold",
+   "title": "Assigned hold",
+   "description": "The hold a controller cleared this flight to: the fix of one of the vAcc's served holds, -PP for present position, blank for none. Set from the assignHold menu or the scratchpad word H followed by the fix, shared with every controller through the server",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
+   "key": "coordinationSide",
+   "title": "Coordination side",
+   "description": "Which side of your airspace the open negotiation is on: the entry when the flight comes to you, the exit when you hold it",
+   "group": "ControllerData",
+   "valueType": "Enum"
+  },
+  {
+   "key": "coordinationNextController",
+   "title": "Coordination next controller",
+   "description": "The next controller of the open next-controller negotiation, pending or agreed (a callsign or UNICOM); empty when none",
+   "group": "ControllerData",
+   "valueType": "String"
+  },
+  {
    "key": "correlationState",
    "title": "Correlation state",
    "description": "Primary only, uncorrelated, correlated or coasting",
@@ -717,119 +745,119 @@
    "key": "sid",
    "title": "SID",
    "description": "Assigned SID procedure",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "star",
    "title": "STAR",
    "description": "Assigned STAR procedure",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "suggestedSid",
    "title": "Suggested SID",
    "description": "Package-suggested SID",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "suggestedStar",
    "title": "Suggested STAR",
    "description": "Package-suggested STAR",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "depRunway",
    "title": "Departure runway",
    "description": "Assigned departure runway",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "arrRunway",
    "title": "Arrival runway",
    "description": "Assigned arrival runway",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "suggestedDepRunway",
    "title": "Suggested dep runway",
    "description": "Package-suggested departure runway",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "suggestedArrRunway",
    "title": "Suggested arr runway",
    "description": "Package-suggested arrival runway",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "rawRoute",
    "title": "Raw route",
    "description": "Raw route string",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "isAmended",
    "title": "Route amended",
    "description": "Whether the route has been amended",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "Bool"
   },
   {
    "key": "hasDirectApplied",
    "title": "Direct applied",
    "description": "Whether a direct-to is active",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "Bool"
   },
   {
    "key": "hadSid",
    "title": "Had SID",
    "description": "Assigned or suggested SID present",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "Bool"
   },
   {
    "key": "hadStar",
    "title": "Had STAR",
    "description": "Assigned or suggested STAR present",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "Bool"
   },
   {
    "key": "waypoints",
    "title": "Waypoints",
    "description": "Space-joined route waypoints",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "segments",
    "title": "Segments",
    "description": "Space-joined route segments with airways",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "explicitSegments",
    "title": "Explicit segments",
    "description": "Route segments before direct override",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
    "key": "errors",
    "title": "Route errors",
    "description": "Route parsing errors (semicolon-joined)",
-   "group": "Route",
+   "group": "FlightPlanRoute",
    "valueType": "String"
   },
   {
@@ -940,7 +968,7 @@
   {
    "key": "alertSilenced",
    "title": "Alert silenced",
-   "description": "1 while a net judges an alert on this aircraft and keeps it silent: an STCA pair in an exclusion zone, in a parallel operation or with both aircraft inhibited, or an MSAW infringement the aircraft's exclusion or inhibit holds back. The alert is not shown; this says it is there",
+   "description": "1 while a net judges an alert on this aircraft and keeps it silent: an STCA pair in an exclusion zone, in a parallel operation or with both aircraft inhibited, a TCT pair in an inhibit area, or an MSAW infringement the aircraft's exclusion or inhibit holds back. The alert is not shown; this says it is there",
    "group": "SafetyNets",
    "valueType": "Bool"
   },
@@ -1052,77 +1080,77 @@
   {
    "key": "netStatusStca",
    "title": "STCA status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
   {
    "key": "netStatusNtz",
    "title": "NTZ status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
   {
    "key": "netStatusTct",
    "title": "TCT status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
   {
    "key": "netStatusMsaw",
    "title": "MSAW status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
   {
    "key": "netStatusRam",
    "title": "RAM status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
   {
    "key": "netStatusAiw",
    "title": "AIW status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
   {
    "key": "netStatusBust",
    "title": "BUST status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
   {
    "key": "netStatusClam",
    "title": "CLAM status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
   {
    "key": "netStatusAfdas",
    "title": "AFDAS status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
   {
    "key": "netStatusRimcas",
    "title": "RIMCAS status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
   {
    "key": "netStatusEmergency",
    "title": "Emergency squawk status",
-   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable). The same for every aircraft",
+   "description": "What this net is doing in the active system: 0 off by the system's or the vAcc's own choice, 1 on, 2 on and hidden by safetyNets.show, 3 meant to run and cannot (its data failed, or the server it needs is unavailable), 4 switched off by this controller where the system grants it. The same for every aircraft",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
@@ -1137,6 +1165,13 @@
    "key": "alertEmergency",
    "title": "Emergency squawk severity",
    "description": "3 while this aircraft squawks an emergency code a radar receives (7500, 7600, 7700 and any the package adds); 0 otherwise. alertText names the condition",
+   "group": "SafetyNets",
+   "valueType": "Enum"
+  },
+  {
+   "key": "alertHoldAdherence",
+   "title": "Hold adherence severity",
+   "description": "Severity of this net on this aircraft: 0 none, 1 info, 2 warning, 3 alert. Zero while the system hides the kind or no net raises it yet",
    "group": "SafetyNets",
    "valueType": "Enum"
   },
@@ -1297,7 +1332,7 @@
   {
    "key": "computedAltitude",
    "title": "Computed altitude",
-   "description": "Display altitude (ft); at or below the transition altitude the QNH altitude, to 25 ft",
+   "description": "Display altitude (ft) rounded to the nearest 100 ft; at or below the transition altitude the QNH altitude",
    "group": "Computed",
    "valueType": "String"
   },
@@ -1323,7 +1358,7 @@
    "valueType": "String"
   },
   {
- "key": "temporaryAltitudeIfDifferent",
+   "key": "temporaryAltitudeIfDifferent",
    "title": "Temporary altitude if different",
    "description": "Temporary altitude (ft) while it differs from the sector entry/exit level, else blank",
    "group": "Computed",
@@ -1678,6 +1713,48 @@
    "description": "ACCEPT acknowledgment received",
    "group": "Computed",
    "valueType": "Bool"
+  },
+  {
+   "key": "computedAssignedRate",
+   "title": "Computed assigned rate",
+   "description": "Assigned vertical rate in hundreds of ft/min, two digits, as the TopSky ARC item: - suffix for a maximum, = for an exact rate, no suffix for a minimum (the default); blank when it rounds to zero",
+   "group": "Computed",
+   "valueType": "String"
+  },
+  {
+   "key": "isLost",
+   "title": "Is lost",
+   "description": "A flight this controller tracks, once seen with radar, whose radar went: out of coverage, no SSR reply, uncorrelated or coasting. It stays lost until the radar returns, the tracking ends or the aircraft leaves",
+   "group": "LostTracks",
+   "valueType": "Bool"
+  },
+  {
+   "key": "lostTime",
+   "title": "Lost time",
+   "description": "When the flight was lost, UTC, HHmm; empty while it is not lost",
+   "group": "LostTracks",
+   "valueType": "String"
+  },
+  {
+   "key": "lostReason",
+   "title": "Lost reason",
+   "description": "Why the flight was lost: 0 not lost, 1 out of coverage, 2 no SSR reply, 3 uncorrelated, 4 coasting",
+   "group": "LostTracks",
+   "valueType": "Enum"
+  },
+  {
+   "key": "lostChecked",
+   "title": "Lost row checked",
+   "description": "The controller checked the lost flight's row (checkLostTrack)",
+   "group": "LostTracks",
+   "valueType": "Bool"
+  },
+  {
+   "key": "lostDestinationDistanceNm",
+   "title": "Lost distance to destination",
+   "description": "Whole nautical miles from where the flight was lost to its destination aerodrome; empty while it is not lost or either place is unknown",
+   "group": "LostTracks",
+   "valueType": "Int"
   }
  ]
 }
