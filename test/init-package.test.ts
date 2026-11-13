@@ -6,6 +6,7 @@ import path from "node:path";
 import { zip } from "zip-a-folder";
 
 import { initPackage } from "../src/commands/init-package";
+import { buildProgram } from "../src/program";
 
 function scratch(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-init-"));
@@ -54,4 +55,73 @@ test("init succeeds on the retry after a failed download", async () => {
   for (const folder of ["sector_files", "euroscope_data", "icao_data", "ASRs"]) assert.ok(fs.existsSync(path.join(target, folder)), folder);
   assert.ok(fs.existsSync(path.join(target, "config.json")));
   assert.deepEqual(fs.readdirSync(parent), ["MyPackage"]);
+});
+
+const failingDownload = async (): Promise<never> => {
+  throw new Error("offline");
+};
+
+async function zipWithoutManifest(parent: string): Promise<Uint8Array> {
+  const source = path.join(parent, "zip-source");
+  fs.mkdirSync(path.join(source, "base-package-abc"), { recursive: true });
+  fs.writeFileSync(path.join(source, "base-package-abc", "readme.txt"), "no manifest here");
+  const archive = path.join(parent, "no-manifest.zip");
+  await zip(source, archive);
+  return fs.readFileSync(archive);
+}
+
+test("init on an existing folder rejects and leaves the folder as it was", async () => {
+  const parent = scratch();
+  const target = path.join(parent, "MyPackage");
+  fs.mkdirSync(target);
+  fs.writeFileSync(path.join(target, "mine.txt"), "keep");
+
+  await assert.rejects(initPackage(target, "My Package", undefined, undefined, undefined, failingDownload), /already exists/);
+
+  assert.deepEqual(fs.readdirSync(target), ["mine.txt"]);
+});
+
+test("a failed init on a nested new path removes every folder it made", async () => {
+  const parent = scratch();
+
+  await assert.rejects(initPackage(path.join(parent, "newparent", "sub", "pkg"), "pkg", undefined, undefined, undefined, failingDownload), /offline/);
+
+  assert.deepEqual(fs.readdirSync(parent), []);
+});
+
+test("a failed init keeps the folders that were already there", async () => {
+  const parent = scratch();
+  fs.mkdirSync(path.join(parent, "existing"));
+
+  await assert.rejects(initPackage(path.join(parent, "existing", "pkg"), "pkg", undefined, undefined, undefined, failingDownload), /offline/);
+
+  assert.deepEqual(fs.readdirSync(parent), ["existing"]);
+  assert.deepEqual(fs.readdirSync(path.join(parent, "existing")), []);
+});
+
+test("a base package without manifest.json leaves nothing and the message names the target", async () => {
+  const parent = scratch();
+  const target = path.join(parent, "MyPackage");
+  const archive = await zipWithoutManifest(scratch());
+
+  await assert.rejects(
+    initPackage(target, "My Package", undefined, undefined, undefined, async () => ({ version: "1.0.0", zip: archive })),
+    (error: Error) => error.message.includes(target) && !error.message.includes(".MyPackage-init-")
+  );
+
+  assert.deepEqual(fs.readdirSync(parent), []);
+});
+
+test("the init command exits non-zero when the folder exists", async () => {
+  const parent = scratch();
+  const before = process.exitCode;
+  process.exitCode = undefined;
+
+  try {
+    await buildProgram().parseAsync(["node", "neoradar-cli", "init", parent]);
+
+    assert.equal(process.exitCode, 1);
+  } finally {
+    process.exitCode = before;
+  }
 });

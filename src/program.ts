@@ -55,12 +55,14 @@ export function buildProgram(runners: PathCommandRunners = pathCommandRunners): 
       "-s, --namespace <string>",
       "The namespace to use for the package, defaults to the name. Choose a string that is unique to your package and does not change with package versions, for example lfff or lirr."
     )
-    .action((folder, options) => {
+    .action(async (folder, options) => {
       const packageName = options.name || path.basename(path.resolve(folder));
-      initPackage(folder, packageName, options.latitude, options.longitude, options.namespace).catch((error: unknown) => {
+      try {
+        await initPackage(folder, packageName, options.latitude, options.longitude, options.namespace);
+      } catch (error) {
         console.error(error instanceof Error ? error.message : String(error));
         process.exitCode = 1;
-      });
+      }
     });
 
   program

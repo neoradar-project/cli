@@ -67,13 +67,16 @@ const createOtherDirectories = (packageDirectory) => {
     });
 };
 const initPackage = async (packageDirectory, name, latitude, longitude, namespace, download = downloadFromGitHub) => {
-    const spinner = (0, ora_1.default)(`Initializing package "${name}" in directory: ${packageDirectory}`).start();
-    if (fs_1.default.existsSync(packageDirectory)) {
-        spinner.fail(`Package directory already exists: ${packageDirectory}. Please choose a different name or remove the existing directory.`);
-        return;
-    }
-    // Built beside the target so the final rename stays on one volume.
     const resolvedDirectory = path_1.default.resolve(packageDirectory);
+    if (fs_1.default.existsSync(resolvedDirectory)) {
+        throw new Error(`Package directory already exists: ${resolvedDirectory}. Please choose a different name or remove the existing directory.`);
+    }
+    const spinner = (0, ora_1.default)(`Initializing package "${name}" in directory: ${packageDirectory}`).start();
+    // The outermost folder this call has to make, removed again on failure. Built beside the target so the final rename stays on one volume.
+    let outermostCreated;
+    for (let folder = path_1.default.dirname(resolvedDirectory); !fs_1.default.existsSync(folder); folder = path_1.default.dirname(folder)) {
+        outermostCreated = folder;
+    }
     fs_1.default.mkdirSync(path_1.default.dirname(resolvedDirectory), { recursive: true });
     const stagingDirectory = fs_1.default.mkdtempSync(path_1.default.join(path_1.default.dirname(resolvedDirectory), `.${path_1.default.basename(resolvedDirectory)}-init-`));
     try {
@@ -81,9 +84,12 @@ const initPackage = async (packageDirectory, name, latitude, longitude, namespac
         fs_1.default.renameSync(stagingDirectory, resolvedDirectory);
     }
     catch (error) {
+        spinner.stop();
         fs_1.default.rmSync(stagingDirectory, { recursive: true, force: true });
-        spinner.fail(`Package initialization failed, nothing was created: ${error instanceof Error ? error.message : String(error)}`);
-        throw error;
+        if (outermostCreated)
+            fs_1.default.rmSync(outermostCreated, { recursive: true, force: true });
+        const reason = (error instanceof Error ? error.message : String(error)).split(stagingDirectory).join(resolvedDirectory);
+        throw new Error(`Could not initialise the package at ${resolvedDirectory}, nothing was created: ${reason}`);
     }
     spinner.succeed("Package initialization complete.");
 };
