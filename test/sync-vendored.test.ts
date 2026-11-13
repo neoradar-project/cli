@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
-import { CatalogEntry, CatalogFile, readClientAircraftRows, serialiseCatalog, syncCatalog } from "../src/dev/sync-vendored";
+import { CATALOG_FILE, CatalogEntry, CatalogFile, DEFINITIONS_DIR, VENDORED_SCHEMAS, main, readClientAircraftRows, serialiseCatalog, syncCatalog } from "../src/dev/sync-vendored";
 import { CLI_ROOT } from "./sibling-repos";
 
 const fixture = (...parts: string[]): string => path.join(CLI_ROOT, "test", "fixtures", "sync-vendored", ...parts);
@@ -41,4 +43,38 @@ test("syncing names the keys whose text changed, and a second sync of the result
   const second = syncCatalog(first.catalog, rows, "new");
   assert.deepEqual([second.added, second.removed, second.changed], [[], [], []]);
   assert.equal(serialiseCatalog(second.catalog), serialiseCatalog(first.catalog));
+});
+
+function withEnv<T>(values: Record<string, string>, run: () => T): T {
+  const before = Object.fromEntries(Object.keys(values).map((name) => [name, process.env[name]]));
+  Object.assign(process.env, values);
+  try {
+    return run();
+  } finally {
+    for (const [name, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+}
+
+test("sync-vendored --check on a drifted client and schemas writes nothing and exits 1", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-sync-"));
+  const core = path.join(root, "client", "src", "NeoRadar.Core");
+  fs.mkdirSync(core, { recursive: true });
+  for (const file of fs.readdirSync(fixture("core"))) fs.copyFileSync(fixture("core", file), path.join(core, file));
+  const schemas = path.join(root, "schemas");
+  for (const [vendored, original] of VENDORED_SCHEMAS) {
+    fs.mkdirSync(path.dirname(path.join(schemas, original)), { recursive: true });
+    fs.copyFileSync(path.join(DEFINITIONS_DIR, vendored), path.join(schemas, original));
+  }
+  fs.appendFileSync(path.join(schemas, VENDORED_SCHEMAS[0][1]), " ");
+  const watched = [CATALOG_FILE, ...VENDORED_SCHEMAS.map(([vendored]) => path.join(DEFINITIONS_DIR, vendored))];
+  const snapshot = (): string[] => watched.map((file) => fs.readFileSync(file, "utf-8"));
+  const before = snapshot();
+
+  const exitCode = withEnv({ NEORADAR_CLIENT_DIR: path.join(root, "client"), NEORADAR_SCHEMAS_DIR: schemas }, () => main(["--check"]));
+
+  assert.equal(exitCode, 1);
+  assert.deepEqual(snapshot(), before);
 });
