@@ -67,7 +67,7 @@ A file called config.json is also placed at the root of the environment. Edit th
 
 The conversion will now start, and you may be prompted with several questions, starting with a confirmation of what it will overwrite (there is no `--yes` flag). In case of errors, a log file will be created in the current working directory called neoradar-cli.log
 
-Besides the package, `convert` writes `server-dataset.json` at the root of the environment, next to `package/`. It is what `@server` imports (`neoradar-server import-vacc -vacc <namespace> -dataset server-dataset.json`), it carries `pathRules.json`, `runwayPreferences.json`, holds and altimetry when the environment has them, and it is never part of the distributed package. `convert` refuses to run if a licensed `airways.db` sits anywhere under `package/`.
+Besides the package, `convert` writes `server-dataset.json` at the root of the environment, next to `package/`. It reaches the server through `neoradar-cli push-dataset` (see below), or `@server` imports it on the host (`neoradar-server import-vacc -vacc <namespace> -dataset server-dataset.json`). It carries `pathRules.json`, `runwayPreferences.json`, holds and altimetry when the environment has them, and it is never part of the distributed package. `convert` refuses to run if a licensed `airways.db` sits anywhere under `package/`.
 
 ### Pushing the server dataset
 
