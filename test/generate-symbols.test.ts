@@ -6,6 +6,7 @@ import path from "node:path";
 
 import { defaultAtlasOutput, generateAtlas } from "../src/commands/atlas-generator";
 import { convertAtlasFolder } from "../src/commands/convert";
+import { buildProgram } from "../src/program";
 
 const ONE_PIXEL_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
@@ -51,4 +52,53 @@ test("the default atlas output is beside the input folder, never inside it", () 
 
   assert.equal(output, path.resolve("some", "env", "symbols-atlas"));
   assert.ok(!output.startsWith(input + path.sep), "an output inside the input would be packed on the next run");
+});
+
+// A packer that never calls back must fail the test, not hang it.
+function within<T>(promise: Promise<T>): Promise<T> {
+  return Promise.race([promise, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("never settled")), 5000).unref())]);
+}
+
+test("a corrupt PNG fails generateAtlas and names the file", async () => {
+  const root = symbolsEnvironment();
+  fs.writeFileSync(path.join(root, "symbols", "bad.png"), "notpng");
+
+  await assert.rejects(within(generateAtlas(path.join(root, "symbols"))), /bad\.png/);
+});
+
+test("a corrupt PNG fails convertAtlasFolder", async () => {
+  const root = symbolsEnvironment();
+  fs.writeFileSync(path.join(root, "symbols", "bad.png"), "notpng");
+
+  await assert.rejects(within(convertAtlasFolder(root)), /bad\.png/);
+});
+
+test("a folder holding only a corrupt PNG fails rather than writing nothing", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-symbols-"));
+  fs.mkdirSync(path.join(root, "symbols"));
+  fs.writeFileSync(path.join(root, "symbols", "bad.png"), "notpng");
+
+  await assert.rejects(within(generateAtlas(path.join(root, "symbols"))), /bad\.png/);
+});
+
+test("a missing or empty input folder fails generateAtlas", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-symbols-"));
+  fs.mkdirSync(path.join(root, "empty"));
+
+  await assert.rejects(within(generateAtlas(path.join(root, "missing"))), /does not exist/);
+  await assert.rejects(within(generateAtlas(path.join(root, "empty"))), /No PNG files/);
+});
+
+test("generate-symbols on a missing folder exits non-zero", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-symbols-"));
+  const before = process.exitCode;
+  process.exitCode = undefined;
+
+  try {
+    await buildProgram().parseAsync(["node", "neoradar-cli", "generate-symbols", path.join(root, "missing")]);
+
+    assert.equal(process.exitCode, 1);
+  } finally {
+    process.exitCode = before;
+  }
 });

@@ -201,7 +201,7 @@ const convertAtlasFolder = async (packagePath) => {
     }
     catch (error) {
         spinner.fail("Atlas generation failed.");
-        console.error("Atlas generation failed:", error);
+        throw error;
     }
 };
 exports.convertAtlasFolder = convertAtlasFolder;
@@ -273,7 +273,14 @@ const convert = async (packagePath, skipProfiles, timezone) => {
     if (!skipProfiles) {
         await convertASRFolder(packagePath);
     }
-    await (0, exports.convertAtlasFolder)(packagePath);
+    try {
+        await (0, exports.convertAtlasFolder)(packagePath);
+    }
+    catch (error) {
+        console.error(`Conversion stopped: the symbol atlas failed. ${error instanceof Error ? error.message : String(error)}`);
+        process.exitCode = 1;
+        return;
+    }
     const parsedAtcData = await atc_data_parser_1.atcData.parseAtcdata(packagePath, eseResult?.parsedEse);
     // Running the indexer after conversion
     await (0, indexer_1.indexer)(packagePath, true);

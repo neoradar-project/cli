@@ -199,8 +199,13 @@ export function buildProgram(runners: PathCommandRunners = pathCommandRunners): 
     .command("generate-symbols <inputFolder>")
     .description("Generate symbol texture atlas from PNG files in a folder")
     .option("-o, --output <dir>", "Output directory for atlas files (defaults to a folder named after the input folder with -atlas added, beside it, so convert never packs it)")
-    .action((inputFolder: string, options: { output?: string }) => {
-      generateAtlas(inputFolder, options.output);
+    .action(async (inputFolder: string, options: { output?: string }) => {
+      try {
+        await generateAtlas(inputFolder, options.output);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
     });
 
   program
