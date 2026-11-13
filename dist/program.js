@@ -185,10 +185,10 @@ function buildProgram(runners = exports.pathCommandRunners) {
     program
         .command("build-airways")
         .description("Build an SQLite airways database from EuroScope airway.txt and isec.txt files. " +
-        "airways.db is a licensed, server-only artifact (Navigraph-derived) — it must never be placed in a package's " +
-        "datasets/ directory, since `distribute` will warn and strip it out if found there anyway.")
+        "airways.db is a licensed, server-only artifact (Navigraph-derived). It must never be placed anywhere under a package's " +
+        "package/ directory: `distribute` and `convert` refuse to run while one is there.")
         .argument("<navDataPath>", "Path to a directory containing airway.txt and isec.txt")
-        .option("-o, --output <file>", "Output .db path, defaults to <navDataPath>/server-artifacts/airways.db — keep this outside of package/, it is uploaded privately to the server, not shipped to end users")
+        .option("-o, --output <file>", "Output .db path, defaults to <navDataPath>/server-artifacts/airways.db. Keep this outside of package/, it is uploaded privately to the server, not shipped to end users")
         .action((navDataPath, options) => {
         (0, build_airways_1.buildAirwaysCommand)(navDataPath, options.output).catch((err) => {
             console.error(err.message);
