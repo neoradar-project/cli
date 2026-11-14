@@ -71,9 +71,9 @@ function buildProgram(runners = exports.pathCommandRunners) {
     });
     program
         .command("topsky-convert")
-        .description("Converts the TopSky data files in topsky/ to package datasets: maps, the MSA surface, the areas, the runway STCA regions and the raw video blocks")
+        .description("Converts the TopSky data files in topsky/ to package datasets: maps, the MSA surface, the areas and the raw video blocks")
         .argument("[path]", "Path to the package environment or built package, defaults to current directory")
-        .option("--only <string>", "Comma-separated stages to run: maps, msaw, areas, stca, radars")
+        .option("--only <string>", "Comma-separated stages to run: maps, msaw, areas, radars")
         .option("--timezone <string>", "IANA zone the area schedules fold into, defaults to this machine's")
         .action((packagePath, options) => {
         runners.convertTopsky(packagePath || process.cwd(), { only: options.only, timezone: options.timezone });

@@ -12,7 +12,7 @@ paths:
 `src/commands/converter/topsky/` turns a vAcc's TopSky DATA files into package datasets. The spec
 is `@client` `docs/roadmap/safety-nets-plan.md` § 9.4, and § 9.7 there says which client code
 reads each output. Two entry points, one pipeline (`runTopSkyPipeline`): `topsky-convert
-<packagePath> [--only maps,msaw,areas,stca,radars] [--timezone <IANA>]` runs it alone and touches
+<packagePath> [--only maps,msaw,areas,radars] [--timezone <IANA>]` runs it alone and touches
 nothing else but the sector-file item rows a map reaches into (see the zero-use grammar in `topsky-maps.md`); `convert` runs it after the ESE step and BEFORE the indexer, and skips it quietly
 when `topsky/` is absent, as it does for `ASRs/`.
 
@@ -26,7 +26,7 @@ insensitive (`KNOWN_FILES` in `index.ts`):
 | `TopSkyMaps.txt`, `TopSkyMapsLocal.txt` | `topsky-maps.ts` | `datasets/maps/<slug>.geojson` per map `FOLDER`, named as written (`Release/Delegation Lines` is `maps/release-delegation-lines`); `maps/auto` for the maps with an `ACTIVE` line and no `FOLDER`; every map of `TopSkyMapsLocal.txt` in `maps/local`, named `LMAPS` |
 | `TopSkyMSAW.txt` | `topsky-msaw.ts` | `datasets/msaw.geojson` |
 | `TopSkyAreas.txt` | `topsky-areas.ts` | `datasets/areas.geojson`, a map layer (`origin` kind `topsky-areas` and an `items` table ahead of the features): each area an item `area-<slug>` whose `showWhen` is the area active or pre-active, `["OR", [["has", "activeAreas", entry], ["has", "preActiveAreas", entry]]]`, and its `preActiveS` from `TIMES`, else the category's `CATEGORYDEF_TIMES`, else `Areas_PreActiveTime`, and its `display`: the look while active (type 1 to 5 `Active_Map_Type_N`, 1F to 5F over `Active_RD_Infill_Map` in the 50 percent hatch, T its `CATEGORYDEF`, whose fill patterns are hatches as a map's are) and while pre-active (`Preactive_Map`, or the `CATEGORYDEF`'s pre-active fields), and what TopSky's reduced label shows (the `Areas_Label_*` settings with TopSky 2.6's defaults for the `Setup_COOPANS` in use, else the category's `CATEGORYDEF_LABEL`). The file carries the label font, `Active_Text_Map`, `Preactive_Text_Map` and `Areas_AUP_UserText`. An area writes no `lineStyle` of its own: the client's area display draws it, and the map layer keeps only its Map Edit row |
-| `TopSkySTCA.txt` | `topsky-stca.ts` | `datasets/stca-runways.json`, only when the file exists |
+| `TopSkySTCA.txt` | none | nothing; recognised and skipped with one warning (`NOT_CONVERTED_FILES` in `index.ts`) telling the author to write the approach regions in `policy.json` `safetyNets.stca.finalApproach` and `.parallel`, and each no transgression zone as a `zones.geojson` tag, which is all the client reads |
 | `TopSkyRadars.txt` | `topsky-radars.ts` | a `rawVideo` block on the matching station of `datasets/radars.json` |
 | `TopSkySettings.txt`, `TopSkySettingsLocal.txt` | `topsky-settings.ts` | nothing of their own; the maps stage reads its colours from them, and the areas stage `HTTP_AUP_URL`, which `convert` writes into `server-dataset.json` (a plugin-relative path is warned about and dropped; `HTTP_Areas_Remote_URL` is not read, remote activation is not built) |
 | `TopSkySymbols.txt` | none | nothing of its own; a map's `SYMBOL` naming one of TopSky's symbol types is drawn from it |

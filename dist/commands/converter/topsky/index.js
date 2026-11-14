@@ -22,10 +22,9 @@ const layer_file_1 = require("../../../helper/layer-file");
 const topsky_radars_1 = require("./topsky-radars");
 const topsky_settings_1 = require("./topsky-settings");
 const topsky_symbols_1 = require("./topsky-symbols");
-const topsky_stca_1 = require("./topsky-stca");
 exports.TOPSKY_FOLDER = "topsky";
 // The pipeline stages, which are also the values --only takes.
-exports.TOPSKY_STAGES = ["maps", "msaw", "areas", "stca", "radars"];
+exports.TOPSKY_STAGES = ["maps", "msaw", "areas", "radars"];
 // A manual activation override file makes the plugin warn its user of a non-standard setup, so a
 // package build that merged one silently would ship a picture no other controller sees. The same
 // refusal posture assertNoLicensedArtifacts takes.
@@ -40,12 +39,16 @@ const KNOWN_FILES = {
     "topskymapslocal.txt": "maps",
     "topskymsaw.txt": "msaw",
     "topskyareas.txt": "areas",
-    "topskystca.txt": "stca",
     "topskyradars.txt": "radars",
     "topskyairspace.txt": null,
     "topskysettings.txt": null,
     "topskysettingslocal.txt": null,
     "topskysymbols.txt": null,
+};
+// TopSky files the pipeline recognises and does not convert, each with what the author is told
+// in place of a dataset.
+const NOT_CONVERTED_FILES = {
+    "topskystca.txt": "NeoRadar does not read it. Author the STCA approach regions in policy.json safetyNets.stca.finalApproach and .parallel, and each no transgression zone as a zones.geojson tag the operation's ntzZoneTag names",
 };
 function defaultTimezone() {
     try {
@@ -152,6 +155,11 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
     const topSkySymbols = wants(options, "maps") ? readTopSkySymbols(folder, entries) : {};
     for (const entry of entries) {
         const lower = entry.toLowerCase();
+        if (lower in NOT_CONVERTED_FILES) {
+            spinner?.warn(`${entry} skipped: ${NOT_CONVERTED_FILES[lower]}.`);
+            result.files.push({ file: entry, stage: "skipped", parsed: 0, written: 0 });
+            continue;
+        }
         if (!(lower in KNOWN_FILES)) {
             if (lower.endsWith(".txt")) {
                 spinner?.warn(`Unknown TopSky file ${entry}, skipped. Known: ${Object.keys(KNOWN_FILES).join(", ")}`);
@@ -200,15 +208,6 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
                 result.files.push({ file: entry, stage, parsed: parsed.counts.areas, written: parsed.counts.areas });
                 result.areaSources = areaSourcesOf(settings);
                 spinner?.info(`Areas: ${parsed.counts.areas} areas, ${parsed.counts.circles} circles, ${parsed.counts.withAup} on the AUP feed, ${parsed.counts.withSchedules} scheduled, ${parsed.counts.foldedSchedules} schedules folded into ${options.timezone}, ${parsed.counts.partialSchedules} left as UTC.`);
-                break;
-            }
-            case "stca": {
-                const parsed = (0, topsky_stca_1.parseStcaRunways)(entry, content);
-                const count = parsed.finalApproaches.length + parsed.parallelOperations.length;
-                const filePath = write(path_1.default.join(datasetsPath, topsky_stca_1.STCA_RUNWAYS_DATASET_FILE), (0, topsky_stca_1.buildStcaRunwaysDataset)(parsed));
-                result.written.push(filePath);
-                result.files.push({ file: entry, stage, parsed: count, written: count });
-                spinner?.info(`STCA: ${parsed.finalApproaches.length} final approach corridors, ${parsed.parallelOperations.length} parallel operations.`);
                 break;
             }
             case "radars": {
@@ -264,7 +263,6 @@ function topSkyOutputNames() {
     return [
         `datasets/${topsky_msaw_1.MSAW_DATASET_FILE}`,
         `datasets/${topsky_areas_1.AREAS_DATASET_FILE}`,
-        `datasets/${topsky_stca_1.STCA_RUNWAYS_DATASET_FILE}`,
         `the rawVideo blocks in datasets/${radars_1.RADARS_DATASET_FILE}`,
         `one datasets/${layer_file_1.MAPS_FOLDER}/<folder>.geojson per TopSky map folder`,
         "the includes and listed of the sector-file items a TopSky map names, in their datasets/<layer>.geojson",
