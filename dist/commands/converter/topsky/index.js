@@ -48,7 +48,7 @@ const KNOWN_FILES = {
 // TopSky files the pipeline recognises and does not convert, each with what the author is told
 // in place of a dataset.
 const NOT_CONVERTED_FILES = {
-    "topskystca.txt": "NeoRadar does not read it. Author the STCA approach regions in policy.json safetyNets.stca.finalApproach and .parallel, and each no transgression zone as a zones.geojson tag the operation's ntzZoneTag names",
+    "topskystca.txt": "NeoRadar does not read it. The client generates the STCA approach regions from the runway ends policy.json runwayMonitoring resolves: safetyNets.stca.finalApproach turns on a corridor behind every monitored landing end with system-wide values, .parallel names the runway pairs worked at the same time, and a no transgression zone is a zones.geojson zone carrying the tag its pair's ntzZoneTag names",
 };
 function defaultTimezone() {
     try {
@@ -156,6 +156,8 @@ async function runTopSkyPipeline(packageEnvironmentPath, options) {
     for (const entry of entries) {
         const lower = entry.toLowerCase();
         if (lower in NOT_CONVERTED_FILES) {
+            // A file-level finding has no line, so it logs line 0 as readRadars does.
+            (0, logger_1.logTopSkyParsingWarning)(entry, 0, "", `skipped: ${NOT_CONVERTED_FILES[lower]}`);
             spinner?.warn(`${entry} skipped: ${NOT_CONVERTED_FILES[lower]}.`);
             result.files.push({ file: entry, stage: "skipped", parsed: 0, written: 0 });
             continue;

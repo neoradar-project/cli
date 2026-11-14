@@ -1,9 +1,11 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Ora } from "ora";
+
+import logger from "../src/helper/logger";
 
 import { runTopSkyPipeline, TOPSKY_FOLDER } from "../src/commands/converter/topsky";
 import { parseStages } from "../src/commands/convert-topsky";
@@ -81,20 +83,26 @@ test("an unknown TopSky file is skipped rather than read as a maps file", async 
   }
 });
 
-test("TopSkySTCA.txt writes nothing and tells the author where NeoRadar's STCA regions are authored", async () => {
+test("TopSkySTCA.txt writes nothing, logs one counted warning and tells the author how NeoRadar builds its STCA regions", async () => {
   const root = environment({ "TopSkySTCA.txt": "FINALAPP:EGLL:27L\n" });
   const warnings: string[] = [];
   const spinner = { info() {}, warn: (text?: string) => void warnings.push(text ?? "") } as unknown as Ora;
+  const logged = mock.method(logger, "warn", () => logger);
   try {
     const result = await runTopSkyPipeline(root, { timezone: "UTC", spinner });
+    const logLines = logged.mock.calls.map((call) => String(call.arguments[0]));
 
     assert.equal(result.ran, true);
     assert.deepEqual(result.written, []);
     assert.deepEqual(fs.readdirSync(path.join(root, "package", "datasets")), []);
     assert.equal(result.files[0].stage, "skipped");
+    assert.equal(result.warnings, 1);
+    assert.equal(logLines.length, 1);
+    assert.match(logLines[0], /TopSkySTCA\.txt:0: skipped: NeoRadar does not read it\. .*runwayMonitoring.*safetyNets\.stca\.finalApproach.*\.parallel.*ntzZoneTag/);
     assert.equal(warnings.length, 1);
-    assert.match(warnings[0], /^TopSkySTCA\.txt skipped: .*policy\.json safetyNets\.stca\.finalApproach and \.parallel/);
+    assert.match(warnings[0], /^TopSkySTCA\.txt skipped: NeoRadar does not read it\. The client generates the STCA approach regions/);
   } finally {
+    logged.mock.restore();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
