@@ -1,7 +1,7 @@
 {
     "source": {
         "repo": "@client",
-        "commit": "develop 7ada3e6a",
+        "commit": "wave/ba18-type 4a1d2411",
         "files": "src/NeoRadar.Core/**/*Expressions.cs, the ExpressionVariableInfo rows whose context is DataType.Aircraft (ExpressionCatalog.Contributions)",
         "note": "The keys a radar label tag item may name. test/es-tags-tables.test.ts compares this list with @client when it resolves."
     },
@@ -108,13 +108,6 @@
             "key": "callsign",
             "title": "Callsign",
             "description": "Aircraft callsign",
-            "group": "Aircraft",
-            "valueType": "String"
-        },
-        {
-            "key": "type",
-            "title": "Type",
-            "description": "Aircraft type",
             "group": "Aircraft",
             "valueType": "String"
         },
