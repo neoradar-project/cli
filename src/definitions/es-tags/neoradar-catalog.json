@@ -1,7 +1,7 @@
 {
  "source": {
   "repo": "@client",
-  "commit": "wave/ba18-type 4a1d2411",
+  "commit": "wave/ba18 2e4bc48d",
   "files": "src/NeoRadar.Core/**/*Expressions.cs, the ExpressionVariableInfo rows whose context is DataType.Aircraft (ExpressionCatalog.Contributions)",
   "note": "The keys a radar label tag item may name. test/es-tags-tables.test.ts compares this list with @client when it resolves."
  },
@@ -1374,21 +1374,21 @@
   {
    "key": "transitionAltitude",
    "title": "Transition altitude",
-   "description": "Profile transition altitude (feet)",
+   "description": "Transition altitude (ft) of the profile the tag's view shows; a list or a net reads the main window's. No vAcc area's is read here: altitudeIsQnh follows those",
    "group": "Computed",
    "valueType": "Int"
   },
   {
    "key": "gndFilterOn",
    "title": "GND filter on",
-   "description": "The active profile's GND filter toggle is on",
+   "description": "The GND filter toggle is on in the profile the tag's view shows; a list or a net reads the main window's",
    "group": "Computed",
    "valueType": "Bool"
   },
   {
    "key": "primFilterOn",
    "title": "PRIM filter on",
-   "description": "The active profile's PRIM filter toggle is on",
+   "description": "The PRIM filter toggle is on in the profile the tag's view shows; a list or a net reads the main window's",
    "group": "Computed",
    "valueType": "Bool"
   },
@@ -1465,14 +1465,14 @@
   {
    "key": "isArrival",
    "title": "Is arrival",
-   "description": "Arriving at a station airport",
+   "description": "The plan says arriving at a station airport; the aircraft's position is not checked",
    "group": "Computed",
    "valueType": "Bool"
   },
   {
    "key": "isDeparture",
    "title": "Is departure",
-   "description": "Departing from a station airport",
+   "description": "The plan says departing from a station airport; the aircraft's position is not checked",
    "group": "Computed",
    "valueType": "Bool"
   },
@@ -1486,14 +1486,14 @@
   {
    "key": "isMyArrival",
    "title": "Is my arrival",
-   "description": "Arrival at one of my airports",
+   "description": "The plan says arrival at one of my airports; the aircraft's position is not checked",
    "group": "Computed",
    "valueType": "Bool"
   },
   {
    "key": "isMyDeparture",
    "title": "Is my departure",
-   "description": "Departure from one of my airports",
+   "description": "The plan says departure from one of my airports; the aircraft's position is not checked",
    "group": "Computed",
    "valueType": "Bool"
   },
@@ -1713,6 +1713,13 @@
    "description": "Assigned vertical rate in hundreds of ft/min, two digits, as the TopSky ARC item: - suffix for a maximum, = for an exact rate, no suffix for a minimum (the default); blank when it rounds to zero",
    "group": "Computed",
    "valueType": "String"
+  },
+  {
+   "key": "altitudeIsQnh",
+   "title": "Altitude is QNH",
+   "description": "1 when computedAltitude shows the QNH altitude, 0 when it shows the pressure altitude: QNH at or below the transition altitude of a vAcc area holding the aircraft, else of the profile the tag's view shows",
+   "group": "Computed",
+   "valueType": "Bool"
   },
   {
    "key": "isLost",
