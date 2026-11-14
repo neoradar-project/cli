@@ -21,16 +21,11 @@ import { mergeRawVideo, parseTopSkyRadars } from "./topsky-radars";
 import { emptySettings, parseSettings, TopSkySettings } from "./topsky-settings";
 import { MapSymbol, parseTopSkySymbols } from "./topsky-symbols";
 import { AreaActivationSources } from "../../../helper/server-dataset";
-import {
-  buildStcaRunwaysDataset,
-  parseStcaRunways,
-  STCA_RUNWAYS_DATASET_FILE,
-} from "./topsky-stca";
 
 export const TOPSKY_FOLDER = "topsky";
 
 // The pipeline stages, which are also the values --only takes.
-export const TOPSKY_STAGES = ["maps", "msaw", "areas", "stca", "radars"] as const;
+export const TOPSKY_STAGES = ["maps", "msaw", "areas", "radars"] as const;
 export type TopSkyStage = (typeof TOPSKY_STAGES)[number];
 
 // A manual activation override file makes the plugin warn its user of a non-standard setup, so a
@@ -49,12 +44,18 @@ const KNOWN_FILES: Record<string, TopSkyStage | null> = {
   "topskymapslocal.txt": "maps",
   "topskymsaw.txt": "msaw",
   "topskyareas.txt": "areas",
-  "topskystca.txt": "stca",
   "topskyradars.txt": "radars",
   "topskyairspace.txt": null,
   "topskysettings.txt": null,
   "topskysettingslocal.txt": null,
   "topskysymbols.txt": null,
+};
+
+// TopSky files the pipeline recognises and does not convert, each with what the author is told
+// in place of a dataset.
+const NOT_CONVERTED_FILES: Record<string, string> = {
+  "topskystca.txt":
+    "NeoRadar does not read it. The client generates the STCA approach regions from the runway ends policy.json runwayMonitoring resolves: safetyNets.stca.finalApproach turns on a corridor behind every monitored landing end with system-wide values, .parallel names the runway pairs worked at the same time, and a no transgression zone is a zones.geojson zone carrying the tag its pair's ntzZoneTag names",
 };
 
 export interface TopSkyFileCount {
@@ -225,6 +226,13 @@ export async function runTopSkyPipeline(
 
   for (const entry of entries) {
     const lower = entry.toLowerCase();
+    if (lower in NOT_CONVERTED_FILES) {
+      // A file-level finding has no line, so it logs line 0 as readRadars does.
+      logTopSkyParsingWarning(entry, 0, "", `skipped: ${NOT_CONVERTED_FILES[lower]}`);
+      spinner?.warn(`${entry} skipped: ${NOT_CONVERTED_FILES[lower]}.`);
+      result.files.push({ file: entry, stage: "skipped", parsed: 0, written: 0 });
+      continue;
+    }
     if (!(lower in KNOWN_FILES)) {
       if (lower.endsWith(".txt")) {
         spinner?.warn(`Unknown TopSky file ${entry}, skipped. Known: ${Object.keys(KNOWN_FILES).join(", ")}`);
@@ -278,20 +286,6 @@ export async function runTopSkyPipeline(
         result.areaSources = areaSourcesOf(settings);
         spinner?.info(
           `Areas: ${parsed.counts.areas} areas, ${parsed.counts.circles} circles, ${parsed.counts.withAup} on the AUP feed, ${parsed.counts.withSchedules} scheduled, ${parsed.counts.foldedSchedules} schedules folded into ${options.timezone}, ${parsed.counts.partialSchedules} left as UTC.`
-        );
-        break;
-      }
-      case "stca": {
-        const parsed = parseStcaRunways(entry, content);
-        const count = parsed.finalApproaches.length + parsed.parallelOperations.length;
-        const filePath = write(
-          path.join(datasetsPath, STCA_RUNWAYS_DATASET_FILE),
-          buildStcaRunwaysDataset(parsed)
-        );
-        result.written.push(filePath);
-        result.files.push({ file: entry, stage, parsed: count, written: count });
-        spinner?.info(
-          `STCA: ${parsed.finalApproaches.length} final approach corridors, ${parsed.parallelOperations.length} parallel operations.`
         );
         break;
       }
@@ -363,7 +357,6 @@ export function topSkyOutputNames(): string[] {
   return [
     `datasets/${MSAW_DATASET_FILE}`,
     `datasets/${AREAS_DATASET_FILE}`,
-    `datasets/${STCA_RUNWAYS_DATASET_FILE}`,
     `the rawVideo blocks in datasets/${RADARS_DATASET_FILE}`,
     `one datasets/${MAPS_FOLDER}/<folder>.geojson per TopSky map folder`,
     "the includes and listed of the sector-file items a TopSky map names, in their datasets/<layer>.geojson",
