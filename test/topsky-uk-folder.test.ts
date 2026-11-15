@@ -32,14 +32,43 @@ function read(name: string): string {
   return fs.readFileSync(path.join(FOLDER!, name), "utf8");
 }
 
-// An independent scan of the record lines: what the parser must find, counted without it.
+// An independent scan of the record lines: what the parser must find, counted without it. It reads
+// a line as the lexer does (a comment opens at a line start or after whitespace; the keyword is
+// case-insensitive; the first of ":" or "," separates trimmed fields) and counts a record only when
+// its declared arity matches, which is what the parser needs to accept it. Geometry the parser can
+// still drop (a self-crossing ring, an unreadable coordinate) is not scanned; the UK file has none,
+// and the equality below would show it if it did.
+function recordFields(raw: string): string[] {
+  let text = raw.trim();
+  for (let at = raw.indexOf("//"); at >= 0; at = raw.indexOf("//", at + 2)) {
+    if (at === 0 || /\s/.test(raw[at - 1])) {
+      text = raw.slice(0, at).trim();
+      break;
+    }
+  }
+  if (!text) return [];
+  const colon = text.indexOf(":");
+  const comma = text.indexOf(",");
+  if (colon < 0 && comma < 0) return [text];
+  const separator = colon >= 0 && (comma < 0 || colon < comma) ? ":" : ",";
+  return text.split(separator).map((field) => field.trim());
+}
+
 function expectedMsawCounts(content: string): { polygons: number; circles: number; gridCells: number } {
   const expected = { polygons: 0, circles: 0, gridCells: 0 };
   for (const raw of content.split(/\r?\n/)) {
-    const record = raw.split("//")[0].trim();
-    if (record.startsWith("P:")) expected.polygons++;
-    else if (record.startsWith("C:")) expected.circles++;
-    else if (record.startsWith("L:")) expected.gridCells += Number(record.split(":")[5]);
+    const fields = recordFields(raw);
+    if (fields.length === 0) continue;
+    const keyword = fields[0].toUpperCase();
+    if (keyword === "P") {
+      const vertices = Number(fields[1]);
+      if (vertices >= 3 && fields.length === 3 + vertices * 2) expected.polygons++;
+    } else if (keyword === "C") {
+      if (fields.length === 5) expected.circles++;
+    } else if (keyword === "L") {
+      const cells = Number(fields[5]);
+      if (cells >= 1 && fields.length === 6 + cells) expected.gridCells += cells;
+    }
   }
   return expected;
 }
@@ -63,12 +92,24 @@ test("the UK MSAW file yields one feature per polygon, circle and grid cell its 
   assertMsawMatchesItsRecords(read("TopSkyMSAW.txt"));
 });
 
-test("the MSAW counts follow the file when a polygon is added", { skip: !HAVE_FOLDER }, () => {
+test("the MSAW counts follow the file when records are added, commented out or blank", { skip: !HAVE_FOLDER }, () => {
   const original = read("TopSkyMSAW.txt");
-  const grown = `${original}\nP:4:51.0:-1.0:51.0:-0.9:51.1:-0.9:51.1:-1.0:2500\n`;
+  const record = "P:4:51.0:-1.0:51.0:-0.9:51.1:-0.9:51.1:-1.0:2500";
+  const before = parseMsaw("TopSkyMSAW.txt", original).counts.polygons;
 
-  assert.equal(expectedMsawCounts(grown).polygons, expectedMsawCounts(original).polygons + 1);
-  assertMsawMatchesItsRecords(grown);
+  const cases: Array<[string, string, number]> = [
+    ["a valid polygon", record, 1],
+    ["a commented-out polygon", `// ${record}`, 0],
+    ["a polygon with a trailing comment", `${record} // a note`, 1],
+    ["a blank line", "", 0],
+    ["a lower-case record", record.toLowerCase(), 1],
+  ];
+  for (const [label, line, added] of cases) {
+    const grown = `${original}\n${line}\n`;
+    assert.equal(expectedMsawCounts(grown).polygons, expectedMsawCounts(original).polygons + added, `scan: ${label}`);
+    assert.equal(parseMsaw("TopSkyMSAW.txt", grown).counts.polygons, before + added, `parser: ${label}`);
+    assertMsawMatchesItsRecords(grown);
+  }
 });
 
 test("the UK areas file yields its 342 areas, 320 of them on the AUP feed", { skip: !HAVE_FOLDER }, () => {
