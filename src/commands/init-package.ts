@@ -78,8 +78,6 @@ const createOtherDirectories = (packageDirectory: string) => {
 export const initPackage = async (
   packageDirectory: string,
   name: string,
-  latitude: number | undefined,
-  longitude: number | undefined,
   namespace: string | undefined,
   download: DownloadBasePackage = downloadFromGitHub
 ) => {
@@ -99,7 +97,7 @@ export const initPackage = async (
   const stagingDirectory = fs.mkdtempSync(path.join(path.dirname(resolvedDirectory), `.${path.basename(resolvedDirectory)}-init-`));
 
   try {
-    await populatePackage(stagingDirectory, name, latitude, longitude, namespace, download, spinner);
+    await populatePackage(stagingDirectory, name, namespace, download, spinner);
     fs.renameSync(stagingDirectory, resolvedDirectory);
   } catch (error) {
     spinner.stop();
@@ -115,8 +113,6 @@ export const initPackage = async (
 const populatePackage = async (
   stagingDirectory: string,
   name: string,
-  latitude: number | undefined,
-  longitude: number | undefined,
   namespace: string | undefined,
   download: DownloadBasePackage,
   spinner: Ora
