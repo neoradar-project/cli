@@ -15,7 +15,6 @@ interface StpItem {
 
 interface StpFile {
   name: string;
-  type: string;
   updatedAt: string;
   map: {
     center: {
@@ -197,7 +196,6 @@ class AsrFolderConverter {
 
     return {
       name: parse(filename).name,
-      type: "profile",
       updatedAt: new Date().toISOString(),
       map: {
         center: centerPoint || { x: 0, y: 0 },
