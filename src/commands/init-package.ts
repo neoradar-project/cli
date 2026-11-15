@@ -8,7 +8,6 @@ import path from "path";
 import { getCurrentAiracCycle } from "../utils";
 import { defaultPackageConfig } from "../definitions/package-config";
 import ora, { Ora } from "ora";
-import { toMercator } from "@turf/turf";
 import { assertSafeNamespace, sanitiseSegment } from "../helper/path-safety";
 
 export interface BasePackageDownload {
@@ -93,8 +92,6 @@ const resolveNamespace = (name: string, namespace: string | undefined): string =
 export const initPackage = async (
   packageDirectory: string,
   name: string,
-  latitude: number | undefined,
-  longitude: number | undefined,
   namespace: string | undefined,
   download: DownloadBasePackage = downloadFromGitHub
 ) => {
@@ -116,7 +113,7 @@ export const initPackage = async (
   const stagingDirectory = fs.mkdtempSync(path.join(path.dirname(resolvedDirectory), `.${path.basename(resolvedDirectory)}-init-`));
 
   try {
-    await populatePackage(stagingDirectory, name, latitude, longitude, namespace, download, spinner);
+    await populatePackage(stagingDirectory, name, namespace, download, spinner);
     fs.renameSync(stagingDirectory, resolvedDirectory);
   } catch (error) {
     spinner.stop();
@@ -132,8 +129,6 @@ export const initPackage = async (
 const populatePackage = async (
   stagingDirectory: string,
   name: string,
-  latitude: number | undefined,
-  longitude: number | undefined,
   namespace: string | undefined,
   download: DownloadBasePackage,
   spinner: Ora
@@ -165,15 +160,8 @@ const populatePackage = async (
     name.toUpperCase().replace(/\s+/g, "_") +
     "_" +
     getCurrentAiracCycle();
-  packageJson.basePackageVersion = basePackageVersion;
   packageJson.namespace = resolveNamespace(name, namespace);
   spinner.info(`Package namespace: ${packageJson.namespace}`);
-
-  // Convert lat and lon to mercator coordinates if provided
-  if (latitude !== undefined && longitude !== undefined) {
-    const [mercatorX, mercatorY] = toMercator([longitude, latitude]);
-    packageJson.centerPoint = [mercatorX, mercatorY];
-  }
 
   // Write the updated manifest.json back to the file
   fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));

@@ -28,7 +28,7 @@ test("a failed download leaves no package folder and surfaces the error", async 
   const target = path.join(parent, "MyPackage");
 
   await assert.rejects(
-    initPackage(target, "My Package", undefined, undefined, undefined, async () => {
+    initPackage(target, "My Package", undefined, async () => {
       throw new Error("offline");
     }),
     /offline/
@@ -41,21 +41,43 @@ test("init succeeds on the retry after a failed download", async () => {
   const parent = scratch();
   const target = path.join(parent, "MyPackage");
   await assert.rejects(
-    initPackage(target, "My Package", undefined, undefined, undefined, async () => {
+    initPackage(target, "My Package", undefined, async () => {
       throw new Error("offline");
     })
   );
   const archive = await baseZip(scratch());
 
-  await initPackage(target, "My Package", undefined, undefined, "mypkg", async () => ({ version: "1.0.0", zip: archive }));
+  await initPackage(target, "My Package", "mypkg", async () => ({ version: "1.0.0", zip: archive }));
 
   const manifest = JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8"));
   assert.equal(manifest.namespace, "mypkg");
-  assert.equal(manifest.basePackageVersion, "1.0.0");
   assert.ok(fs.existsSync(path.join(target, "package", "systems", "lists.json")));
   for (const folder of ["sector_files", "euroscope_data", "icao_data", "ASRs"]) assert.ok(fs.existsSync(path.join(target, folder)), folder);
   assert.ok(fs.existsSync(path.join(target, "config.json")));
   assert.deepEqual(fs.readdirSync(parent), ["MyPackage"]);
+});
+
+// The client never read centerPoint; the manifest schema no longer offers it, so a package made now must not carry one.
+test("init writes no centerPoint", async () => {
+  const parent = scratch();
+  const target = path.join(parent, "MyPackage");
+  const archive = await baseZip(scratch());
+
+  await initPackage(target, "My Package", undefined, async () => ({ version: "1.0.0", zip: archive }));
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8"));
+  assert.equal("centerPoint" in manifest, false);
+});
+
+test("init writes no basePackageVersion, which nothing reads", async () => {
+  const parent = scratch();
+  const target = path.join(parent, "MyPackage");
+  const archive = await baseZip(scratch());
+
+  await initPackage(target, "My Package", undefined, async () => ({ version: "1.0.0", zip: archive }));
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8"));
+  assert.equal("basePackageVersion" in manifest, false);
 });
 
 const failingDownload = async (): Promise<never> => {
@@ -77,7 +99,7 @@ test("init on an existing folder rejects and leaves the folder as it was", async
   fs.mkdirSync(target);
   fs.writeFileSync(path.join(target, "mine.txt"), "keep");
 
-  await assert.rejects(initPackage(target, "My Package", undefined, undefined, undefined, failingDownload), /already exists/);
+  await assert.rejects(initPackage(target, "My Package", undefined, failingDownload), /already exists/);
 
   assert.deepEqual(fs.readdirSync(target), ["mine.txt"]);
 });
@@ -85,7 +107,7 @@ test("init on an existing folder rejects and leaves the folder as it was", async
 test("a failed init on a nested new path removes every folder it made", async () => {
   const parent = scratch();
 
-  await assert.rejects(initPackage(path.join(parent, "newparent", "sub", "pkg"), "pkg", undefined, undefined, undefined, failingDownload), /offline/);
+  await assert.rejects(initPackage(path.join(parent, "newparent", "sub", "pkg"), "pkg", undefined, failingDownload), /offline/);
 
   assert.deepEqual(fs.readdirSync(parent), []);
 });
@@ -94,7 +116,7 @@ test("a failed init keeps the folders that were already there", async () => {
   const parent = scratch();
   fs.mkdirSync(path.join(parent, "existing"));
 
-  await assert.rejects(initPackage(path.join(parent, "existing", "pkg"), "pkg", undefined, undefined, undefined, failingDownload), /offline/);
+  await assert.rejects(initPackage(path.join(parent, "existing", "pkg"), "pkg", undefined, failingDownload), /offline/);
 
   assert.deepEqual(fs.readdirSync(parent), ["existing"]);
   assert.deepEqual(fs.readdirSync(path.join(parent, "existing")), []);
@@ -106,7 +128,7 @@ test("a base package without manifest.json leaves nothing and the message names 
   const archive = await zipWithoutManifest(scratch());
 
   await assert.rejects(
-    initPackage(target, "My Package", undefined, undefined, undefined, async () => ({ version: "1.0.0", zip: archive })),
+    initPackage(target, "My Package", undefined, async () => ({ version: "1.0.0", zip: archive })),
     (error: Error) => error.message.includes(target) && !error.message.includes(".MyPackage-init-")
   );
 
@@ -131,7 +153,7 @@ async function initNamed(name: string, namespace: string | undefined): Promise<{
   const parent = scratch();
   const target = path.join(parent, "Pkg");
   const archive = await baseZip(scratch());
-  await initPackage(target, name, undefined, undefined, namespace, async () => ({ version: "1.0.0", zip: archive }));
+  await initPackage(target, name, namespace, async () => ({ version: "1.0.0", zip: archive }));
   return { parent, target };
 }
 
@@ -157,7 +179,7 @@ test("init_NameWithNothingSafeToKeep_RefusesAndCreatesNothing", async () => {
   const parent = scratch();
   const archive = await baseZip(scratch());
   await assert.rejects(
-    initPackage(path.join(parent, "Pkg"), "///", undefined, undefined, undefined, async () => ({ version: "1.0.0", zip: archive })),
+    initPackage(path.join(parent, "Pkg"), "///", undefined, async () => ({ version: "1.0.0", zip: archive })),
     /namespace/
   );
   assert.deepEqual(fs.readdirSync(parent), []);
@@ -168,7 +190,7 @@ test("init_ExplicitUnsafeNamespace_RefusesAndCreatesNothing", async () => {
     const parent = scratch();
     const archive = await baseZip(scratch());
     await assert.rejects(
-      initPackage(path.join(parent, "Pkg"), "Fine Name", undefined, undefined, namespace, async () => ({ version: "1.0.0", zip: archive })),
+      initPackage(path.join(parent, "Pkg"), "Fine Name", namespace, async () => ({ version: "1.0.0", zip: archive })),
       /namespace/,
       namespace
     );
@@ -189,4 +211,12 @@ test("init_DerivedNamespace_IsPrintedSoACollisionIsSeen", async () => {
     process.stderr.write = original;
   }
   assert.ok(lines.some((line) => line.includes("a_b") && /namespace/i.test(line)), lines.join("|"));
+});
+
+test("the init command offers no --lat or --lon, which fed only the deleted centerPoint", () => {
+  const init = buildProgram().commands.find((command) => command.name() === "init");
+
+  const flags = init!.options.map((option) => option.long);
+  assert.equal(flags.includes("--latitude"), false);
+  assert.equal(flags.includes("--longitude"), false);
 });
