@@ -13,10 +13,10 @@ function scratch(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-init-"));
 }
 
-async function baseZip(parent: string): Promise<Uint8Array> {
+async function baseZip(parent: string, manifest: object = { name: "base", version: "1.0.0" }): Promise<Uint8Array> {
   const source = path.join(parent, "zip-source");
   fs.mkdirSync(path.join(source, "base-package-abc", "systems"), { recursive: true });
-  fs.writeFileSync(path.join(source, "base-package-abc", "manifest.json"), JSON.stringify({ name: "base", version: "1.0.0" }));
+  fs.writeFileSync(path.join(source, "base-package-abc", "manifest.json"), JSON.stringify(manifest));
   fs.writeFileSync(path.join(source, "base-package-abc", "systems", "lists.json"), "{}");
   const archive = path.join(parent, "base.zip");
   await zip(source, archive);
@@ -57,16 +57,18 @@ test("init succeeds on the retry after a failed download", async () => {
   assert.deepEqual(fs.readdirSync(parent), ["MyPackage"]);
 });
 
-// The client never read centerPoint; the manifest schema no longer offers it, so a package made now must not carry one.
-test("init writes no centerPoint", async () => {
+// Base package 1.1.0 ships both; the client reads neither and tells the author of each, so a package made now carries neither.
+test("init writes no centerPoint and no empty lastActiveProfile, even from a base package that carries them", async () => {
   const parent = scratch();
   const target = path.join(parent, "MyPackage");
-  const archive = await baseZip(scratch());
+  const archive = await baseZip(scratch(), { name: "", version: "1.1.0", centerPoint: [847183.3480445864, -6195983.977450224], mapLayers: [], lastActiveProfile: "" });
 
-  await initPackage(target, "My Package", undefined, async () => ({ version: "1.0.0", zip: archive }));
+  await initPackage(target, "My Package", undefined, async () => ({ version: "1.1.0", zip: archive }));
 
   const manifest = JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8"));
   assert.equal("centerPoint" in manifest, false);
+  assert.equal("lastActiveProfile" in manifest, false);
+  assert.deepEqual(manifest.mapLayers, []);
 });
 
 test("init writes no basePackageVersion, which nothing reads", async () => {
