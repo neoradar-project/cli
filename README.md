@@ -31,9 +31,9 @@ Install the CLI tool: pnpm add -g github:neoradar-project/cli
 
 ### Creating the new environment
 
-Create a new package: `neoradar-cli init ./MyNewPackage --lat 42.000 --lon 1.000 --name LFXX_FULL_PACKAGE --namespace lfxx`
+Create a new package: `neoradar-cli init ./MyNewPackage --name LFXX_FULL_PACKAGE --namespace lfxx`
 
-Replace lat and lon with a latitude and longitude in decimal degree of a point that is roughly at the center of the area covered by your package. The first argument is your chosen output directory, and `--namespace` (short form `-s`) is a short, all character namespace name that will not change between versions of your package. It is the vAcc id the server serves the package's dataset under. `init` downloads the base package from the GitHub releases API, so it needs network access
+The first argument is your chosen output directory, and `--namespace` (short form `-s`) is a short, all character namespace name that will not change between versions of your package. It is the vAcc id the server serves the package's dataset under. `init` downloads the base package from the GitHub releases API, so it needs network access
 
 You will now be presented with a folder structure like below which includes:
 `ASRs`

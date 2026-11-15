@@ -85,7 +85,6 @@ export interface PackageManifest {
   namespace: string;
   description: string;
   fonts: { alias: string; src: string }[];
-  lastActiveProfile: string;
-  centerPoint: number[];
+  lastActiveProfile?: { mainProfile?: string; activeProfile?: string };
   mapLayers: PackageMapLayer[];
 }
