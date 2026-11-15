@@ -148,7 +148,6 @@ const populatePackage = async (
     name.toUpperCase().replace(/\s+/g, "_") +
     "_" +
     getCurrentAiracCycle();
-  packageJson.basePackageVersion = basePackageVersion;
   packageJson.namespace =
     namespace || name.toLowerCase().replace(/\s+/g, "_");
 

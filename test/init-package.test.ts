@@ -50,7 +50,6 @@ test("init succeeds on the retry after a failed download", async () => {
 
   const manifest = JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8"));
   assert.equal(manifest.namespace, "mypkg");
-  assert.equal(manifest.basePackageVersion, "1.0.0");
   assert.ok(fs.existsSync(path.join(target, "package", "systems", "lists.json")));
   for (const folder of ["sector_files", "euroscope_data", "icao_data", "ASRs"]) assert.ok(fs.existsSync(path.join(target, folder)), folder);
   assert.ok(fs.existsSync(path.join(target, "config.json")));
@@ -67,6 +66,17 @@ test("init writes no centerPoint, even given a latitude and a longitude", async 
 
   const manifest = JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8"));
   assert.equal("centerPoint" in manifest, false);
+});
+
+test("init writes no basePackageVersion, which nothing reads", async () => {
+  const parent = scratch();
+  const target = path.join(parent, "MyPackage");
+  const archive = await baseZip(scratch());
+
+  await initPackage(target, "My Package", undefined, undefined, undefined, async () => ({ version: "1.0.0", zip: archive }));
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8"));
+  assert.equal("basePackageVersion" in manifest, false);
 });
 
 const failingDownload = async (): Promise<never> => {
