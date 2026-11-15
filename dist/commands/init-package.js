@@ -13,7 +13,6 @@ const path_1 = __importDefault(require("path"));
 const utils_1 = require("../utils");
 const package_config_1 = require("../definitions/package-config");
 const ora_1 = __importDefault(require("ora"));
-const turf_1 = require("@turf/turf");
 const downloadFromGitHub = async () => {
     const release = (await ky_1.default
         .get(`https://api.github.com/repos/${BASE_PACKAGE_GITHUB_ORG}/${BASE_PACKAGE_GITHUB_REPO}/releases/latest`)
@@ -66,7 +65,7 @@ const createOtherDirectories = (packageDirectory) => {
         }
     });
 };
-const initPackage = async (packageDirectory, name, latitude, longitude, namespace, download = downloadFromGitHub) => {
+const initPackage = async (packageDirectory, name, namespace, download = downloadFromGitHub) => {
     const resolvedDirectory = path_1.default.resolve(packageDirectory);
     if (fs_1.default.existsSync(resolvedDirectory)) {
         throw new Error(`Package directory already exists: ${resolvedDirectory}. Please choose a different name or remove the existing directory.`);
@@ -80,7 +79,7 @@ const initPackage = async (packageDirectory, name, latitude, longitude, namespac
     fs_1.default.mkdirSync(path_1.default.dirname(resolvedDirectory), { recursive: true });
     const stagingDirectory = fs_1.default.mkdtempSync(path_1.default.join(path_1.default.dirname(resolvedDirectory), `.${path_1.default.basename(resolvedDirectory)}-init-`));
     try {
-        await populatePackage(stagingDirectory, name, latitude, longitude, namespace, download, spinner);
+        await populatePackage(stagingDirectory, name, namespace, download, spinner);
         fs_1.default.renameSync(stagingDirectory, resolvedDirectory);
     }
     catch (error) {
@@ -94,7 +93,7 @@ const initPackage = async (packageDirectory, name, latitude, longitude, namespac
     spinner.succeed("Package initialization complete.");
 };
 exports.initPackage = initPackage;
-const populatePackage = async (stagingDirectory, name, latitude, longitude, namespace, download, spinner) => {
+const populatePackage = async (stagingDirectory, name, namespace, download, spinner) => {
     spinner.text = `Downloading base package from ${BASE_PACKAGE_GITHUB_ORG}/${BASE_PACKAGE_GITHUB_REPO}...`;
     const { version: basePackageVersion, zip } = await download();
     spinner.info(`Found latest version: ${basePackageVersion}`);
@@ -111,14 +110,8 @@ const populatePackage = async (stagingDirectory, name, latitude, longitude, name
         name.toUpperCase().replace(/\s+/g, "_") +
             "_" +
             (0, utils_1.getCurrentAiracCycle)();
-    packageJson.basePackageVersion = basePackageVersion;
     packageJson.namespace =
         namespace || name.toLowerCase().replace(/\s+/g, "_");
-    // Convert lat and lon to mercator coordinates if provided
-    if (latitude !== undefined && longitude !== undefined) {
-        const [mercatorX, mercatorY] = (0, turf_1.toMercator)([longitude, latitude]);
-        packageJson.centerPoint = [mercatorX, mercatorY];
-    }
     // Write the updated manifest.json back to the file
     fs_1.default.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
     spinner.info("manifest.json updated.");
