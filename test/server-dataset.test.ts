@@ -321,3 +321,17 @@ test("the artifact carries the vAcc's AUP URL for the server to poll, and an emp
     fs.rmSync(envDir, { recursive: true, force: true });
   }
 });
+
+test("emitServerDataset_UnsafeManifestNamespace_RefusesNamingTheField", async () => {
+  const { envDir, atc, nse } = await parsedEnvironment();
+  try {
+    const manifestPath = path.join(envDir, "package", "manifest.json");
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+    fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, namespace: "a/b" }));
+
+    assert.throws(() => emitServerDataset(envDir, atc, nse), /manifest\.json namespace "a\/b"/);
+    assert.ok(!fs.existsSync(path.join(envDir, "server-dataset.json")), "no dataset is written");
+  } finally {
+    fs.rmSync(envDir, { recursive: true, force: true });
+  }
+});

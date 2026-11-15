@@ -10,6 +10,7 @@ import { processAllFiles, assertNoLicensedArtifacts, isLicensedArtifact, LICENSE
 import { uploadToS3 } from "../helper/publish//s3-uploader";
 import { purgeCloudflareCache } from "../helper/publish/cloudflare";
 import { parseConfig } from "../helper/config";
+import { assertSafeNamespace } from "../helper/path-safety";
 
 export const distributeCommand = async (
   packageEnvironmentPath: string,
@@ -43,6 +44,7 @@ export const distributeCommand = async (
 
     spinner.text = `Updating manifest general information...`;
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as PackageManifest;
+    assertSafeNamespace(manifest.namespace, "manifest.json namespace");
 
     if (newPackageName) {
       manifest.name = newPackageName;

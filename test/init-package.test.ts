@@ -6,6 +6,7 @@ import path from "node:path";
 import { zip } from "zip-a-folder";
 
 import { initPackage } from "../src/commands/init-package";
+import { isSafeSegment } from "../src/helper/path-safety";
 import { buildProgram } from "../src/program";
 
 function scratch(): string {
@@ -123,5 +124,52 @@ test("the init command exits non-zero when the folder exists", async () => {
     assert.equal(process.exitCode, 1);
   } finally {
     process.exitCode = before;
+  }
+});
+
+async function initNamed(name: string, namespace: string | undefined): Promise<{ parent: string; target: string }> {
+  const parent = scratch();
+  const target = path.join(parent, "Pkg");
+  const archive = await baseZip(scratch());
+  await initPackage(target, name, undefined, undefined, namespace, async () => ({ version: "1.0.0", zip: archive }));
+  return { parent, target };
+}
+
+const manifestNamespace = (target: string): string => JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8")).namespace;
+
+test("init_NameWithUnsafeCharacters_DerivesANamespaceTheClientAccepts", async () => {
+  for (const [name, expected] of [
+    ["A/B", "a_b"],
+    ["X: Y", "x_y"],
+    [".foo", "foo"],
+    ["Evil.app", "evil"],
+    ["My Package", "my_package"],
+  ]) {
+    const { target } = await initNamed(name, undefined);
+    assert.equal(manifestNamespace(target), expected, name);
+    assert.ok(isSafeSegment(manifestNamespace(target)), name);
+  }
+});
+
+test("init_NameWithNothingSafeToKeep_RefusesAndCreatesNothing", async () => {
+  const parent = scratch();
+  const archive = await baseZip(scratch());
+  await assert.rejects(
+    initPackage(path.join(parent, "Pkg"), "///", undefined, undefined, undefined, async () => ({ version: "1.0.0", zip: archive })),
+    /namespace/
+  );
+  assert.deepEqual(fs.readdirSync(parent), []);
+});
+
+test("init_ExplicitUnsafeNamespace_RefusesAndCreatesNothing", async () => {
+  for (const namespace of ["a/b", "x:y", ".hidden", "egxx.", "evil.app"]) {
+    const parent = scratch();
+    const archive = await baseZip(scratch());
+    await assert.rejects(
+      initPackage(path.join(parent, "Pkg"), "Fine Name", undefined, undefined, namespace, async () => ({ version: "1.0.0", zip: archive })),
+      /namespace/,
+      namespace
+    );
+    assert.deepEqual(fs.readdirSync(parent), [], namespace);
   }
 });
