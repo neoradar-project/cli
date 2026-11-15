@@ -172,7 +172,6 @@ class AsrFolderConverter {
         const { items, centerPoint, windowArea, hideTags, showTags } = this.parseAsrLines(lines);
         return {
             name: (0, path_1.parse)(filename).name,
-            type: "profile",
             updatedAt: new Date().toISOString(),
             map: {
                 center: centerPoint || { x: 0, y: 0 },
