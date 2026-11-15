@@ -32,18 +32,84 @@ function read(name: string): string {
   return fs.readFileSync(path.join(FOLDER!, name), "utf8");
 }
 
-test("the UK MSAW file yields its 291 polygons, 3 circles and 28 grid rows", { skip: !HAVE_FOLDER }, () => {
-  const result = parseMsaw("TopSkyMSAW.txt", read("TopSkyMSAW.txt"));
+// An independent scan of the record lines: what the parser must find, counted without it. It reads
+// a line as the lexer does (a comment opens at a line start or after whitespace; the keyword is
+// case-insensitive; the first of ":" or "," separates trimmed fields) and counts a record only when
+// its declared arity matches, which is what the parser needs to accept it. Geometry the parser can
+// still drop (a self-crossing ring, an unreadable coordinate) is not scanned; the UK file has none,
+// and the equality below would show it if it did.
+function recordFields(raw: string): string[] {
+  let text = raw.trim();
+  for (let at = raw.indexOf("//"); at >= 0; at = raw.indexOf("//", at + 2)) {
+    if (at === 0 || /\s/.test(raw[at - 1])) {
+      text = raw.slice(0, at).trim();
+      break;
+    }
+  }
+  if (!text) return [];
+  const colon = text.indexOf(":");
+  const comma = text.indexOf(",");
+  if (colon < 0 && comma < 0) return [text];
+  const separator = colon >= 0 && (comma < 0 || colon < comma) ? ":" : ",";
+  return text.split(separator).map((field) => field.trim());
+}
 
-  assert.equal(result.counts.polygons, 291);
-  assert.equal(result.counts.circles, 3);
-  assert.equal(result.counts.wedges, 0);
-  assert.ok(result.counts.gridCells > 0, "the AIP grid rows expand to cells");
-  assert.equal(result.features.length, 291 + 3 + result.counts.gridCells);
+function expectedMsawCounts(content: string): { polygons: number; circles: number; gridCells: number } {
+  const expected = { polygons: 0, circles: 0, gridCells: 0 };
+  for (const raw of content.split(/\r?\n/)) {
+    const fields = recordFields(raw);
+    if (fields.length === 0) continue;
+    const keyword = fields[0].toUpperCase();
+    if (keyword === "P") {
+      const vertices = Number(fields[1]);
+      if (vertices >= 3 && fields.length === 3 + vertices * 2) expected.polygons++;
+    } else if (keyword === "C") {
+      if (fields.length === 5) expected.circles++;
+    } else if (keyword === "L") {
+      const cells = Number(fields[5]);
+      if (cells >= 1 && fields.length === 6 + cells) expected.gridCells += cells;
+    }
+  }
+  return expected;
+}
+
+function assertMsawMatchesItsRecords(content: string): void {
+  const expected = expectedMsawCounts(content);
+  const result = parseMsaw("TopSkyMSAW.txt", content);
+
+  assert.ok(expected.polygons > 0 && expected.circles > 0 && expected.gridCells > 0, "the scan finds every record kind");
+  assert.equal(result.counts.polygons, expected.polygons);
+  assert.equal(result.counts.circles, expected.circles);
+  assert.equal(result.counts.gridCells, expected.gridCells);
+  assert.equal(result.features.length, expected.polygons + expected.circles + expected.gridCells);
   assert.ok(
     result.features.some((feature) => feature.properties?.source === "floor"),
     "the whole-FIR floors are recognised as floors"
   );
+}
+
+test("the UK MSAW file yields one feature per polygon, circle and grid cell its records declare", { skip: !HAVE_FOLDER }, () => {
+  assertMsawMatchesItsRecords(read("TopSkyMSAW.txt"));
+});
+
+test("the MSAW counts follow the file when records are added, commented out or blank", { skip: !HAVE_FOLDER }, () => {
+  const original = read("TopSkyMSAW.txt");
+  const record = "P:4:51.0:-1.0:51.0:-0.9:51.1:-0.9:51.1:-1.0:2500";
+  const before = parseMsaw("TopSkyMSAW.txt", original).counts.polygons;
+
+  const cases: Array<[string, string, number]> = [
+    ["a valid polygon", record, 1],
+    ["a commented-out polygon", `// ${record}`, 0],
+    ["a polygon with a trailing comment", `${record} // a note`, 1],
+    ["a blank line", "", 0],
+    ["a lower-case record", record.toLowerCase(), 1],
+  ];
+  for (const [label, line, added] of cases) {
+    const grown = `${original}\n${line}\n`;
+    assert.equal(expectedMsawCounts(grown).polygons, expectedMsawCounts(original).polygons + added, `scan: ${label}`);
+    assert.equal(parseMsaw("TopSkyMSAW.txt", grown).counts.polygons, before + added, `parser: ${label}`);
+    assertMsawMatchesItsRecords(grown);
+  }
 });
 
 test("the UK areas file yields its 342 areas, 320 of them on the AUP feed", { skip: !HAVE_FOLDER }, () => {

@@ -9,6 +9,7 @@ import { PATH_RULES_FILENAME, readPathRules } from "./path-rules";
 import { readRunwayPreferences, RUNWAY_PREFERENCES_FILENAME } from "./runway-preferences";
 import { readReferenceData } from "./reference-data";
 import { logReferenceDataWarning } from "./logger";
+import { assertSafeNamespace } from "./path-safety";
 
 export { PATH_RULES_FILENAME, RUNWAY_PREFERENCES_FILENAME };
 
@@ -85,6 +86,7 @@ export function emitServerDataset(
 ): string {
   const manifestPath = path.join(packageEnvironmentPath, "package", "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as PackageManifest;
+  assertSafeNamespace(manifest.namespace, "manifest.json namespace");
 
   const pathRulesJson = readPathRules(packageEnvironmentPath, manifest.namespace);
   const runwayPreferencesJson = readRunwayPreferences(packageEnvironmentPath, manifest.namespace);

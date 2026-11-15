@@ -51,7 +51,7 @@ export function buildProgram(runners: PathCommandRunners = pathCommandRunners): 
     .option("-n, --name <string>", "Name of the package, defaults to the directory name")
     .option(
       "-s, --namespace <string>",
-      "The namespace to use for the package, defaults to the name. Choose a string that is unique to your package and does not change with package versions, for example lfff or lirr."
+      "The namespace to use for the package, defaults to the name, with unsafe characters made safe; a namespace given here that is not one safe folder name is refused. Choose a string that is unique to your package and does not change with package versions, for example lfff or lirr."
     )
     .action(async (folder, options) => {
       const packageName = options.name || path.basename(path.resolve(folder));

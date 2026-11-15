@@ -10,6 +10,7 @@ import { processAllFiles, assertNoLicensedArtifacts, isLicensedArtifact, LICENSE
 import { uploadToS3 } from "../helper/publish//s3-uploader";
 import { purgeCloudflareCache } from "../helper/publish/cloudflare";
 import { parseConfig } from "../helper/config";
+import { assertSafeNamespace } from "../helper/path-safety";
 
 export const distributeCommand = async (
   packageEnvironmentPath: string,
@@ -28,6 +29,14 @@ export const distributeCommand = async (
 
   try {
     assertNoLicensedArtifacts(`${packageEnvironmentPath}/package`, "Distribution");
+  } catch (error) {
+    spinner.fail(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+    return;
+  }
+
+  try {
+    assertSafeNamespace(JSON.parse(fs.readFileSync(manifestPath, "utf-8")).namespace, "manifest.json namespace");
   } catch (error) {
     spinner.fail(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

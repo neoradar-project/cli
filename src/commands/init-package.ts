@@ -8,6 +8,7 @@ import path from "path";
 import { getCurrentAiracCycle } from "../utils";
 import { defaultPackageConfig } from "../definitions/package-config";
 import ora, { Ora } from "ora";
+import { assertSafeNamespace, sanitiseSegment } from "../helper/path-safety";
 
 export interface BasePackageDownload {
   version: string;
@@ -75,12 +76,27 @@ const createOtherDirectories = (packageDirectory: string) => {
   });
 };
 
+// An explicit namespace must already be safe; a derived one is made safe, and refused when nothing is left.
+const resolveNamespace = (name: string, namespace: string | undefined): string => {
+  if (namespace) {
+    assertSafeNamespace(namespace, "--namespace");
+    return namespace;
+  }
+  const derived = sanitiseSegment(name);
+  if (derived === undefined) {
+    throw new Error(`No safe namespace can be derived from the name "${name}"; pass one with --namespace.`);
+  }
+  return derived;
+};
+
 export const initPackage = async (
   packageDirectory: string,
   name: string,
   namespace: string | undefined,
   download: DownloadBasePackage = downloadFromGitHub
 ) => {
+  resolveNamespace(name, namespace);
+
   const resolvedDirectory = path.resolve(packageDirectory);
   if (fs.existsSync(resolvedDirectory)) {
     throw new Error(`Package directory already exists: ${resolvedDirectory}. Please choose a different name or remove the existing directory.`);
@@ -144,8 +160,8 @@ const populatePackage = async (
     name.toUpperCase().replace(/\s+/g, "_") +
     "_" +
     getCurrentAiracCycle();
-  packageJson.namespace =
-    namespace || name.toLowerCase().replace(/\s+/g, "_");
+  packageJson.namespace = resolveNamespace(name, namespace);
+  spinner.info(`Package namespace: ${packageJson.namespace}`);
 
   // Write the updated manifest.json back to the file
   fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
