@@ -8,7 +8,6 @@ import path from "path";
 import { getCurrentAiracCycle } from "../utils";
 import { defaultPackageConfig } from "../definitions/package-config";
 import ora, { Ora } from "ora";
-import { toMercator } from "@turf/turf";
 
 export interface BasePackageDownload {
   version: string;
@@ -152,12 +151,6 @@ const populatePackage = async (
   packageJson.basePackageVersion = basePackageVersion;
   packageJson.namespace =
     namespace || name.toLowerCase().replace(/\s+/g, "_");
-
-  // Convert lat and lon to mercator coordinates if provided
-  if (latitude !== undefined && longitude !== undefined) {
-    const [mercatorX, mercatorY] = toMercator([longitude, latitude]);
-    packageJson.centerPoint = [mercatorX, mercatorY];
-  }
 
   // Write the updated manifest.json back to the file
   fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));

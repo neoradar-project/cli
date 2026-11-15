@@ -57,6 +57,18 @@ test("init succeeds on the retry after a failed download", async () => {
   assert.deepEqual(fs.readdirSync(parent), ["MyPackage"]);
 });
 
+// The client never read centerPoint; the manifest schema no longer offers it, so a package made now must not carry one.
+test("init writes no centerPoint, even given a latitude and a longitude", async () => {
+  const parent = scratch();
+  const target = path.join(parent, "MyPackage");
+  const archive = await baseZip(scratch());
+
+  await initPackage(target, "My Package", 51.5, -0.1, undefined, async () => ({ version: "1.0.0", zip: archive }));
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8"));
+  assert.equal("centerPoint" in manifest, false);
+});
+
 const failingDownload = async (): Promise<never> => {
   throw new Error("offline");
 };
