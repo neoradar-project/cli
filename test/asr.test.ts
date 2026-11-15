@@ -99,3 +99,20 @@ test("an ASR with no TopSky map lines writes neither tag list", () => {
   assert.equal("hideTags" in map, false);
   assert.equal("showTags" in map, false);
 });
+
+test("a converted profile carries no type key, which nothing reads", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-asr-"));
+  try {
+    const input = path.join(root, "ASRs");
+    const output = path.join(root, "profiles");
+    fs.mkdirSync(input, { recursive: true });
+    fs.writeFileSync(path.join(input, "Heathrow.asr"), "Fixes:DET:symbol\r\n", "utf8");
+    AsrFolderConverter.convertFolder(input, output);
+    const profile = JSON.parse(fs.readFileSync(path.join(output, "Heathrow.stp"), "utf8"));
+
+    assert.equal(Object.hasOwn(profile, "type"), false);
+    assert.equal(profile.name, "Heathrow");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
