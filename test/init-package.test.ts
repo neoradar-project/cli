@@ -57,18 +57,30 @@ test("init succeeds on the retry after a failed download", async () => {
   assert.deepEqual(fs.readdirSync(parent), ["MyPackage"]);
 });
 
-// Base package 1.1.0 ships both; the client reads neither and tells the author of each, so a package made now carries neither.
-test("init writes no centerPoint and no empty lastActiveProfile, even from a base package that carries them", async () => {
+// The 1.1.1 base manifest as shipped; init's output must keep exactly its keys, with no centerPoint or lastActiveProfile.
+const BASE_MANIFEST_1_1_1 = {
+  $schema: "https://raw.githubusercontent.com/neoradar-project/schemas/refs/heads/main/package/manifest.schema.json",
+  id: "",
+  name: "",
+  version: "1.1.1",
+  description: "",
+  namespace: "",
+  createdAt: "",
+  mapLayers: [],
+  fonts: [],
+};
+
+test("init writes the keys of the base manifest, and no centerPoint or lastActiveProfile", async () => {
   const parent = scratch();
   const target = path.join(parent, "MyPackage");
-  const archive = await baseZip(scratch(), { name: "", version: "1.1.0", centerPoint: [847183.3480445864, -6195983.977450224], mapLayers: [], lastActiveProfile: "" });
+  const archive = await baseZip(scratch(), BASE_MANIFEST_1_1_1);
 
-  await initPackage(target, "My Package", undefined, async () => ({ version: "1.1.0", zip: archive }));
+  await initPackage(target, "My Package", undefined, async () => ({ version: "1.1.1", zip: archive }));
 
   const manifest = JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8"));
   assert.equal("centerPoint" in manifest, false);
   assert.equal("lastActiveProfile" in manifest, false);
-  assert.deepEqual(manifest.mapLayers, []);
+  assert.deepEqual(Object.keys(manifest).sort(), Object.keys(BASE_MANIFEST_1_1_1).sort());
 });
 
 test("init writes no basePackageVersion, which nothing reads", async () => {

@@ -161,9 +161,6 @@ const populatePackage = async (
     "_" +
     getCurrentAiracCycle();
   packageJson.namespace = resolveNamespace(name, namespace);
-  // The client reads no centerPoint, and lastActiveProfile is its own record of a package in use, never a new one's.
-  delete packageJson.centerPoint;
-  delete packageJson.lastActiveProfile;
   spinner.info(`Package namespace: ${packageJson.namespace}`);
 
   // Write the updated manifest.json back to the file
