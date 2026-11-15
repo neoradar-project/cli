@@ -144,6 +144,8 @@ test("init_NameWithUnsafeCharacters_DerivesANamespaceTheClientAccepts", async ()
     [".foo", "foo"],
     ["Evil.app", "evil"],
     ["My Package", "my_package"],
+    ["_Test", "_test"],
+    ["Foo ", "foo_"],
   ]) {
     const { target } = await initNamed(name, undefined);
     assert.equal(manifestNamespace(target), expected, name);
@@ -172,4 +174,19 @@ test("init_ExplicitUnsafeNamespace_RefusesAndCreatesNothing", async () => {
     );
     assert.deepEqual(fs.readdirSync(parent), [], namespace);
   }
+});
+
+test("init_DerivedNamespace_IsPrintedSoACollisionIsSeen", async () => {
+  const lines: string[] = [];
+  const original = process.stderr.write;
+  process.stderr.write = ((chunk: unknown) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stderr.write;
+  try {
+    await initNamed("A/B", undefined);
+  } finally {
+    process.stderr.write = original;
+  }
+  assert.ok(lines.some((line) => line.includes("a_b") && /namespace/i.test(line)), lines.join("|"));
 });

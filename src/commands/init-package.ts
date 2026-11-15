@@ -167,6 +167,7 @@ const populatePackage = async (
     getCurrentAiracCycle();
   packageJson.basePackageVersion = basePackageVersion;
   packageJson.namespace = resolveNamespace(name, namespace);
+  spinner.info(`Package namespace: ${packageJson.namespace}`);
 
   // Convert lat and lon to mercator coordinates if provided
   if (latitude !== undefined && longitude !== undefined) {
