@@ -36,6 +36,14 @@ export const distributeCommand = async (
   }
 
   try {
+    assertSafeNamespace(JSON.parse(fs.readFileSync(manifestPath, "utf-8")).namespace, "manifest.json namespace");
+  } catch (error) {
+    spinner.fail(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+    return;
+  }
+
+  try {
     if (!skipIndexing) {
       spinner.text = `Running the indexer...`;
       await indexer(packageEnvironmentPath, true);
@@ -44,7 +52,6 @@ export const distributeCommand = async (
 
     spinner.text = `Updating manifest general information...`;
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as PackageManifest;
-    assertSafeNamespace(manifest.namespace, "manifest.json namespace");
 
     if (newPackageName) {
       manifest.name = newPackageName;
