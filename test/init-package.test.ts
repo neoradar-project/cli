@@ -13,10 +13,10 @@ function scratch(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-init-"));
 }
 
-async function baseZip(parent: string): Promise<Uint8Array> {
+async function baseZip(parent: string, manifest: object = { name: "base", version: "1.0.0" }): Promise<Uint8Array> {
   const source = path.join(parent, "zip-source");
   fs.mkdirSync(path.join(source, "base-package-abc", "systems"), { recursive: true });
-  fs.writeFileSync(path.join(source, "base-package-abc", "manifest.json"), JSON.stringify({ name: "base", version: "1.0.0" }));
+  fs.writeFileSync(path.join(source, "base-package-abc", "manifest.json"), JSON.stringify(manifest));
   fs.writeFileSync(path.join(source, "base-package-abc", "systems", "lists.json"), "{}");
   const archive = path.join(parent, "base.zip");
   await zip(source, archive);
@@ -57,16 +57,30 @@ test("init succeeds on the retry after a failed download", async () => {
   assert.deepEqual(fs.readdirSync(parent), ["MyPackage"]);
 });
 
-// The client never read centerPoint; the manifest schema no longer offers it, so a package made now must not carry one.
-test("init writes no centerPoint", async () => {
+// The 1.1.1 base manifest as shipped; init's output must keep exactly its keys, with no centerPoint or lastActiveProfile.
+const BASE_MANIFEST_1_1_1 = {
+  $schema: "https://raw.githubusercontent.com/neoradar-project/schemas/refs/heads/main/package/manifest.schema.json",
+  id: "",
+  name: "",
+  version: "1.1.1",
+  description: "",
+  namespace: "",
+  createdAt: "",
+  mapLayers: [],
+  fonts: [],
+};
+
+test("init writes the keys of the base manifest, and no centerPoint or lastActiveProfile", async () => {
   const parent = scratch();
   const target = path.join(parent, "MyPackage");
-  const archive = await baseZip(scratch());
+  const archive = await baseZip(scratch(), BASE_MANIFEST_1_1_1);
 
-  await initPackage(target, "My Package", undefined, async () => ({ version: "1.0.0", zip: archive }));
+  await initPackage(target, "My Package", undefined, async () => ({ version: "1.1.1", zip: archive }));
 
   const manifest = JSON.parse(fs.readFileSync(path.join(target, "package", "manifest.json"), "utf-8"));
   assert.equal("centerPoint" in manifest, false);
+  assert.equal("lastActiveProfile" in manifest, false);
+  assert.deepEqual(Object.keys(manifest).sort(), Object.keys(BASE_MANIFEST_1_1_1).sort());
 });
 
 test("init writes no basePackageVersion, which nothing reads", async () => {
