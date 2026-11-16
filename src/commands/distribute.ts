@@ -11,7 +11,7 @@ import { uploadToS3 } from "../helper/publish//s3-uploader";
 import { purgeCloudflareCache } from "../helper/publish/cloudflare";
 import { parseConfig } from "../helper/config";
 import { assertSafeNamespace } from "../helper/path-safety";
-import { fontAliasOf, splitFontFiles } from "../helper/package-fonts";
+import { fontAliasOf, isClientFont, splitFontFiles } from "../helper/package-fonts";
 
 export const distributeCommand = async (
   packageEnvironmentPath: string,
@@ -76,6 +76,10 @@ export const distributeCommand = async (
         spinner.warn(`Not listed in the manifest, the client loads only .ttf, .otf and .ttc fonts: ${ignored.join(", ")}`);
       }
       manifest.fonts = manifest.fonts || [];
+      const unloadable = manifest.fonts.filter((f) => !isClientFont(f.src));
+      if (unloadable.length > 0) {
+        spinner.warn(`Manifest fonts the client cannot load, kept as written: ${unloadable.map((f) => `${f.alias} (${f.src})`).join(", ")}`);
+      }
       let fontsAdded = 0;
       fontFiles.forEach((fontFile) => {
         const fontName = fontAliasOf(fontFile);

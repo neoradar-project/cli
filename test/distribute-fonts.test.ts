@@ -31,6 +31,46 @@ test("distribute_FontsTheClientCannotLoad_AreNotListedAndUpperCaseExtensionsAre"
   }
 });
 
+const runDistributeCapturingWarnings = async (fontFiles: string[], manifestFonts: { alias: string; src: string }[]): Promise<string> => {
+  const envDir = fs.mkdtempSync(path.join(os.tmpdir(), "neoradar-distribute-fonts-warn-"));
+  const previousExitCode = process.exitCode;
+  const originalWrite = process.stderr.write.bind(process.stderr);
+  let captured = "";
+  try {
+    const packageDir = path.join(envDir, "package");
+    fs.mkdirSync(path.join(packageDir, "fonts"), { recursive: true });
+    for (const name of fontFiles) fs.writeFileSync(path.join(packageDir, "fonts", name), "x");
+    fs.writeFileSync(
+      path.join(packageDir, "manifest.json"),
+      JSON.stringify({ name: "Test", id: "TEST_1", version: "1.0.0", namespace: "ns", mapLayers: [], fonts: manifestFonts })
+    );
+    process.stderr.write = ((chunk: unknown): boolean => {
+      captured += String(chunk);
+      return true;
+    }) as typeof process.stderr.write;
+    await distributeCommand(envDir, undefined, undefined, true);
+    return captured;
+  } finally {
+    process.stderr.write = originalWrite;
+    process.exitCode = previousExitCode;
+    fs.rmSync(envDir, { recursive: true, force: true });
+  }
+};
+
+test("distribute_AFontFileTheClientCannotLoad_IsWarnedAboutByName", async () => {
+  const output = await runDistributeCapturingWarnings(["a.ttf", "d.fnt", "e.sdf"], []);
+
+  assert.match(output, /d\.fnt, e\.sdf/);
+  assert.doesNotMatch(output, /a\.ttf,|, a\.ttf/);
+});
+
+test("distribute_AManifestFontEntryTheClientCannotLoad_IsWarnedAboutByAlias", async () => {
+  const output = await runDistributeCapturingWarnings(["a.ttf"], [{ alias: "old", src: "old.fnt" }, { alias: "a", src: "a.ttf" }]);
+
+  assert.match(output, /old \(old\.fnt\)/);
+  assert.doesNotMatch(output, /a \(a\.ttf\)/);
+});
+
 test("splitFontFiles_OtherFiles_AreReturnedAsIgnoredForTheWarning", () => {
   const split = splitFontFiles(["a.ttf", "B.TTC", "d.fnt", "e.sdf", "readme.txt"]);
   assert.deepEqual(split.loadable, ["a.ttf", "B.TTC"]);
