@@ -11,6 +11,7 @@ import { uploadToS3 } from "../helper/publish//s3-uploader";
 import { purgeCloudflareCache } from "../helper/publish/cloudflare";
 import { parseConfig } from "../helper/config";
 import { assertSafeNamespace } from "../helper/path-safety";
+import { fontAliasOf, splitFontFiles } from "../helper/package-fonts";
 
 export const distributeCommand = async (
   packageEnvironmentPath: string,
@@ -70,13 +71,14 @@ export const distributeCommand = async (
     const fontsPath = `${packageEnvironmentPath}/package/fonts`;
 
     if (fs.existsSync(fontsPath)) {
-      const fontFiles = fs
-        .readdirSync(fontsPath)
-        .filter((file) => file.endsWith(".ttf") || file.endsWith(".otf") || file.endsWith(".sdf") || file.endsWith(".fnt"));
+      const { loadable: fontFiles, ignored } = splitFontFiles(fs.readdirSync(fontsPath));
+      if (ignored.length > 0) {
+        spinner.warn(`Not listed in the manifest, the client loads only .ttf, .otf and .ttc fonts: ${ignored.join(", ")}`);
+      }
       manifest.fonts = manifest.fonts || [];
       let fontsAdded = 0;
       fontFiles.forEach((fontFile) => {
-        const fontName = fontFile.replace(/\.(ttf|otf|sdf|fnt)$/, "");
+        const fontName = fontAliasOf(fontFile);
         if (!manifest.fonts.find((f) => f.alias === fontName)) {
           manifest.fonts.push({ alias: fontName, src: `${fontFile}` });
           fontsAdded++;
