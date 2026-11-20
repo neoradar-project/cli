@@ -31,7 +31,7 @@ Source: Tags.txt, TAGFAMILY Fixture (line 2).
 - tag type 2: Uncorrelated S mode: applyWhen ["AND",[["==","correlationState","1"],["AND",[[">=","radarCoverage","4"],["in","surveillanceCapability","3 4"]]]]] (fixed rule)
 - tag type 3: Correlated A+C mode: applyWhen ["AND",[["in","correlationState","2 3"],["NOT",[["in","surveillanceCapability","3 4"]]]]] (fixed rule)
 - tag type 4: Correlated S mode: applyWhen ["AND",[["in","correlationState","2 3"],["in","surveillanceCapability","3 4"]]] (fixed rule)
-- tagging level Untagged: kUnconcerned, kNotified, kIntruder, kConcerned; an unidentified track's Untagged rows serve every state (fixed rule)
+- tagging level Untagged: kUnconcerned, kNotified, kIntruder, kConcerned, kRedundant; an unidentified track's Untagged rows serve every state (fixed rule)
 - tagging level Tagged: kIncomingTransfer, kAssumed, kOutgoingTransfer (fixed rule)
 - tagging level Detailed: detailed: true, the hovered tag, for every attention state (fixed rule)
 
@@ -60,6 +60,6 @@ Source: Tags.txt, TAGFAMILY Fixture (line 2).
 - EuroScope option m_AllowCorrelatedTAGDown: 1 (default, the UK AC screen's value)
 - EuroScope option m_ShowDetailedOverUntagged: 1 (default, the UK AC screen's value)
 - An assumed flight is Tagged whatever m_AllowAssumedACTagDown says, because EuroScope tags a flight up when it is assumed
-- m_AllowConcernedACTagDown 0 moves kNotified and kConcerned to Tagged (EuroScope's states 1 and 2); kIntruder stays Untagged, as EuroScope has no such state to force
+- m_AllowConcernedACTagDown 0 moves kNotified and kConcerned to Tagged (EuroScope's states 1 and 2); kIntruder stays Untagged, as EuroScope has no such state to force, and kRedundant (a flight handed off and accepted) is never moved: it is not one of those states
 - No variant names applyToFilterStates, so traffic outside the profile's altitude filters draws no tag, as EuroScope draws no filtered target
 - The decisions file's answers for level|untagged-tagged, option|default-hidden, tagType|5, tagType|6, tagType|7 are ignored: tag types, tagging levels and default-hidden items follow the fixed rule

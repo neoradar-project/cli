@@ -759,7 +759,8 @@
         "kUnconcerned",
         "kNotified",
         "kIntruder",
-        "kConcerned"
+        "kConcerned",
+        "kRedundant"
       ],
       "rows": [
         [
@@ -1362,7 +1363,8 @@
         "kUnconcerned",
         "kNotified",
         "kIntruder",
-        "kConcerned"
+        "kConcerned",
+        "kRedundant"
       ],
       "rows": [
         [
@@ -1558,9 +1560,10 @@
       ]
     },
     {
-      "description": "EuroScope: the attention-state colours: kOutgoingTransfer",
+      "description": "EuroScope: the attention-state colours: kOutgoingTransfer, kRedundant",
       "applyToAttentionStates": [
-        "kOutgoingTransfer"
+        "kOutgoingTransfer",
+        "kRedundant"
       ],
       "textColor": [
         64,

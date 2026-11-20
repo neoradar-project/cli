@@ -71,10 +71,10 @@ export function colourQuestions(symbology: Symbology, settings: EsSettings, draw
     questions.push({
       key: COLOUR_KEYS.redundant,
       name: "the Datablock colour redundant",
-      shows: "EuroScope's colour for a flight handed off by me (its states 6 and 7) and, in the default colouring, one I am handing off (state 4)",
+      shows: "EuroScope's colour for a flight handed off by me (its states 6 and 7), which kRedundant always takes, and, in the default colouring, one I am handing off (state 4)",
       where: [`${symbology.file} line ${colour("redundant")!.line}`],
       choices: [
-        { id: "outgoing-transfer", label: "kOutgoingTransfer takes it", differs: "NeoRadar has no state for a flight already handed off; EuroScope's second colouring mode shows a handoff from me in the assumed colour" },
+        { id: "outgoing-transfer", label: "kOutgoingTransfer takes it", differs: "kOutgoingTransfer is a handoff still pending; EuroScope's second colouring mode shows a handoff from me in the assumed colour" },
         { id: "none", label: "not used: kOutgoingTransfer takes the assumed colour", differs: "a handoff from me looks assumed, as in EuroScope's second colouring mode" },
       ],
     });
@@ -295,10 +295,13 @@ export function colourStyleVariants(context: ColourContext): Record<string, unkn
     ["kIncomingTransfer", "transfer to me initiated", "notified"],
     ["kAssumed", "assumed", "assumed"],
     ["kOutgoingTransfer", redundantOut ? "redundant" : "assumed", redundantOut ? "redundant" : "assumed"],
+    ["kRedundant", "redundant", "redundant"],
     ["kIntruder", intruder, intruder],
   ];
   const groups: { states: string[]; text?: Rgb; leader?: Rgb }[] = [];
   for (const [state, textName, leaderName] of states) {
+    // A symbology with no redundant colour leaves kRedundant to the catch-all, as it leaves any uncoloured state.
+    if (state === "kRedundant" && !context.symbology.datablock.has("redundant")) continue;
     const text = use(context, textName, `textColor of the style variant for ${state}`);
     const leader = use(context, leaderName, `leaderLineColor of the style variant for ${state}`);
     const group = groups.find((candidate) => sameColour(candidate.text, text) && sameColour(candidate.leader, leader));

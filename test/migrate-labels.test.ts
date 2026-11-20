@@ -36,7 +36,7 @@ function makeSystemsDir(files: Record<string, unknown>): string {
   return root;
 }
 
-test("airborne row sets become three variants: unconcerned, the six concerned states, then detailed", () => {
+test("airborne row sets become three variants: unconcerned, the seven concerned states, then detailed", () => {
   const { config, changed } = migrateLabelsConfig({ $schema: "https://example/labels.schema.json", airborne: oldAirborne });
 
   assert.ok(changed);
@@ -45,7 +45,7 @@ test("airborne row sets become three variants: unconcerned, the six concerned st
     { description: "Unconcerned", applyToAttentionStates: ["kUnconcerned"], rows: [[callsign]] },
     {
       description: "Concerned",
-      applyToAttentionStates: ["kNotified", "kIncomingTransfer", "kAssumed", "kOutgoingTransfer", "kIntruder", "kConcerned"],
+      applyToAttentionStates: ["kNotified", "kRedundant", "kIncomingTransfer", "kAssumed", "kOutgoingTransfer", "kIntruder", "kConcerned"],
       rows: [[callsign], [altitude]],
     },
     { description: "Detailed", detailed: true, rows: [[callsign, altitude]] },

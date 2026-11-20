@@ -8,8 +8,8 @@ const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const ora_1 = __importDefault(require("ora"));
 const utils_1 = require("../utils");
-// The six attention states that were folded into the old "concerned" row set.
-const CONCERNED_ATTENTION_STATES = ["kNotified", "kIncomingTransfer", "kAssumed", "kOutgoingTransfer", "kIntruder", "kConcerned"];
+// Every attention state but kUnconcerned: the old "concerned" row set.
+const CONCERNED_ATTENTION_STATES = ["kNotified", "kRedundant", "kIncomingTransfer", "kAssumed", "kOutgoingTransfer", "kIntruder", "kConcerned"];
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const isNewShape = (section) => isObject(section) && Array.isArray(section.labels);
 const isGroundReference = (section) => typeof section === "string";

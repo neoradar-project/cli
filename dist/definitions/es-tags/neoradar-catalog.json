@@ -1,7 +1,7 @@
 {
     "source": {
         "repo": "@client",
-        "commit": "wave/ba13 5b4e8f73",
+        "commit": "wave/rd1-core b0d51a01",
         "files": "src/NeoRadar.Core/**/*Expressions.cs, the ExpressionVariableInfo rows whose context is DataType.Aircraft (ExpressionCatalog.Contributions)",
         "note": "The keys a radar label tag item may name. test/es-tags-tables.test.ts compares this list with @client when it resolves."
     },
@@ -667,7 +667,7 @@
         {
             "key": "plannedFlightLevel",
             "title": "Planned level",
-            "description": "Filed cruise level (ft). EuroScope final altitude",
+            "description": "Filed cruise level (ft). EuroScope final altitude. 0 when none is filed or the plan is plain VFR: test plannedLevelIsVfr first",
             "group": "FlightPlan",
             "valueType": "Int"
         },
@@ -733,6 +733,13 @@
             "description": "Voice / receive / text capability",
             "group": "FlightPlan",
             "valueType": "Enum"
+        },
+        {
+            "key": "plannedLevelIsVfr",
+            "title": "Filed VFR, no level",
+            "description": "True when the filed level text is plain VFR, whatever the flight rule; the planned level is then 0 and not a level",
+            "group": "FlightPlan",
+            "valueType": "Bool"
         },
         {
             "key": "sid",
@@ -1374,21 +1381,21 @@
         {
             "key": "transitionAltitude",
             "title": "Transition altitude",
-            "description": "Transition altitude (ft) of the profile the tag's view shows; a list or a net reads the main window's. No vAcc area's is read here: altitudeIsQnh follows those",
+            "description": "Transition altitude (ft) of the profile the view drawing the tag or symbol shows; a list or a net reads the main window's. No vAcc area's is read here: altitudeIsQnh follows those",
             "group": "Computed",
             "valueType": "Int"
         },
         {
             "key": "gndFilterOn",
             "title": "GND filter on",
-            "description": "The GND filter toggle is on in the profile the tag's view shows; a list or a net reads the main window's",
+            "description": "The GND filter toggle is on in the profile the view drawing the tag or symbol shows; a list or a net reads the main window's",
             "group": "Computed",
             "valueType": "Bool"
         },
         {
             "key": "primFilterOn",
             "title": "PRIM filter on",
-            "description": "The PRIM filter toggle is on in the profile the tag's view shows; a list or a net reads the main window's",
+            "description": "The PRIM filter toggle is on in the profile the view drawing the tag or symbol shows; a list or a net reads the main window's",
             "group": "Computed",
             "valueType": "Bool"
         },
@@ -1717,7 +1724,14 @@
         {
             "key": "altitudeIsQnh",
             "title": "Altitude is QNH",
-            "description": "1 when computedAltitude shows the QNH altitude, 0 when it shows the pressure altitude: QNH at or below the transition altitude of a vAcc area holding the aircraft, else of the profile the tag's view shows; a list or a net reads the main window's",
+            "description": "1 when computedAltitude shows the QNH altitude, 0 when it shows the pressure altitude: QNH at or below the transition altitude of a vAcc area holding the aircraft, else of the profile the view drawing the tag or symbol shows; a list or a net reads the main window's",
+            "group": "Computed",
+            "valueType": "Bool"
+        },
+        {
+            "key": "isRedundant",
+            "title": "Is redundant",
+            "description": "Attention state is Redundant: handed off by us and accepted, still inside a volume we work",
             "group": "Computed",
             "valueType": "Bool"
         },

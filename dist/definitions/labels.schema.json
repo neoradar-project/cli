@@ -80,6 +80,7 @@
                                         "alternate",
                                         "plannedTas",
                                         "plannedFlightLevel",
+                                        "plannedLevelIsVfr",
                                         "rmk",
                                         "flightTimeHours",
                                         "flightTimeMinutes",
@@ -900,6 +901,11 @@
                                             "type": "string",
                                             "const": "isIntruder",
                                             "description": "Attention state is Intruder."
+                                        },
+                                        {
+                                            "type": "string",
+                                            "const": "isRedundant",
+                                            "description": "Attention state is Redundant: handed off by us and accepted, still inside a volume we work."
                                         },
                                         {
                                             "type": "string",
@@ -1841,7 +1847,8 @@
                             "kAssumed",
                             "kOutgoingTransfer",
                             "kIntruder",
-                            "kConcerned"
+                            "kConcerned",
+                            "kRedundant"
                         ]
                     },
                     "description": "Text color of the label (in RGB) for each attention state. This overrides the default text color."
@@ -2362,6 +2369,7 @@
                     "kOutgoingTransfer",
                     "kIntruder",
                     "kConcerned",
+                    "kRedundant",
                     "kPlannedToYouDeviating"
                 ]
             }

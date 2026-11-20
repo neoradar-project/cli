@@ -3,8 +3,8 @@ import path from "path";
 import ora from "ora";
 import { askForConfirmation } from "../utils";
 
-// The six attention states that were folded into the old "concerned" row set.
-const CONCERNED_ATTENTION_STATES = ["kNotified", "kIncomingTransfer", "kAssumed", "kOutgoingTransfer", "kIntruder", "kConcerned"];
+// Every attention state but kUnconcerned: the old "concerned" row set.
+const CONCERNED_ATTENTION_STATES = ["kNotified", "kRedundant", "kIncomingTransfer", "kAssumed", "kOutgoingTransfer", "kIntruder", "kConcerned"];
 
 type JsonObject = Record<string, any>;
 
