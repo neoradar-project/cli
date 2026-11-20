@@ -1,7 +1,7 @@
 {
  "source": {
   "repo": "@client",
-  "commit": "wave/rd1-core b0d51a01",
+  "commit": "wave/ba51-fields 184a45e5",
   "files": "src/NeoRadar.Core/**/*Expressions.cs, the ExpressionVariableInfo rows whose context is DataType.Aircraft (ExpressionCatalog.Contributions)",
   "note": "The keys a radar label tag item may name. test/es-tags-tables.test.ts compares this list with @client when it resolves."
  },
@@ -236,13 +236,6 @@
    "description": "Every controller-set alert standing, space-joined in code order (missedApproach inboundEstimate irregular weather); test one with contains",
    "group": "ControllerData",
    "valueType": "String"
-  },
-  {
-   "key": "clearanceQueuePosition",
-   "title": "Clearance queue",
-   "description": "Position in the clearance queue",
-   "group": "ControllerData",
-   "valueType": "Int"
   },
   {
    "key": "attentionState",
