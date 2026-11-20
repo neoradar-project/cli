@@ -373,7 +373,8 @@
         "kUnconcerned",
         "kNotified",
         "kIntruder",
-        "kConcerned"
+        "kConcerned",
+        "kRedundant"
       ],
       "rows": [
         [
@@ -540,7 +541,8 @@
         "kUnconcerned",
         "kNotified",
         "kIntruder",
-        "kConcerned"
+        "kConcerned",
+        "kRedundant"
       ],
       "rows": [
         [

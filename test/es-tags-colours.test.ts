@@ -75,6 +75,7 @@ test("AttentionColours_BecomeOneStyleVariantPerColour, after an unidentified tra
     kIncomingTransfer: { text: [0, 255, 255], leader: yellow },
     kAssumed: { text: green, leader: green },
     kOutgoingTransfer: { text: [64, 64, 64], leader: [64, 64, 64] },
+    kRedundant: { text: [64, 64, 64], leader: [64, 64, 64] },
     kIntruder: { text: grey, leader: grey },
   });
   const last = variants[variants.length - 1];
@@ -100,6 +101,23 @@ test("OutgoingTransferLeader_TakesTheRedundantColour_WhenRedundantIsAnsweredOutg
   assert.deepEqual([answered.text, answered.leader], [[64, 64, 64], [64, 64, 64]]);
   const left = byState(colourStyleVariants(context({ [COLOUR_KEYS.redundant]: "none" }))).kOutgoingTransfer;
   assert.deepEqual([left.text, left.leader], [green, green]);
+});
+
+test("Redundant_TakesTheRedundantDatablockColour_WhateverTheOutgoingTransferAnswer, text and leader line", () => {
+  for (const answer of ["outgoing-transfer", "none"]) {
+    const redundant = byState(colourStyleVariants(context({ [COLOUR_KEYS.redundant]: answer }))).kRedundant;
+    assert.deepEqual([redundant.text, redundant.leader], [[64, 64, 64], [64, 64, 64]]);
+  }
+});
+
+test("Redundant_WithNoRedundantDatablockColour_HasNoStyleVariantOfItsOwn, so it falls to the catch-all", () => {
+  const file = path.join(fs.mkdtempSync(path.join(require("node:os").tmpdir(), "neoradar-symbology-")), "Symbology.txt");
+  const lines = fs.readFileSync(symbologyFile, "latin1").split(/[\r\n]+/);
+  fs.writeFileSync(file, lines.filter((line) => !line.startsWith("Datablock:redundant:")).join("\n"));
+  const without = newColourContext(parseSymbology(file), settings(), () => "none");
+  assert.equal(byState(colourStyleVariants(without)).kRedundant, undefined);
+  const last = colourStyleVariants(without).at(-1)!;
+  assert.equal(last.applyToAttentionStates, undefined);
 });
 
 test("Redundant_LeftUnused_GivesAHandoffFromMeTheAssumedColour", () => {

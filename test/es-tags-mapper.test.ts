@@ -85,9 +85,9 @@ test("AirborneOnly_TheGroundTypesAreLeftOut_AndNoGroundSectionIsWritten", () => 
   assert.ok(!/"\$/.test(JSON.stringify(section)), "no package expression is named");
 });
 
-test("the default levels: Untagged the four states that are not assumed, Tagged the three assumed ones, Detailed every state", () => {
+test("the default levels: Untagged the five states that are not assumed, Tagged the three assumed ones, Detailed every state", () => {
   const { labels } = convert();
-  assert.deepEqual(variant(labels, "Fixture: Correlated S mode, untagged (slot 4)").applyToAttentionStates, ["kUnconcerned", "kNotified", "kIntruder", "kConcerned"]);
+  assert.deepEqual(variant(labels, "Fixture: Correlated S mode, untagged (slot 4)").applyToAttentionStates, ["kUnconcerned", "kNotified", "kIntruder", "kConcerned", "kRedundant"]);
   assert.deepEqual(variant(labels, "Fixture: Correlated S mode, tagged (slot 16)").applyToAttentionStates, ["kIncomingTransfer", "kAssumed", "kOutgoingTransfer"]);
   const detailed = variant(labels, "Fixture: Correlated S mode, detailed (slot 17)");
   assert.equal(detailed.detailed, true);
@@ -101,16 +101,16 @@ test("an unidentified track has no Tagged level, and its Untagged rows serve eve
   assert.ok(report.some((line) => line.text === "Fixture: Uncorrelated S mode, tagged (slot 14) is never shown: EuroScope cannot tag an unidentified track up"));
 });
 
-test("ConcernedTagDownNotAllowed_MovesNotifiedAndConcernedToTagged, and leaves an intruder Untagged", () => {
+test("ConcernedTagDownNotAllowed_MovesNotifiedAndConcernedToTagged, and leaves an intruder and a redundant flight Untagged", () => {
   const { labels } = convert(withSettings({ allowConcernedTagDown: false }));
-  assert.deepEqual(variant(labels, "Fixture: Correlated A+C mode, untagged (slot 0)").applyToAttentionStates, ["kUnconcerned", "kIntruder"]);
+  assert.deepEqual(variant(labels, "Fixture: Correlated A+C mode, untagged (slot 0)").applyToAttentionStates, ["kUnconcerned", "kIntruder", "kRedundant"]);
   assert.deepEqual(variant(labels, "Fixture: Correlated A+C mode, tagged (slot 1)").applyToAttentionStates, ["kIncomingTransfer", "kAssumed", "kOutgoingTransfer", "kNotified", "kConcerned"]);
 });
 
 test("CorrelatedTagDownNotAllowed_TagsEveryCorrelatedFlight, so its Untagged level is never shown", () => {
   const { labels, report } = convert(withSettings({ allowCorrelatedTagDown: false }));
   assert.ok(!descriptions(labels).includes("Fixture: Correlated A+C mode, untagged (slot 0)"));
-  assert.equal(variant(labels, "Fixture: Correlated A+C mode, tagged (slot 1)").applyToAttentionStates!.length, 7);
+  assert.equal(variant(labels, "Fixture: Correlated A+C mode, tagged (slot 1)").applyToAttentionStates!.length, 8);
   assert.ok(report.some((line) => line.text === "Fixture: Correlated A+C mode, untagged (slot 0) is never shown: m_AllowCorrelatedTAGDown is 0, so every correlated flight is Tagged"));
 });
 

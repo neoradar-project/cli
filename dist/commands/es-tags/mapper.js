@@ -239,7 +239,7 @@ function convertFamily(family, questions, decisions, structure = (0, structure_1
     for (const line of (0, structure_1.settingLines)(structure.settings, structure_1.LEVEL_SETTINGS))
         report.push({ section: "note", text: `EuroScope option ${line}` });
     report.push({ section: "note", text: "An assumed flight is Tagged whatever m_AllowAssumedACTagDown says, because EuroScope tags a flight up when it is assumed" });
-    report.push({ section: "note", text: "m_AllowConcernedACTagDown 0 moves kNotified and kConcerned to Tagged (EuroScope's states 1 and 2); kIntruder stays Untagged, as EuroScope has no such state to force" });
+    report.push({ section: "note", text: "m_AllowConcernedACTagDown 0 moves kNotified and kConcerned to Tagged (EuroScope's states 1 and 2); kIntruder stays Untagged, as EuroScope has no such state to force, and kRedundant (a flight handed off and accepted) is never moved: it is not one of those states" });
     report.push({ section: "note", text: "No variant names applyToFilterStates, so traffic outside the profile's altitude filters draws no tag, as EuroScope draws no filtered target" });
     const ignored = Object.keys(decisions).filter((key) => STRUCTURAL_KEY.test(key)).sort();
     if (ignored.length > 0) {

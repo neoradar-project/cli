@@ -90,7 +90,7 @@ function typesLeftOut() {
         { tagTypes: [exports.GROUND_S_MODE, exports.GROUND_NO_RADAR], why: "ground tags are authored separately: a Tags.txt cannot describe NeoRadar's ground section" },
     ];
 }
-const NOT_ASSUMED = ["kUnconcerned", "kNotified", "kIntruder", "kConcerned"];
+const NOT_ASSUMED = ["kUnconcerned", "kNotified", "kIntruder", "kConcerned", "kRedundant"];
 const ASSUMED = ["kIncomingTransfer", "kAssumed", "kOutgoingTransfer"];
 // EuroScope's attention states 1 and 2 (coordinated, entry soon), which m_AllowConcernedACTagDown forces up.
 // An intruder is not one: EuroScope has no such state and leaves it Untagged.

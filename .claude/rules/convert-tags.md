@@ -56,7 +56,7 @@ with its candidates first, anything absent is asked with candidates ranked by wh
 **Tag types and tagging levels are a fixed rule, never asked** (`structure.ts`). Types 0 to 4
 are EuroScope's decision tree in catalogue keys (`correlationState`, `radarCoverage`,
 `surveillanceCapability`); the flight plan track is left out. Untagged serves kUnconcerned,
-kNotified, kIntruder and kConcerned, Tagged kAssumed, kIncomingTransfer and kOutgoingTransfer,
+kNotified, kIntruder, kConcerned and kRedundant, Tagged kAssumed, kIncomingTransfer and kOutgoingTransfer,
 Detailed every state; the General settings' `m_AllowConcernedACTagDown:0` moves kNotified and
 kConcerned to Tagged, `m_AllowCorrelatedTAGDown:0` tags every correlated flight,
 `m_ShowDetailedOverUntagged:0` limits Detailed to the Tagged states, and
@@ -87,8 +87,10 @@ pass (`TagDefinitionResolver.ObtainStyleVariant`); a normal tag's background is 
 writes no `backgroundColor`, `m_TransparentDetailedTagBackground:0` writes the symbology's
 detailed background as `detailedBackgroundColor`, and `m_UseArrDepTagBgColor:1` adds arrival and
 departure style variants (asked: EuroScope's condition is an active runway, not a catalogue key).
-NeoRadar has no per-item hover highlight, so the active item background is reported. Asked:
-redundant, kIntruder, the coordination colours, differing even/odd colours, the arrival and
+NeoRadar has no per-item hover highlight, so the active item background is reported. kRedundant,
+the state of a flight handed off and accepted, always takes the redundant colour for its text and leader
+line (no question; no style variant when the symbology has none). Asked:
+redundant (for kOutgoingTransfer), kIntruder, the coordination colours, differing even/odd colours, the arrival and
 departure colours. The size, line weight, style and alignment are reported, not converted; the
 other symbology sections are not read.
 
