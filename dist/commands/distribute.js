@@ -14,6 +14,8 @@ const file_scanner_1 = require("../helper/publish//file-scanner");
 const s3_uploader_1 = require("../helper/publish//s3-uploader");
 const cloudflare_1 = require("../helper/publish/cloudflare");
 const config_1 = require("../helper/config");
+const path_safety_1 = require("../helper/path-safety");
+const package_fonts_1 = require("../helper/package-fonts");
 const distributeCommand = async (packageEnvironmentPath, newPackageName, newVersion, skipIndexing, publish, keepDeploy) => {
     const spinner = (0, ora_1.default)("Preparing package for distribution...").start();
     const manifestPath = `${packageEnvironmentPath}/package/manifest.json`;
@@ -22,6 +24,14 @@ const distributeCommand = async (packageEnvironmentPath, newPackageName, newVers
     }
     try {
         (0, file_scanner_1.assertNoLicensedArtifacts)(`${packageEnvironmentPath}/package`, "Distribution");
+    }
+    catch (error) {
+        spinner.fail(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+        return;
+    }
+    try {
+        (0, path_safety_1.assertSafeNamespace)(JSON.parse(fs_1.default.readFileSync(manifestPath, "utf-8")).namespace, "manifest.json namespace");
     }
     catch (error) {
         spinner.fail(error instanceof Error ? error.message : String(error));
@@ -48,13 +58,18 @@ const distributeCommand = async (packageEnvironmentPath, newPackageName, newVers
         spinner.text = `Installing fonts in the manifest...`;
         const fontsPath = `${packageEnvironmentPath}/package/fonts`;
         if (fs_1.default.existsSync(fontsPath)) {
-            const fontFiles = fs_1.default
-                .readdirSync(fontsPath)
-                .filter((file) => file.endsWith(".ttf") || file.endsWith(".otf") || file.endsWith(".sdf") || file.endsWith(".fnt"));
+            const { loadable: fontFiles, ignored } = (0, package_fonts_1.splitFontFiles)(fs_1.default.readdirSync(fontsPath));
+            if (ignored.length > 0) {
+                spinner.warn(`Not listed in the manifest, the client loads only .ttf, .otf and .ttc fonts: ${ignored.join(", ")}`);
+            }
             manifest.fonts = manifest.fonts || [];
+            const unloadable = manifest.fonts.filter((f) => !(0, package_fonts_1.isClientFont)(f.src));
+            if (unloadable.length > 0) {
+                spinner.warn(`Manifest fonts the client cannot load, kept as written: ${unloadable.map((f) => `${f.alias} (${f.src})`).join(", ")}`);
+            }
             let fontsAdded = 0;
             fontFiles.forEach((fontFile) => {
-                const fontName = fontFile.replace(/\.(ttf|otf|sdf|fnt)$/, "");
+                const fontName = (0, package_fonts_1.fontAliasOf)(fontFile);
                 if (!manifest.fonts.find((f) => f.alias === fontName)) {
                     manifest.fonts.push({ alias: fontName, src: `${fontFile}` });
                     fontsAdded++;

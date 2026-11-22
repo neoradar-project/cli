@@ -13,6 +13,7 @@ const path_1 = __importDefault(require("path"));
 const utils_1 = require("../utils");
 const package_config_1 = require("../definitions/package-config");
 const ora_1 = __importDefault(require("ora"));
+const path_safety_1 = require("../helper/path-safety");
 const downloadFromGitHub = async () => {
     const release = (await ky_1.default
         .get(`https://api.github.com/repos/${BASE_PACKAGE_GITHUB_ORG}/${BASE_PACKAGE_GITHUB_REPO}/releases/latest`)
@@ -65,7 +66,20 @@ const createOtherDirectories = (packageDirectory) => {
         }
     });
 };
+// An explicit namespace must already be safe; a derived one is made safe, and refused when nothing is left.
+const resolveNamespace = (name, namespace) => {
+    if (namespace) {
+        (0, path_safety_1.assertSafeNamespace)(namespace, "--namespace");
+        return namespace;
+    }
+    const derived = (0, path_safety_1.sanitiseSegment)(name);
+    if (derived === undefined) {
+        throw new Error(`No safe namespace can be derived from the name "${name}"; pass one with --namespace.`);
+    }
+    return derived;
+};
 const initPackage = async (packageDirectory, name, namespace, download = downloadFromGitHub) => {
+    resolveNamespace(name, namespace);
     const resolvedDirectory = path_1.default.resolve(packageDirectory);
     if (fs_1.default.existsSync(resolvedDirectory)) {
         throw new Error(`Package directory already exists: ${resolvedDirectory}. Please choose a different name or remove the existing directory.`);
@@ -110,8 +124,8 @@ const populatePackage = async (stagingDirectory, name, namespace, download, spin
         name.toUpperCase().replace(/\s+/g, "_") +
             "_" +
             (0, utils_1.getCurrentAiracCycle)();
-    packageJson.namespace =
-        namespace || name.toLowerCase().replace(/\s+/g, "_");
+    packageJson.namespace = resolveNamespace(name, namespace);
+    spinner.info(`Package namespace: ${packageJson.namespace}`);
     // Write the updated manifest.json back to the file
     fs_1.default.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
     spinner.info("manifest.json updated.");

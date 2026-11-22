@@ -40,7 +40,7 @@ function buildProgram(runners = exports.pathCommandRunners) {
         .description("Initializes a new package environment in the given folder and output directory")
         .argument("<string>", "Path/folder in which to initialize the package")
         .option("-n, --name <string>", "Name of the package, defaults to the directory name")
-        .option("-s, --namespace <string>", "The namespace to use for the package, defaults to the name. Choose a string that is unique to your package and does not change with package versions, for example lfff or lirr.")
+        .option("-s, --namespace <string>", "The namespace to use for the package, defaults to the name, with unsafe characters made safe; a namespace given here that is not one safe folder name is refused. Choose a string that is unique to your package and does not change with package versions, for example lfff or lirr.")
         .action(async (folder, options) => {
         const packageName = options.name || path_1.default.basename(path_1.default.resolve(folder));
         try {

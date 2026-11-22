@@ -23,6 +23,7 @@ const runway_preferences_1 = require("./runway-preferences");
 Object.defineProperty(exports, "RUNWAY_PREFERENCES_FILENAME", { enumerable: true, get: function () { return runway_preferences_1.RUNWAY_PREFERENCES_FILENAME; } });
 const reference_data_1 = require("./reference-data");
 const logger_1 = require("./logger");
+const path_safety_1 = require("./path-safety");
 exports.SERVER_DATASET_FILENAME = "server-dataset.json";
 // The one hash of a dataset section, for emitting and for the push preflight alike.
 const sha256Hex = (value) => crypto_1.default.createHash("sha256").update(value).digest("hex");
@@ -70,6 +71,7 @@ function refusedRunwayPreferences(packageEnvironmentPath) {
 function emitServerDataset(packageEnvironmentPath, atcData, nse, areaSources = {}) {
     const manifestPath = path_1.default.join(packageEnvironmentPath, "package", "manifest.json");
     const manifest = JSON.parse(fs_1.default.readFileSync(manifestPath, "utf-8"));
+    (0, path_safety_1.assertSafeNamespace)(manifest.namespace, "manifest.json namespace");
     const pathRulesJson = (0, path_rules_1.readPathRules)(packageEnvironmentPath, manifest.namespace);
     const runwayPreferencesJson = (0, runway_preferences_1.readRunwayPreferences)(packageEnvironmentPath, manifest.namespace);
     const referenceData = (0, reference_data_1.readReferenceData)(packageEnvironmentPath);
