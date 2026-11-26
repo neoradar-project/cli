@@ -1,7 +1,7 @@
 {
  "source": {
   "repo": "@client",
-  "commit": "wave/ba51-fields 184a45e5",
+  "commit": "develop 6757e9c9",
   "files": "src/NeoRadar.Core/**/*Expressions.cs, the ExpressionVariableInfo rows whose context is DataType.Aircraft (ExpressionCatalog.Contributions)",
   "note": "The keys a radar label tag item may name. test/es-tags-tables.test.ts compares this list with @client when it resolves."
  },
@@ -114,7 +114,7 @@
   {
    "key": "squawk",
    "title": "Squawk",
-   "description": "Assigned transponder code",
+   "description": "Code the transponder transmits; empty on standby, which answers no interrogation",
    "group": "Aircraft",
    "valueType": "String"
   },
@@ -548,7 +548,7 @@
   {
    "key": "trackId",
    "title": "Track id",
-   "description": "Six-character id derived from the callsign, the same on every client and session; what an uncorrelated tag shows instead of the callsign",
+   "description": "Four-digit track number the drawing view's system gives the track, the same on every client showing that system; what an uncorrelated tag shows instead of the callsign",
    "group": "Correlation",
    "valueType": "String"
   },
@@ -852,6 +852,13 @@
    "description": "Route parsing errors (semicolon-joined)",
    "group": "FlightPlanRoute",
    "valueType": "String"
+  },
+  {
+   "key": "defaultSidLevel",
+   "title": "Default SID CFL",
+   "description": "Default CFL that comes with the suggested SID (ft). It becomes the CFL when that SID is confirmed or assigned and no CFL is set. 0 when none",
+   "group": "FlightPlanRoute",
+   "valueType": "Int"
   },
   {
    "key": "rimcasStage",
@@ -1727,6 +1734,13 @@
    "description": "Attention state is Redundant: handed off by us and accepted, still inside a volume we work",
    "group": "Computed",
    "valueType": "Bool"
+  },
+  {
+   "key": "screenType",
+   "title": "Screen type",
+   "description": "The screen type the profile of the view drawing the tag or symbol names, as its screenType key writes it; empty when it names none. A list or a net reads the main window's",
+   "group": "Computed",
+   "valueType": "String"
   },
   {
    "key": "isLost",

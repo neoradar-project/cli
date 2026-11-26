@@ -9,10 +9,11 @@ import { CLI_ROOT } from "./sibling-repos";
 
 const fixture = (...parts: string[]): string => path.join(CLI_ROOT, "test", "fixtures", "sync-vendored", ...parts);
 
-test("an aircraft row is read with its string escapes, its const description and its group's value", () => {
+test("an aircraft row is read with its string escapes, its const key or description and its group's value", () => {
   assert.deepEqual(readClientAircraftRows(fixture("core")), [
     { key: "alpha", title: "Alpha", description: 'Says "hi" and a back\\slash', group: "Position", valueType: "Int" },
     { key: "beta", title: "Beta", description: "Severity of this net: 0 none, 3 alert", group: "FlightPlanRoute", valueType: "Enum" },
+    { key: "delta", title: "Delta", description: "A key held in a const of the same file", group: "Position", valueType: "String" },
   ]);
 });
 

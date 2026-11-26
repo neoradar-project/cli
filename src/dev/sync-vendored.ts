@@ -33,7 +33,7 @@ export interface CatalogFile {
 
 const STRING = String.raw`"(?:[^"\\]|\\.)*"`;
 const ROW = new RegExp(
-  String.raw`new\(\s*(${STRING})\s*,\s*(${STRING})\s*,\s*(${STRING}|[A-Za-z_][A-Za-z0-9_.]*)\s*,\s*DataType\.Aircraft\s*,\s*ExpressionCatalog\.([A-Za-z0-9_]+)\s*,\s*ExpressionValueType\.([A-Za-z0-9_]+)`,
+  String.raw`new\(\s*(${STRING}|[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(${STRING})\s*,\s*(${STRING}|[A-Za-z_][A-Za-z0-9_.]*)\s*,\s*DataType\.Aircraft\s*,\s*ExpressionCatalog\.([A-Za-z0-9_]+)\s*,\s*ExpressionValueType\.([A-Za-z0-9_]+)`,
   "g"
 );
 const CONSTANT = new RegExp(String.raw`const\s+string\s+([A-Za-z0-9_]+)\s*=\s*((?:${STRING}\s*\+?\s*)+);`, "g");
@@ -80,7 +80,9 @@ export function readClientAircraftRows(coreDir: string): CatalogEntry[] {
       if (group === undefined) throw new Error(`${where}: ExpressionCatalog.${match[4]} is not a Group constant the sync found`);
       const described = match[3].startsWith('"') ? unquote(match[3], where) : constants.get(match[3]);
       if (described === undefined) throw new Error(`${where}: the description ${match[3]} is neither a string nor a const string in the same file`);
-      rows.push({ key: unquote(match[1], where), title: unquote(match[2], where), description: described, group, valueType: match[5] });
+      const key = match[1].startsWith('"') ? unquote(match[1], where) : constants.get(match[1]);
+      if (key === undefined) throw new Error(`${where}: the key ${match[1]} is neither a string nor a const string in the same file`);
+      rows.push({ key, title: unquote(match[2], where), description: described, group, valueType: match[5] });
     }
     if (read !== expected) throw new Error(`${file}: ${expected} aircraft rows by shape but the sync read ${read}; a row has a form it does not know`);
   }
