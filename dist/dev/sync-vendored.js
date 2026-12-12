@@ -25,7 +25,7 @@ exports.VENDORED_SCHEMAS = [
 exports.CATALOG_FILE = node_path_1.default.join(sibling_repos_1.CLI_ROOT, "src", "definitions", "es-tags", "neoradar-catalog.json");
 exports.DEFINITIONS_DIR = node_path_1.default.join(sibling_repos_1.CLI_ROOT, "src", "definitions");
 const STRING = String.raw `"(?:[^"\\]|\\.)*"`;
-const ROW = new RegExp(String.raw `new\(\s*(${STRING})\s*,\s*(${STRING})\s*,\s*(${STRING}|[A-Za-z_][A-Za-z0-9_.]*)\s*,\s*DataType\.Aircraft\s*,\s*ExpressionCatalog\.([A-Za-z0-9_]+)\s*,\s*ExpressionValueType\.([A-Za-z0-9_]+)`, "g");
+const ROW = new RegExp(String.raw `new\(\s*(${STRING}|[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(${STRING})\s*,\s*(${STRING}|[A-Za-z_][A-Za-z0-9_.]*)\s*,\s*DataType\.Aircraft\s*,\s*ExpressionCatalog\.([A-Za-z0-9_]+)\s*,\s*ExpressionValueType\.([A-Za-z0-9_]+)`, "g");
 const CONSTANT = new RegExp(String.raw `const\s+string\s+([A-Za-z0-9_]+)\s*=\s*((?:${STRING}\s*\+?\s*)+);`, "g");
 const GROUP = /const\s+string\s+(Group[A-Za-z0-9_]+)\s*=\s*"([^"]*)"\s*;/g;
 const ESCAPES = { '"': '"', "\\": "\\", "'": "'", n: "\n", t: "\t", r: "\r", "0": "\0" };
@@ -72,7 +72,10 @@ function readClientAircraftRows(coreDir) {
             const described = match[3].startsWith('"') ? unquote(match[3], where) : constants.get(match[3]);
             if (described === undefined)
                 throw new Error(`${where}: the description ${match[3]} is neither a string nor a const string in the same file`);
-            rows.push({ key: unquote(match[1], where), title: unquote(match[2], where), description: described, group, valueType: match[5] });
+            const key = match[1].startsWith('"') ? unquote(match[1], where) : constants.get(match[1]);
+            if (key === undefined)
+                throw new Error(`${where}: the key ${match[1]} is neither a string nor a const string in the same file`);
+            rows.push({ key, title: unquote(match[2], where), description: described, group, valueType: match[5] });
         }
         if (read !== expected)
             throw new Error(`${file}: ${expected} aircraft rows by shape but the sync read ${read}; a row has a form it does not know`);

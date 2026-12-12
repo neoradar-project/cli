@@ -3,12 +3,33 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.DEFAULT_CACHE_CONTROL = void 0;
+exports.openS3Bucket = openS3Bucket;
 exports.uploadToS3 = uploadToS3;
+exports.getContentType = getContentType;
 const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const client_s3_1 = require("@aws-sdk/client-s3");
 const file_scanner_1 = require("./file-scanner");
-const DEFAULT_CACHE_CONTROL = "max-age=0, no-cache, no-store, must-revalidate";
+exports.DEFAULT_CACHE_CONTROL = "max-age=0, no-cache, no-store, must-revalidate";
+function openS3Bucket(options) {
+    const isR2 = options.provider === "r2";
+    const clientConfig = { region: isR2 ? "auto" : options.region };
+    if (options.endpoint)
+        clientConfig.endpoint = options.endpoint;
+    const s3Client = new client_s3_1.S3Client(clientConfig);
+    return {
+        async put(key, body, contentType, cacheControl) {
+            const params = { Bucket: options.bucket, Key: key, Body: body, ContentType: contentType, CacheControl: cacheControl };
+            if (options.makePublic && !isR2)
+                params.ACL = "public-read";
+            await s3Client.send(new client_s3_1.PutObjectCommand(params));
+        },
+        async delete(key) {
+            await s3Client.send(new client_s3_1.DeleteObjectCommand({ Bucket: options.bucket, Key: key }));
+        },
+    };
+}
 async function uploadToS3(sourceDir, options) {
     const isR2 = options.provider === "r2";
     try {
@@ -34,7 +55,7 @@ async function uploadToS3(sourceDir, options) {
             // configured Cache-Control (default: no-cache, which is safe whether or not paths
             // are versioned).
             const isManifest = path_1.default.basename(file).toLowerCase() === "manifest.json";
-            const cacheControl = isManifest ? DEFAULT_CACHE_CONTROL : options.cacheControl || DEFAULT_CACHE_CONTROL;
+            const cacheControl = isManifest ? exports.DEFAULT_CACHE_CONTROL : options.cacheControl || exports.DEFAULT_CACHE_CONTROL;
             try {
                 const params = {
                     Bucket: options.bucket,

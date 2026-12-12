@@ -125,7 +125,7 @@ export function indexDatasets(datasetPath: string): IndexResult {
 }
 
 // datasets/*.geojson, then datasets/maps/*.geojson, each in name order.
-function layerSources(datasetPath: string): string[] {
+export function layerSources(datasetPath: string): string[] {
   const inFolder = (folder: string, prefix: string) =>
     fs.existsSync(folder)
       ? fs

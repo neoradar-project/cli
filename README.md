@@ -119,6 +119,12 @@ To upload the package to object storage, run distribute with the publish flag:
 
 `neoradar-cli distribute ./MyNewPackage --publish`
 
+With `--publish`, distribute also records the package release on the server, so it needs the vAcc, the server and the vAcc's staff token:
+
+`NEORADAR_STAFF_TOKEN=<token> neoradar-cli distribute ./MyNewPackage --publish --vacc <vacc> --server https://<server> [--notes "<text>"]`
+
+After the upload and the cache purge it posts the release (version, `profilesRevision` 0 and the sha256 of the uploaded `manifest.json`) and prints the server's answer. If the server refuses it, the command exits non-zero with the server's reason; the upload is not undone. Once the cause is fixed (often a CDN still serving the old manifest), record it again without uploading with `neoradar-cli distribute-profiles ./MyNewPackage --release-only --vacc <vacc> --server https://<server>`.
+
 This reads the `publish` block of `config.json`. Two providers are supported.
 
 **AWS S3** (default):
@@ -163,6 +169,20 @@ Notes for R2:
 - The optional `cloudflare` block purges the manifest (and download URL) from Cloudflare's cache after each publish so clients see the update immediately. The token needs **Zone → Cache Purge**. Add extra URLs to purge (e.g. a top-level `providers.json`) via `"purgeUrls": ["https://pkg.neoradar.app/providers.json"]`.
 
 **Caching:** `manifest.json` is always uploaded `no-cache` so update checks see fresh data. Every other file uses `cacheControl` (default `no-cache`). Only set a long `cacheControl` (e.g. `"public, max-age=31536000, immutable"`) if your file paths are versioned/immutable — the default delta layout overwrites files in place, where long caching would serve stale content.
+
+### Publishing a profiles-only release
+
+When only the ASR profiles under `package/profiles/` changed since the published release, publish them alone:
+
+`NEORADAR_STAFF_TOKEN=<token> neoradar-cli distribute-profiles ./MyNewPackage --vacc <vacc> --server https://<server> [--notes "<text>"]`
+
+It reads the vAcc's published `manifest.json` (its URL comes from the server's vAcc package list) and refuses, uploading nothing, when:
+
+- the published version is not the working copy's version;
+- any file outside `profiles/` differs from the published package, or was added or removed: run `distribute` for those;
+- an added or changed profile names a map item, a map layer or a system the package does not have.
+
+With nothing changed under `profiles/` it says so and stops. Otherwise it uploads the added and changed profiles, uploads `manifest.json` with `profilesRevision` one higher (the version, the zip and every other file stay as published), then deletes the removed profiles, purges the Cloudflare cache for the manifest and the changed and removed files, and records the profiles release on the server. It also refuses when `publish.baseUrl` is not where the server reads the vAcc's manifest. If the purge fails it stops before the release call; purge by hand, then run it again with `--release-only`. It uses the same `publish` block of `config.json` as `distribute`.
 
 ### Building an airways database
 

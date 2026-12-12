@@ -31,7 +31,7 @@ never bypass signing), made only when asked and never pushed unless asked; no co
 ASR profiles, TopSky data files, symbol PNGs) into the client's package format, indexes GeoJSON features,
 zips packages for distribution, and builds the server-only artifacts. Node/TypeScript (commonjs),
 commander-based; commands live in `src/commands/`, shared helpers in `src/helper/`. Commands: `init`,
-`convert`, `topsky-convert`, `index`, `distribute`, `migrate-labels`, `convert-tags`,
+`convert`, `topsky-convert`, `index`, `distribute`, `distribute-profiles`, `migrate-labels`, `convert-tags`,
 `create-plugin-archives`, `generate-symbols`, `build-airways`, `import-ukcp`, `import-topsky-altimetry`,
 `index-navdata`, `push-dataset`.
 
@@ -54,8 +54,21 @@ One parse produces two independent outputs; nothing is shared between them at ru
 - **The client package** (a public download): `package/datasets/*.geojson`, `nse.json` (position only),
   `atc-data.json` (with `copx`), `profiles/*.stp`, the atlas, `manifest.json`. `distribute` zips it to
   `dist/<pkg>.zip` plus a `files/` delta tree and a provider `manifest.json` (schemaVersion 1.0.0), uploads
-  to S3 or Cloudflare R2 with `--publish`, and purges the Cloudflare cache. The client reads it through
+  to S3 or Cloudflare R2 with `--publish`, purges the Cloudflare cache, and records the release on the server.
+  Every `files[].path` is written with `/` whatever the OS (`toManifestPath`). The client reads it through
   `PackageProviderSettings`.
+- **A release** is recorded with `POST /v1/{vacc}/admin/package/releases` under the staff token
+  (`src/helper/publish/release-call.ts`): `distribute --publish --vacc --server` posts kind `package` with
+  `profilesRevision: 0`, which it writes into the provider manifest. `distribute-profiles` publishes a
+  profiles-only release over the published package of the same version: it reads the vAcc's manifest URL
+  from the public `GET /v1/vacc-packages`, refuses when the version differs, when any file outside
+  `profiles/` differs from the published `files[]`, or when an added or changed `.stp` names a map item,
+  layer or system the package lacks (`src/helper/profile-references.ts`; sound on the working copy because
+  every other file is then byte-identical to the published one). It uploads the changed `profiles/` files,
+  writes the manifest with `profilesRevision` one higher, then deletes the removed ones (every delta-tree
+  write and delete only through `ProfilesDeltaTree`, guarded to `profiles/`), purges, then posts kind
+  `profiles`; a refused purge stops before the post; the zip is never rebuilt. A
+  refused release exits non-zero and the upload stays; `--release-only` posts again without uploading.
 - **The server dataset** (an operator upload): `emitServerDataset` writes `<envRoot>/server-dataset.json`
   next to `package/` (`.claude/rules/server-dataset-and-nse.md`). It reaches the server one of two ways, both
   landing in the same version history (`@server` `docs/how-the-server-works.md` §3.6): `neoradar-cli

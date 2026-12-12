@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.calculateFileHash = calculateFileHash;
 exports.calculateZipHash = calculateZipHash;
 exports.getFileSize = getFileSize;
+exports.toManifestPath = toManifestPath;
 exports.processFile = processFile;
 const fs_1 = __importDefault(require("fs"));
 const crypto_1 = __importDefault(require("crypto"));
@@ -26,12 +27,16 @@ function getFileSize(filePath) {
     const stats = fs_1.default.statSync(filePath);
     return stats.size;
 }
+// A provider manifest path: "/" between folders whatever the publishing OS, as a reader resolves it.
+function toManifestPath(relativePath) {
+    return relativePath.replace(/\\/g, "/");
+}
 async function processFile(basePath, filePath) {
     const fullPath = path_1.default.join(basePath, filePath);
     const size = getFileSize(fullPath);
     const checksum = await calculateFileHash(fullPath);
     return {
-        path: filePath,
+        path: toManifestPath(filePath),
         size,
         checksum,
         isRequired: true,

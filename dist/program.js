@@ -12,6 +12,7 @@ const init_package_1 = require("./commands/init-package");
 const convert_1 = require("./commands/convert");
 const indexer_1 = require("./commands/indexer");
 const distribute_1 = require("./commands/distribute");
+const distribute_profiles_1 = require("./commands/distribute-profiles");
 const convert_topsky_1 = require("./commands/convert-topsky");
 const create_plugin_archives_1 = require("./commands/create-plugin-archives");
 const atlas_generator_1 = require("./commands/atlas-generator");
@@ -109,10 +110,30 @@ function buildProgram(runners = exports.pathCommandRunners) {
         .option("-n, --name <string>", "New package name for the distribution, defaults to the current package name")
         .option("--nv, --new-version <string>", "New version for the distribution, defaults to the current package version")
         .option("--no-indexing", "Skips the indexing step, defaults to false")
-        .option("-p, --publish", "Publishes the package using the publish configuration inside config.json", false)
+        .option("-p, --publish", `Publishes the package using the publish configuration inside config.json, then records the package release on the server with the staff token in ${push_dataset_1.STAFF_TOKEN_ENV}`, false)
         .option("--keep-deploy", "Keep the deploy directory after publishing (useful for debugging)", false)
+        .option("--vacc <vacc>", "With --publish: the vAcc the release is recorded for (required)")
+        .option("--server <url>", "With --publish: the server's base URL, e.g. https://server.example.org (required)")
+        .option("--notes <text>", "With --publish: release notes the server keeps with the release, at most 500 characters")
         .action((packagePath, options) => {
-        runners.distribute(packagePath || process.cwd(), options.name, options.newVersion, options.indexing ? false : true, options.publish, options.keepDeploy);
+        runners.distribute(packagePath || process.cwd(), options.name, options.newVersion, options.indexing ? false : true, options.publish, options.keepDeploy, {
+            vacc: options.vacc,
+            server: options.server,
+            notes: options.notes,
+        });
+    });
+    program
+        .command("distribute-profiles")
+        .description("Publishes only the profiles/ changes of a package over its published release of the same version: uploads the added and changed profiles/ files, " +
+        "writes manifest.json with profilesRevision one higher, deletes the removed profiles/ files, purges the CDN copy and records the profiles release on the server. " +
+        `It refuses when the published version is not the working copy's, when any file outside profiles/ differs from the published package, or when a profile names a map item, layer or system the package lacks. The staff token is read from ${push_dataset_1.STAFF_TOKEN_ENV} only.`)
+        .argument("[path]", "Path to the package environment, defaults to current directory")
+        .requiredOption("--vacc <vacc>", "The vAcc the package belongs to; its manifest URL is read from the server's vAcc package list")
+        .requiredOption("--server <url>", "The server's base URL, e.g. https://server.example.org")
+        .option("--notes <text>", "Release notes the server keeps with the release, at most 500 characters")
+        .option("--release-only", "Upload nothing: record the release the published manifest already describes, e.g. after a refused or lost release call")
+        .action(async (packagePath, options) => {
+        await (0, distribute_profiles_1.distributeProfilesCommand)(packagePath || process.cwd(), options);
     });
     program
         .command("migrate-labels")

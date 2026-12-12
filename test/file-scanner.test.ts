@@ -58,7 +58,7 @@ test("processAllFiles with LICENSED_ARTIFACT_EXCLUDE_PATTERNS drops airways.db b
   const { LICENSED_ARTIFACT_EXCLUDE_PATTERNS } = await import("../src/helper/publish/file-scanner");
   const files = await processAllFiles(dir, LICENSED_ARTIFACT_EXCLUDE_PATTERNS, true);
   const paths = files.map((f) => f.path);
-  assert.ok(paths.includes(path.join("datasets", "nse.json")), "nse.json survives");
+  assert.ok(paths.includes("datasets/nse.json"), "nse.json survives");
   assert.ok(!paths.some((p) => isLicensedArtifactPath(p)), "airways.db is excluded");
   fs.rmSync(dir, { recursive: true, force: true });
 });

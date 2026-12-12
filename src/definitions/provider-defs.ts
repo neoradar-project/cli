@@ -22,6 +22,8 @@ export interface ProviderPackage {
   deltaFilesBaseUrl: string;
   size?: number;
   checksums?: PackageChecksums;
+  // Bumped by each profiles-only release of the same version; a full release writes 0, and absent reads as 0.
+  profilesRevision?: number;
   files?: PackageFile[];
 }
 

@@ -1,7 +1,7 @@
 {
     "source": {
         "repo": "@client",
-        "commit": "wave/ba51-fields 184a45e5",
+        "commit": "develop c5a0f466",
         "files": "src/NeoRadar.Core/**/*Expressions.cs, the ExpressionVariableInfo rows whose context is DataType.Aircraft (ExpressionCatalog.Contributions)",
         "note": "The keys a radar label tag item may name. test/es-tags-tables.test.ts compares this list with @client when it resolves."
     },
@@ -114,7 +114,7 @@
         {
             "key": "squawk",
             "title": "Squawk",
-            "description": "Assigned transponder code",
+            "description": "Code the transponder transmits; empty on standby, which answers no interrogation",
             "group": "Aircraft",
             "valueType": "String"
         },
@@ -548,7 +548,7 @@
         {
             "key": "trackId",
             "title": "Track id",
-            "description": "Six-character id derived from the callsign, the same on every client and session; what an uncorrelated tag shows instead of the callsign",
+            "description": "Four-digit track number the drawing view's system gives the track, the same on every client showing that system; what an uncorrelated tag shows instead of the callsign",
             "group": "Correlation",
             "valueType": "String"
         },
@@ -852,6 +852,13 @@
             "description": "Route parsing errors (semicolon-joined)",
             "group": "FlightPlanRoute",
             "valueType": "String"
+        },
+        {
+            "key": "defaultSidLevel",
+            "title": "Default SID CFL",
+            "description": "Default CFL that comes with the suggested SID (ft). It becomes the CFL when that SID is confirmed or assigned and no CFL is set. 0 when none",
+            "group": "FlightPlanRoute",
+            "valueType": "Int"
         },
         {
             "key": "rimcasStage",
@@ -1729,6 +1736,13 @@
             "valueType": "Bool"
         },
         {
+            "key": "screenType",
+            "title": "Screen type",
+            "description": "The screen type the profile of the view drawing the tag or symbol names, as its screenType key writes it; empty when it names none. A list or a net reads the main window's",
+            "group": "Computed",
+            "valueType": "String"
+        },
+        {
             "key": "isLost",
             "title": "Is lost",
             "description": "A flight this controller tracks, once seen with radar, whose radar went: out of coverage, no SSR reply, uncorrelated or coasting. It stays lost until the radar returns, the tracking ends or the aircraft leaves",
@@ -1762,6 +1776,34 @@
             "description": "Whole nautical miles from where the flight was lost to its destination aerodrome; empty while it is not lost or either place is unknown",
             "group": "LostTracks",
             "valueType": "Int"
+        },
+        {
+            "key": "runwayChangePending",
+            "title": "Runway change pending",
+            "description": "1 while a runway change is planned at the aircraft's departure or arrival airport, else 0",
+            "group": "RunwayChange",
+            "valueType": "Bool"
+        },
+        {
+            "key": "runwayChangeMinutes",
+            "title": "Minutes to runway change",
+            "description": "Whole minutes, rounded up, until the planned runway change at the aircraft's departure or arrival airport takes effect, the nearer if both have one; 0 once its time has passed; empty while neither has a plan",
+            "group": "RunwayChange",
+            "valueType": "Int"
+        },
+        {
+            "key": "isLastDeparture",
+            "title": "Is last departure",
+            "description": "1 when the aircraft is the last departure named by the runway change planned at its departure airport, else 0",
+            "group": "RunwayChange",
+            "valueType": "Bool"
+        },
+        {
+            "key": "isLastArrival",
+            "title": "Is last arrival",
+            "description": "1 when the aircraft is the last arrival named by the runway change planned at its arrival airport, else 0",
+            "group": "RunwayChange",
+            "valueType": "Bool"
         }
     ]
 }

@@ -156,9 +156,9 @@ test("TopSky's CFL, PEL, XFL and CFL/PEL items are asked, never mapped as equal"
   for (const id of [43, 246, 64, 50, 53, 52]) assert.notEqual(itemMapping("TopSky plugin", id).kind, "exact", `TopSky ${id}`);
 });
 
-test("the vendored catalog is the 253 aircraft keys", () => {
-  assert.equal(CATALOG.length, 253);
-  assert.equal(new Set(CATALOG.map((entry) => entry.key)).size, 253);
+test("the vendored catalog is the 257 aircraft keys", () => {
+  assert.equal(CATALOG.length, 257);
+  assert.equal(new Set(CATALOG.map((entry) => entry.key)).size, 257);
 });
 
 const clientCore = siblingFile("client", "src", "NeoRadar.Core");

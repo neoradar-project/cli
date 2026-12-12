@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.indexer = void 0;
 exports.indexDatasets = indexDatasets;
+exports.layerSources = layerSources;
 const ora_1 = __importDefault(require("ora"));
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));

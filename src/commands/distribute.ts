@@ -2,16 +2,36 @@ import ora from "ora";
 import fs from "fs";
 import path from "path";
 import { PackageManifest } from "../definitions/package-defs";
-import { ProviderManifest } from "../definitions/provider-defs";
+import { PackageFile, ProviderManifest } from "../definitions/provider-defs";
 import { zip } from "zip-a-folder";
 import { indexer } from "./indexer";
-import { calculateZipHash } from "../helper/publish/checksum";
+import { calculateZipHash, toManifestPath } from "../helper/publish/checksum";
 import { processAllFiles, assertNoLicensedArtifacts, isLicensedArtifact, LICENSED_ARTIFACT_EXCLUDE_PATTERNS } from "../helper/publish//file-scanner";
 import { uploadToS3 } from "../helper/publish//s3-uploader";
 import { purgeCloudflareCache } from "../helper/publish/cloudflare";
+import { applyPublishCredentials, checkPublishConfig, publishLocation } from "../helper/publish/publish-target";
+import { postRelease, ReleaseOptions, ReleaseRequest, reportReleaseAnswer, Reporter, resolveStaffTarget, sha256Hex, StaffTarget } from "../helper/publish/release-call";
 import { parseConfig } from "../helper/config";
 import { assertSafeNamespace } from "../helper/path-safety";
 import { fontAliasOf, isClientFont, splitFontFiles } from "../helper/package-fonts";
+
+export interface DistributeIo {
+  env: NodeJS.ProcessEnv;
+  stdout: { write(text: string): unknown };
+  stderr: { write(text: string): unknown };
+  fetch: typeof fetch;
+  upload: typeof uploadToS3;
+  purge: typeof purgeCloudflareCache;
+}
+
+const defaultDistributeIo = (): DistributeIo => ({
+  env: process.env,
+  stdout: process.stdout,
+  stderr: process.stderr,
+  fetch: globalThis.fetch,
+  upload: uploadToS3,
+  purge: purgeCloudflareCache,
+});
 
 export const distributeCommand = async (
   packageEnvironmentPath: string,
@@ -19,13 +39,30 @@ export const distributeCommand = async (
   newVersion: string | undefined,
   skipIndexing: boolean | undefined,
   publish?: boolean,
-  keepDeploy?: boolean
+  keepDeploy?: boolean,
+  release: ReleaseOptions = {},
+  io: DistributeIo = defaultDistributeIo()
 ) => {
   const spinner = ora("Preparing package for distribution...").start();
 
+  let staffTarget: StaffTarget | undefined;
+  if (publish) {
+    const resolved = resolveStaffTarget(release, io.env);
+    if (typeof resolved === "string") {
+      spinner.fail(`${resolved} A publish records its release on the server; nothing was built or uploaded.`);
+      process.exitCode = 1;
+      return;
+    }
+    staffTarget = resolved;
+  } else if (release.vacc || release.server || release.notes) {
+    spinner.warn("--vacc, --server and --notes are read only with --publish; no release is recorded.");
+  }
+
   const manifestPath = `${packageEnvironmentPath}/package/manifest.json`;
   if (!fs.existsSync(manifestPath)) {
-    return spinner.fail(`Manifest file not found at ${manifestPath}. Please ensure the package environment is set up correctly.`);
+    spinner.fail(`Manifest file not found at ${manifestPath}. Please ensure the package environment is set up correctly.`);
+    process.exitCode = 1;
+    return;
   }
 
   try {
@@ -147,6 +184,7 @@ export const distributeCommand = async (
     spinner.text = `Creating zip file for distribution...`;
     if (!fs.existsSync(tempPackagePath)) {
       spinner.fail(`Temporary package path does not exist: ${tempPackagePath}. Please ensure the package environment is set up correctly.`);
+      process.exitCode = 1;
       return;
     }
 
@@ -163,74 +201,50 @@ export const distributeCommand = async (
 
     spinner.succeed(`Package prepared for distribution successfully! Zip file created at: ${zipFilePath}`);
 
-    if (publish) {
-      await handlePublishing(packageEnvironmentPath, newPackageID, manifest, zipFilePath, spinner, keepDeploy);
+    if (publish && staffTarget) {
+      const exitCode = await handlePublishing(packageEnvironmentPath, newPackageID, manifest, zipFilePath, spinner, io, staffTarget, release.notes, keepDeploy);
+      if (exitCode !== 0) process.exitCode = exitCode;
     }
   } catch (error) {
     spinner.fail(`Failed to prepare package for distribution: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
     return;
   }
 };
 
+// Uploads the zip, the delta tree and the provider manifest, purges the CDN copy, then records the release. Returns the exit code.
 async function handlePublishing(
   packageEnvironmentPath: string,
   packageId: string,
   manifest: PackageManifest,
   zipFilePath: string,
   spinner: any,
+  io: DistributeIo,
+  staffTarget: StaffTarget,
+  notes: string | undefined,
   keepDeploy?: boolean
-) {
+): Promise<number> {
   spinner.text = "Reading publish configuration...";
 
   const config = parseConfig(`${packageEnvironmentPath}`);
   if (!config) {
     spinner.fail(`Configuration file not found or invalid at ${packageEnvironmentPath}/config.json. Please create a valid configuration file.`);
-    return;
+    return 1;
   }
 
   if (!config.publish) {
-    spinner.info("Publish configuration not found, skipping publishing step.");
-    return;
+    spinner.fail("config.json has no publish block, so nothing was uploaded and no release was recorded.");
+    return 1;
   }
 
   const publishConfig = config.publish;
-
-  const provider = publishConfig.provider || "s3";
-
-  if (!publishConfig.bucketName) {
-    spinner.fail("publish config must contain bucketName");
-    return;
+  const configProblem = checkPublishConfig(publishConfig);
+  if (configProblem) {
+    spinner.fail(configProblem);
+    return 1;
   }
-
-  if (provider === "s3" && !publishConfig.region) {
-    spinner.fail("publish config must contain region for S3");
-    return;
-  }
-
-  if (provider === "r2") {
-    if (!publishConfig.endpoint) {
-      spinner.fail("publish config with provider 'r2' must contain endpoint, e.g. https://<account-id>.r2.cloudflarestorage.com");
-      return;
-    }
-    if (!publishConfig.baseUrl) {
-      spinner.fail(
-        "publish config with provider 'r2' must contain baseUrl (your public R2 custom domain, e.g. https://pkg.neoradar.app/<path>) - the R2 S3 endpoint is not publicly readable"
-      );
-      return;
-    }
-  }
-
-  if (publishConfig.envVariableAccessKeyId && publishConfig.envVariableSecretAccessKey) {
-    if (process.env[publishConfig.envVariableAccessKeyId]) {
-      process.env.AWS_ACCESS_KEY_ID = process.env[publishConfig.envVariableAccessKeyId];
-    }
-    if (process.env[publishConfig.envVariableSecretAccessKey]) {
-      process.env.AWS_SECRET_ACCESS_KEY = process.env[publishConfig.envVariableSecretAccessKey];
-    }
-    spinner.info("Using custom environment variables for AWS credentials");
-  } else {
-    spinner.info("Using default AWS credential chain (~/.aws/credentials, IAM roles, etc.)");
-  }
+  const { provider, s3Path, baseUrl } = publishLocation(publishConfig, packageId);
+  spinner.info(applyPublishCredentials(publishConfig, io.env));
 
   spinner.text = "Setting up deployment structure...";
 
@@ -267,32 +281,12 @@ async function handlePublishing(
 
   spinner.text = "Generating provider manifest...";
 
-  const s3Path = publishConfig.s3Path || packageId;
-  const baseUrl = publishConfig.baseUrl || `https://${publishConfig.bucketName}.s3.${publishConfig.region}.amazonaws.com/${s3Path}`;
   const downloadUrl = publishConfig.downloadUrl || `${baseUrl}/dist/${path.basename(zipFilePath)}`;
-
-  const providerManifest: ProviderManifest = {
-    schemaVersion: "1.0.0",
-    updatedAt: new Date().toISOString(),
-    packageInfo: {
-      id: manifest.id,
-      name: manifest.name,
-      description: manifest.description || "",
-      version: manifest.version,
-      namespace: manifest.namespace,
-      createdAt: manifest.createdAt,
-      downloadUrl: downloadUrl,
-      deltaFilesBaseUrl: `${baseUrl}/files`,
-      size: zipSize,
-      checksums: {
-        sha256: zipChecksum,
-      },
-      files: packageFiles,
-    },
-  };
+  const providerManifest = buildProviderManifest(manifest, { downloadUrl, baseUrl, zipSize, zipChecksum, files: packageFiles, now: new Date() });
 
   const manifestOutputPath = path.join(deployDir, "manifest.json");
-  fs.writeFileSync(manifestOutputPath, JSON.stringify(providerManifest, null, 2));
+  const manifestBytes = Buffer.from(JSON.stringify(providerManifest, null, 2), "utf-8");
+  fs.writeFileSync(manifestOutputPath, manifestBytes);
 
   spinner.info(`Provider manifest generated: ${manifestOutputPath}`);
   spinner.info(`Delta files set up in: ${filesDir}`);
@@ -301,7 +295,7 @@ async function handlePublishing(
   spinner.text = provider === "r2" ? "Uploading to R2 (Cloudflare)..." : "Uploading to S3...";
 
   try {
-    await uploadToS3(deployDir, {
+    await io.upload(deployDir, {
       region: publishConfig.region,
       bucket: publishConfig.bucketName,
       path: s3Path,
@@ -310,44 +304,91 @@ async function handlePublishing(
       endpoint: publishConfig.endpoint,
       cacheControl: publishConfig.cacheControl,
     });
+  } catch (error) {
+    spinner.fail(`Failed to upload to ${provider === "r2" ? "R2" : "S3"}: ${error instanceof Error ? error.message : "Unknown error"}. No release was recorded.`);
+    return 1;
+  }
 
-    spinner.succeed("Package published successfully!");
-    spinner.info(`Package available at: ${baseUrl}`);
-    spinner.info(`Manifest URL: ${baseUrl}/manifest.json`);
-    spinner.info(`Download URL: ${downloadUrl}`);
+  spinner.succeed("Package published successfully!");
+  spinner.info(`Package available at: ${baseUrl}`);
+  spinner.info(`Manifest URL: ${baseUrl}/manifest.json`);
+  spinner.info(`Download URL: ${downloadUrl}`);
 
-    if (publishConfig.cloudflare?.zoneId) {
-      const tokenEnv = publishConfig.cloudflare.envVariableApiToken || "CF_API_TOKEN";
-      const apiToken = process.env[tokenEnv];
+  if (publishConfig.cloudflare?.zoneId) {
+    const tokenEnv = publishConfig.cloudflare.envVariableApiToken || "CF_API_TOKEN";
+    const apiToken = io.env[tokenEnv];
 
-      if (!apiToken) {
-        spinner.warn(`Cloudflare cache purge skipped: environment variable ${tokenEnv} is not set.`);
-      } else {
-        try {
-          spinner.text = "Purging Cloudflare cache...";
-          const purgeUrls = [`${baseUrl}/manifest.json`, downloadUrl, ...(publishConfig.purgeUrls || [])];
-          const purged = await purgeCloudflareCache({
-            zoneId: publishConfig.cloudflare.zoneId,
-            apiToken,
-            urls: purgeUrls,
-          });
-          spinner.info(`Purged Cloudflare cache for ${purged} URL(s).`);
-        } catch (error) {
-          // The publish itself already succeeded; a purge failure should not fail the run.
-          spinner.warn(`Cloudflare cache purge failed: ${error instanceof Error ? error.message : "Unknown error"}`);
-        }
+    if (!apiToken) {
+      spinner.warn(`Cloudflare cache purge skipped: environment variable ${tokenEnv} is not set.`);
+    } else {
+      try {
+        spinner.text = "Purging Cloudflare cache...";
+        const purgeUrls = [`${baseUrl}/manifest.json`, downloadUrl, ...(publishConfig.purgeUrls || [])];
+        const purged = await io.purge({
+          zoneId: publishConfig.cloudflare.zoneId,
+          apiToken,
+          urls: purgeUrls,
+        });
+        spinner.info(`Purged Cloudflare cache for ${purged} URL(s).`);
+      } catch (error) {
+        // The upload already succeeded; the server's release check says if the CDN still serves the old manifest.
+        spinner.warn(`Cloudflare cache purge failed: ${error instanceof Error ? error.message : "Unknown error"}`);
       }
     }
-
-    const shouldKeepDeploy = keepDeploy || publishConfig.keepDeploy;
-    if (shouldKeepDeploy) {
-      spinner.info(`Deploy directory preserved at: ${deployDir}`);
-    } else {
-      fs.rmSync(deployDir, { recursive: true, force: true });
-      spinner.info("Deploy directory cleaned up");
-    }
-  } catch (error) {
-    spinner.fail(`Failed to upload to ${provider === "r2" ? "R2" : "S3"}: ${error instanceof Error ? error.message : "Unknown error"}`);
-    throw error;
   }
+
+  const shouldKeepDeploy = keepDeploy || publishConfig.keepDeploy;
+  if (shouldKeepDeploy) {
+    spinner.info(`Deploy directory preserved at: ${deployDir}`);
+  } else {
+    fs.rmSync(deployDir, { recursive: true, force: true });
+    spinner.info("Deploy directory cleaned up");
+  }
+
+  spinner.stop();
+  const reporter = new Reporter(io, [staffTarget.token]);
+  const request: ReleaseRequest = {
+    kind: "package",
+    version: providerManifest.packageInfo.version,
+    profilesRevision: 0,
+    manifestSha256: sha256Hex(manifestBytes),
+    ...(notes ? { notes } : {}),
+  };
+  reporter.out(`Recording the package release ${request.version} for ${staffTarget.vacc} on ${staffTarget.baseUrl}...`);
+  const answer = await postRelease(staffTarget, request, io.fetch);
+  const retry = `neoradar-cli distribute-profiles ${packageEnvironmentPath} --release-only --vacc ${staffTarget.vacc} --server ${staffTarget.baseUrl}`;
+  return reportReleaseAnswer(reporter, request, answer, retry);
+}
+
+export interface ProviderManifestParts {
+  downloadUrl: string;
+  baseUrl: string;
+  zipSize: number;
+  zipChecksum: string;
+  files: PackageFile[];
+  now: Date;
+}
+
+// A full package release: profilesRevision starts again at 0.
+export function buildProviderManifest(manifest: PackageManifest, parts: ProviderManifestParts): ProviderManifest {
+  return {
+    schemaVersion: "1.0.0",
+    updatedAt: parts.now.toISOString(),
+    packageInfo: {
+      id: manifest.id,
+      name: manifest.name,
+      description: manifest.description || "",
+      version: manifest.version,
+      namespace: manifest.namespace,
+      createdAt: manifest.createdAt,
+      downloadUrl: parts.downloadUrl,
+      deltaFilesBaseUrl: `${parts.baseUrl}/files`,
+      size: parts.zipSize,
+      checksums: {
+        sha256: parts.zipChecksum,
+      },
+      profilesRevision: 0,
+      files: parts.files.map((file) => ({ ...file, path: toManifestPath(file.path) })),
+    },
+  };
 }

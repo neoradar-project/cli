@@ -1,9 +1,9 @@
 import path from "path";
 import fs from "fs";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { scanDirectoryRecursive } from "./file-scanner";
 
-const DEFAULT_CACHE_CONTROL = "max-age=0, no-cache, no-store, must-revalidate";
+export const DEFAULT_CACHE_CONTROL = "max-age=0, no-cache, no-store, must-revalidate";
 
 export interface S3UploadOptions {
   region?: string;
@@ -16,6 +16,29 @@ export interface S3UploadOptions {
   endpoint?: string;
   // Applied to all files except manifest.json. Defaults to no-cache.
   cacheControl?: string;
+}
+
+// One object at a time, for a publish that writes or deletes chosen keys rather than a whole folder.
+export interface PublishBucket {
+  put(key: string, body: Buffer, contentType: string, cacheControl: string): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
+export function openS3Bucket(options: Omit<S3UploadOptions, "path" | "cacheControl">): PublishBucket {
+  const isR2 = options.provider === "r2";
+  const clientConfig: any = { region: isR2 ? "auto" : options.region };
+  if (options.endpoint) clientConfig.endpoint = options.endpoint;
+  const s3Client = new S3Client(clientConfig);
+  return {
+    async put(key, body, contentType, cacheControl) {
+      const params: any = { Bucket: options.bucket, Key: key, Body: body, ContentType: contentType, CacheControl: cacheControl };
+      if (options.makePublic && !isR2) params.ACL = "public-read";
+      await s3Client.send(new PutObjectCommand(params));
+    },
+    async delete(key) {
+      await s3Client.send(new DeleteObjectCommand({ Bucket: options.bucket, Key: key }));
+    },
+  };
 }
 
 export async function uploadToS3(sourceDir: string, options: S3UploadOptions): Promise<void> {
@@ -91,7 +114,7 @@ export async function uploadToS3(sourceDir: string, options: S3UploadOptions): P
   }
 }
 
-function getContentType(filePath: string): string {
+export function getContentType(filePath: string): string {
   const ext = path.extname(filePath).toLowerCase();
 
   switch (ext) {

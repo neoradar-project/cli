@@ -22,6 +22,11 @@ export function getFileSize(filePath: string): number {
   return stats.size;
 }
 
+// A provider manifest path: "/" between folders whatever the publishing OS, as a reader resolves it.
+export function toManifestPath(relativePath: string): string {
+  return relativePath.replace(/\\/g, "/");
+}
+
 export async function processFile(
   basePath: string,
   filePath: string
@@ -36,7 +41,7 @@ export async function processFile(
   const checksum = await calculateFileHash(fullPath);
 
   return {
-    path: filePath,
+    path: toManifestPath(filePath),
     size,
     checksum,
     isRequired: true,

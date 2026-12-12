@@ -1,7 +1,7 @@
 {
  "source": {
   "repo": "@client",
-  "commit": "develop 6757e9c9",
+  "commit": "develop c5a0f466",
   "files": "src/NeoRadar.Core/**/*Expressions.cs, the ExpressionVariableInfo rows whose context is DataType.Aircraft (ExpressionCatalog.Contributions)",
   "note": "The keys a radar label tag item may name. test/es-tags-tables.test.ts compares this list with @client when it resolves."
  },
@@ -1776,6 +1776,34 @@
    "description": "Whole nautical miles from where the flight was lost to its destination aerodrome; empty while it is not lost or either place is unknown",
    "group": "LostTracks",
    "valueType": "Int"
+  },
+  {
+   "key": "runwayChangePending",
+   "title": "Runway change pending",
+   "description": "1 while a runway change is planned at the aircraft's departure or arrival airport, else 0",
+   "group": "RunwayChange",
+   "valueType": "Bool"
+  },
+  {
+   "key": "runwayChangeMinutes",
+   "title": "Minutes to runway change",
+   "description": "Whole minutes, rounded up, until the planned runway change at the aircraft's departure or arrival airport takes effect, the nearer if both have one; 0 once its time has passed; empty while neither has a plan",
+   "group": "RunwayChange",
+   "valueType": "Int"
+  },
+  {
+   "key": "isLastDeparture",
+   "title": "Is last departure",
+   "description": "1 when the aircraft is the last departure named by the runway change planned at its departure airport, else 0",
+   "group": "RunwayChange",
+   "valueType": "Bool"
+  },
+  {
+   "key": "isLastArrival",
+   "title": "Is last arrival",
+   "description": "1 when the aircraft is the last arrival named by the runway change planned at its arrival airport, else 0",
+   "group": "RunwayChange",
+   "valueType": "Bool"
   }
  ]
 }

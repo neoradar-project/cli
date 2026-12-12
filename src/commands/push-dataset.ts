@@ -9,7 +9,7 @@ export const DEFAULT_PUSH_DATASET_PATH = `./${SERVER_DATASET_FILENAME}`;
 const REVIEW_ITEMS_PER_COLLECTION = 10;
 
 // A vAcc id as the server accepts it (@server internal/panel/http_vacc_admin.go): it is the wire namespace, so it is sent exactly as typed.
-const VACC_ID_PATTERN = /^[a-z][a-z0-9]{1,7}$/;
+export const VACC_ID_PATTERN = /^[a-z][a-z0-9]{1,7}$/;
 
 export interface PushDatasetOptions {
   vacc: string;
@@ -169,7 +169,7 @@ class Session {
   }
 }
 
-function describeFailure(error: unknown): string {
+export function describeFailure(error: unknown): string {
   if (error instanceof Error) {
     const cause = (error as Error & { cause?: unknown }).cause;
     return cause instanceof Error ? `${error.message} (${cause.message})` : error.message;
@@ -256,7 +256,7 @@ async function readAnswer(stdin: NodeJS.ReadableStream): Promise<string> {
   }
 }
 
-function serverBaseUrl(server: string): string | undefined {
+export function serverBaseUrl(server: string): string | undefined {
   try {
     const url = new URL(server);
     if (url.protocol !== "http:" && url.protocol !== "https:") return undefined;
